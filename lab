@@ -7,7 +7,7 @@ cd "$(dirname "$0")"
 if [ -f .env ]; then set -a; . ./.env; set +a; fi
 
 OLLAMA_URL="${OLLAMA_URL:-http://127.0.0.1:11434}"
-OLLAMA_MODEL="${OLLAMA_MODEL:-qwen3:14b}"
+OLLAMA_MODEL="${OLLAMA_MODEL:-qwen3:1.7b}"
 PROFILES=(docker)   # phase 2 adds k8s, phase 3 adds openshift
 
 usage() {
@@ -16,7 +16,7 @@ Usage: ./lab <command> [options]
 
   install [options] install everything the lab needs (Ubuntu/Debian):
                     curl, Docker Engine + Compose plugin, Ollama, the model
-      --model NAME      use another model (saved in .env), e.g. qwen3:8b
+      --model NAME      use another model (saved in .env), e.g. qwen3:14b
       --no-model        skip downloading the model
       --gpu-driver      also install the NVIDIA driver (Ubuntu, needs a reboot)
       --yes             do not ask before installing
@@ -78,7 +78,7 @@ gpu_report() {
     c_ok "AMD GPU found (the Ollama installer sets up ROCm support where available)"
     return 0
   fi
-  c_warn "No GPU found: the model runs on the CPU and will be slow. A smaller model helps: ./lab install --model qwen3:4b"
+  c_warn "No GPU found: the model runs on the CPU and will be slow. Keep a small model (default qwen3:1.7b, or qwen3:0.6b)"
   return 1
 }
 
@@ -166,7 +166,9 @@ install_ollama() {
 
 pull_model() {
   if model_present; then c_ok "Model $OLLAMA_MODEL already downloaded"; return; fi
-  c_step "Downloading model $OLLAMA_MODEL$([ "$OLLAMA_MODEL" = qwen3:14b ] && echo " (about 9 GB)"), this takes a while"
+  local size=""
+  case "$OLLAMA_MODEL" in qwen3:0.6b) size=" (about 0.5 GB)";; qwen3:1.7b) size=" (about 1.4 GB)";; qwen3:4b) size=" (about 2.5 GB)";; qwen3:8b) size=" (about 5.2 GB)";; qwen3:14b) size=" (about 9.3 GB)";; esac
+  c_step "Downloading model $OLLAMA_MODEL$size"
   ollama pull "$OLLAMA_MODEL"
   if ollama_up && model_present; then c_ok "Model $OLLAMA_MODEL ready"
   else c_warn "Model download did not finish; retry with: ollama pull $OLLAMA_MODEL"; fi
@@ -197,7 +199,7 @@ cmd_install() {
   echo "Loci Lab install on $PRETTY_NAME ($ARCH)"
   echo "  will install if missing: curl, Docker Engine + Compose plugin, Ollama$([ $no_model = 1 ] || echo ", model $OLLAMA_MODEL")$([ $gpu_driver = 1 ] && echo ", NVIDIA driver")"
   local free_gb; free_gb="$(df -BG --output=avail . | tail -1 | tr -dc '0-9')"
-  [ "${free_gb:-0}" -lt 25 ] && c_warn "Only ${free_gb} GB free here; the model and images need about 20 GB."
+  [ "${free_gb:-0}" -lt 8 ] && c_warn "Only ${free_gb} GB free here; images and the model need about 6 GB (more for bigger models)."
   if [ $yes = 0 ] && [ -t 0 ]; then
     read -r -p "Continue? [Y/n] " a
     case "${a:-y}" in y|Y|yes) ;; *) echo "Cancelled."; exit 0 ;; esac

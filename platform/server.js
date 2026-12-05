@@ -23,7 +23,8 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 4321);
 const HOST = process.env.HOST || "127.0.0.1";
 const OLLAMA_URL = (process.env.OLLAMA_URL || "http://127.0.0.1:11434").replace(/\/$/, "");
-const OLLAMA_MODEL = process.env.OLLAMA_MODEL || "qwen3:14b";
+const OLLAMA_MODEL = process.env.OLLAMA_MODEL || "qwen3:1.7b";
+const OLLAMA_NUM_CTX = Number(process.env.OLLAMA_NUM_CTX || 4096);
 const TOOLBOX_URL = (process.env.TOOLBOX_URL || "http://127.0.0.1:7700").replace(/\/$/, "");
 const TERMINAL_URL = process.env.TERMINAL_URL || "http://localhost:7681";
 const MODULES_DIR = process.env.MODULES_DIR || path.join(ROOT, "modules");
@@ -183,7 +184,7 @@ async function askLLM(system, user, schema) {
       stream: false,
       think: false,
       format: schema,
-      options: { temperature: 0.2, num_ctx: 8192 },
+      options: { temperature: 0.2, num_ctx: OLLAMA_NUM_CTX },
       messages: [
         { role: "system", content: system },
         { role: "user", content: user },

@@ -16,7 +16,8 @@ services:
     environment:
       PORT: "4321"
       OLLAMA_URL: "${OLLAMA_URL:-http://127.0.0.1:11434}"
-      OLLAMA_MODEL: "${OLLAMA_MODEL:-qwen3:14b}"
+      OLLAMA_MODEL: "${OLLAMA_MODEL:-qwen3:1.7b}"
+      OLLAMA_NUM_CTX: "${OLLAMA_NUM_CTX:-4096}"
       TOOLBOX_URL: "http://127.0.0.1:7700"
       TERMINAL_URL: "http://localhost:7681"
     volumes:

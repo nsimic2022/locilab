@@ -18,16 +18,16 @@ Everything runs on your machine. The grading is done by your own Ollama model, s
 ## Requirements
 
 - Ubuntu or Debian (other Linux: install Docker and Ollama by hand)
-- About 25 GB free disk (model ~9 GB, images, lab)
+- About 8 GB free disk (model, images, lab); more for bigger models
 - Free ports on localhost: 4321 (platform), 7681 (terminal), 7700 (exec API)
-- Optional but recommended: an NVIDIA GPU with 12+ GB VRAM for `qwen3:14b`
+- RAM: the default model `qwen3:1.7b` (1.4 GB download) runs on the CPU in about 2–3 GB of RAM; no GPU needed
 
 `./lab install` sets up everything else.
 
 ## Quick start
 
 ```bash
-./lab install         # curl, Docker Engine + Compose, Ollama, model qwen3:14b
+./lab install         # curl, Docker Engine + Compose, Ollama, model qwen3:1.7b
 ./lab doctor          # checks docker, compose, ports, Ollama, model and GPU
 ./lab start docker    # builds and starts platform + toolbox + an isolated Docker daemon
 ```
@@ -41,7 +41,16 @@ Installer options:
 | `--gpu-driver` | also install the recommended NVIDIA driver (Ubuntu; reboot afterwards) |
 | `--yes` | no confirmation prompt |
 
-Docker comes from Docker's own apt repository and Ollama from its official installer. If the distro's `docker.io` package is already installed, only the Compose plugin is added. Without a GPU, use a smaller model such as `qwen3:4b`.
+Docker comes from Docker's own apt repository and Ollama from its official installer. If the distro's `docker.io` package is already installed, only the Compose plugin is added. Choosing a model (sizes as listed on ollama.com):
+
+| Model | Download | Fits | Grading quality |
+|---|---|---|---|
+| `qwen3:0.6b` | 0.5 GB | any machine | basic, short comments |
+| **`qwen3:1.7b`** (default) | 1.4 GB | CPU, 4 GB RAM free | good enough for feedback |
+| `qwen3:4b` | 2.5 GB | CPU with 8 GB RAM, or small GPU | noticeably better |
+| `qwen3:14b` | 9.3 GB | GPU with 12–16 GB VRAM | best |
+
+Pass/fail on tasks never depends on the model: it comes from the automatic checks. The model only writes feedback and grades explanations. The context window is 4096 tokens by default; raise it with `OLLAMA_NUM_CTX=8192` in `.env` on a bigger machine.
 
 Then open **http://localhost:4321**.
 
@@ -54,7 +63,7 @@ Then open **http://localhost:4321**.
 | `./lab logs platform` | follow a service's logs |
 | `./lab stop` | stop everything |
 
-To switch models later: `./lab install --model qwen3:8b` (downloads it and saves the choice).
+To switch models later: `./lab install --model qwen3:4b` (downloads it and saves the choice), then `./lab start docker` again.
 
 ## How it fits together
 
@@ -94,6 +103,6 @@ Only one heavy profile runs at a time, which keeps the lab within 32 GB of RAM n
 
 - **"Lab" dot is red**: the toolbox is not running. Run `./lab start docker`.
 - **"Lab" dot is orange**: the toolbox is up but the Docker daemon is not. Run `./lab start docker` (not just `docker compose up`).
-- **LLM dot is red or orange**: Ollama is not running, or the model is missing (`ollama pull qwen3:14b`). Everything except grading still works.
+- **LLM dot is red or orange**: Ollama is not running, or the model is missing (`ollama pull qwen3:1.7b`). Everything except grading still works.
 - **A task needs earlier state** (e.g. the `plate` container): press **Prepare the lab** on the task.
 - **Interactive commands** (`-it`, `sh`) time out in the task box. Use the Terminal for those.
