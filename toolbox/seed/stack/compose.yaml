@@ -1,0 +1,10 @@
+# The conductor's score in the Living Room.
+services:
+  web:
+    image: nginx:alpine
+    ports:
+      - "8081:80"
+    depends_on:
+      - cache
+  cache:
+    image: redis:7-alpine

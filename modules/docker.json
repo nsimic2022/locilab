@@ -1,0 +1,850 @@
+{
+  "schema": 1,
+  "id": "docker",
+  "title": "Docker",
+  "palace": "The House",
+  "order": 1,
+  "summary": "Nine rooms of a house, from the recipe on the front door to the storage closet. Build, run, connect, store, ship and clean up containers.",
+  "layout": { "cols": 3 },
+  "rooms": [
+    {
+      "id": "front-door",
+      "place": "Front Door",
+      "concept": "Dockerfile",
+      "image": "A giant recipe card is nailed to your front door with a kitchen knife. The first line, `FROM`, is carved into the doormat: you cannot cook without a base. `WORKDIR` is a chalk circle on the porch where you must stand. `COPY` is a photocopier humming in the doorway, spitting your files inside. `RUN` is a chef sprinting through the door with ingredients. `EXPOSE` is a little sign saying 'door 80', but the door itself stays shut. `CMD` is the doorbell: whatever happens when someone finally rings it.",
+      "explain": "Explain what a Dockerfile is, and what FROM, COPY, RUN, EXPOSE and CMD each do, to someone who has only ever installed software by hand.",
+      "levels": {
+        "basics": {
+          "points": [
+            "A Dockerfile is a text recipe that `docker build` turns into an image.",
+            "`FROM` picks the base image; every Dockerfile starts from one.",
+            "`COPY` puts files from the build context into the image; `RUN` executes a command at build time.",
+            "`EXPOSE` only documents a port. It does not publish anything; publishing happens with `docker run -p`.",
+            "`CMD` is the default command when a container starts; it can be overridden on `docker run`."
+          ],
+          "commands": [
+            { "cmd": "docker build -t web:1.0 /workspace/web", "desc": "Build the Dockerfile in that folder (the build context) and tag the image `web:1.0`." },
+            { "cmd": "docker build -t web:1.0 .", "desc": "Same, using the current directory as the build context." },
+            { "cmd": "docker build -f other.Dockerfile -t web:dev .", "desc": "Use a Dockerfile with a different name." },
+            { "cmd": "cat /workspace/web/Dockerfile", "desc": "Read the recipe before you cook it." }
+          ],
+          "mnemonics": [
+            { "cue": "F-W-C-R-E-C", "meaning": "From, Workdir, Copy, Run, Expose, Cmd: 'Fresh Waffles Come Right EveryCeremony', the usual order of a Dockerfile." },
+            { "cue": "EXPOSE is a sign, -p is the key", "meaning": "The sign on the door says 80, but only `-p` actually unlocks it." }
+          ],
+          "cards": [
+            { "q": "Which instruction must (almost) every Dockerfile start with?", "a": "`FROM <base image>` (only `ARG` may come before it)." },
+            { "q": "Does `EXPOSE 80` make the container reachable from your machine?", "a": "No. It is documentation and a hint for `-P`. You publish with `docker run -p 8080:80`." },
+            { "q": "What is the difference between `RUN` and `CMD`?", "a": "`RUN` executes during the build and its result is baked into the image. `CMD` is the default command executed when a container starts." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Build the image in `/workspace/web` and tag it `web:1.0`.",
+              "hint": "`docker build` needs a tag (`-t`) and a build context (the folder).",
+              "solution": "docker build -t web:1.0 /workspace/web",
+              "timeout": 120,
+              "check": { "cmd": "docker image inspect web:1.0 --format ok", "expect": "^ok$" }
+            }
+          ]
+        },
+        "under_the_hood": {
+          "hook": "Behind the door: the doorbell can be wired two ways, and the recipe can take arguments.",
+          "points": [
+            "Exec form `CMD [\"nginx\", \"-g\", \"daemon off;\"]` runs the program directly as PID 1; shell form `CMD nginx -g 'daemon off;'` wraps it in `/bin/sh -c`, so signals like SIGTERM reach the shell, not your app.",
+            "`ENTRYPOINT` fixes the executable; `CMD` then supplies default arguments that `docker run image <args>` replaces.",
+            "`ARG` exists only at build time (`--build-arg`); `ENV` is stored in the image and visible in running containers.",
+            "The build context is sent to the builder; a `.dockerignore` file keeps junk (node_modules, .git) out of it.",
+            "Instructions you do not repeat are inherited from the base image: our web image never writes `CMD`, yet it has nginx's."
+          ],
+          "commands": [
+            { "cmd": "docker image inspect web:1.0 --format '{{json .Config.Cmd}}'", "desc": "Show the default command baked into an image." },
+            { "cmd": "docker image inspect web:1.0 --format '{{json .Config.Entrypoint}}'", "desc": "Show the entrypoint." },
+            { "cmd": "docker build --build-arg VERSION=2.0 -t web:2.0 /workspace/web", "desc": "Pass a value to an `ARG` at build time." }
+          ],
+          "cards": [
+            { "q": "Why prefer the exec form `CMD [\"app\"]` over `CMD app`?", "a": "Exec form runs the app as PID 1, so it receives SIGTERM from `docker stop` and shuts down cleanly. Shell form puts `/bin/sh` in between." },
+            { "q": "`ENTRYPOINT [\"ping\"]` and `CMD [\"localhost\"]`. What runs with `docker run img 8.8.8.8`?", "a": "`ping 8.8.8.8`: arguments after the image replace CMD, the ENTRYPOINT stays." },
+            { "q": "Is an `ARG` value visible inside a running container?", "a": "No. `ARG` lives only during the build. Use `ENV` for values the container needs at runtime." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Print the default command (CMD) of image `web:1.0` with `docker image inspect` and a `--format` template.",
+              "hint": "The field is `.Config.Cmd`. Wrap it with `json` for readable output.",
+              "solution": "docker image inspect web:1.0 --format '{{json .Config.Cmd}}'",
+              "setup": "docker image inspect web:1.0 >/dev/null 2>&1 || docker build -q -t web:1.0 /workspace/web",
+              "check": { "output": "nginx" }
+            }
+          ]
+        },
+        "exam": {
+          "hook": "Exam-style: precise flags, no hand-holding.",
+          "points": [
+            "Tags are labels on an image ID; one image can carry many tags.",
+            "`LABEL` adds metadata you can query with `docker image inspect` and filter with `--filter label=...`.",
+            "`--build-arg` only works for names declared with `ARG` in the Dockerfile.",
+            "Multi-stage builds (`FROM ... AS build`, then `COPY --from=build`) keep compilers out of the final image."
+          ],
+          "commands": [
+            { "cmd": "docker images --filter label=version=1.1", "desc": "Filter images by label." }
+          ],
+          "cards": [
+            { "q": "How do you keep build tools out of a production image?", "a": "A multi-stage build: compile in a `FROM golang AS build` stage, then `COPY --from=build /app /app` into a small final stage." },
+            { "q": "What happens with `--build-arg FOO=1` if the Dockerfile has no `ARG FOO`?", "a": "The build still works but warns that the build argument was not consumed; the value is not used." },
+            { "q": "Name two ways to make builds smaller and faster.", "a": "A `.dockerignore` (smaller context) and ordering instructions so rarely-changing layers (dependencies) come before often-changing ones (source code). Also: slim bases, multi-stage builds." }
+          ],
+          "tasks": [
+            {
+              "prompt": "The Dockerfile in `/workspace/web` declares `ARG VERSION` and a `version` label. Build it as `web:1.1` so the label reads `1.1`.",
+              "hint": "`--build-arg NAME=value`",
+              "solution": "docker build --build-arg VERSION=1.1 -t web:1.1 /workspace/web",
+              "timeout": 120,
+              "check": { "cmd": "docker image inspect web:1.1 --format '{{index .Config.Labels \"version\"}}'", "expect": "^1\\.1$" }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "kitchen",
+      "place": "Kitchen",
+      "concept": "Images and layers",
+      "image": "On the kitchen counter stands a towering layer cake. Every layer is one line of the recipe from the front door, stacked in order, and each one is sealed in glass: nobody can change a baked layer. When you change the third line of the recipe, the cake above the third layer collapses and must be baked again, while the layers below stay perfect. On the fridge, sticky labels like `web:1.0` and `latest` point at cakes. They are only labels; you can stick ten of them on the same cake.",
+      "explain": "Explain what an image is made of, why layers matter for build speed, and what a tag really is.",
+      "levels": {
+        "basics": {
+          "points": [
+            "An image is a read-only template: a stack of filesystem layers plus metadata (default command, env, ports).",
+            "Images are named `repository:tag`; if you omit the tag, Docker uses `latest`, which is just a default name, not 'newest'.",
+            "`docker pull` downloads an image; `docker images` lists local ones; `docker rmi` removes one.",
+            "Many containers can run from one image at the same time."
+          ],
+          "commands": [
+            { "cmd": "docker pull redis:7-alpine", "desc": "Download an image (and its layers) from a registry." },
+            { "cmd": "docker images", "desc": "List local images (same as `docker image ls`)." },
+            { "cmd": "docker rmi redis:7-alpine", "desc": "Remove an image tag (the image goes when no tag or container uses it)." },
+            { "cmd": "docker tag web:1.0 web:stable", "desc": "Add another tag to the same image." }
+          ],
+          "mnemonics": [
+            { "cue": "Cake and labels", "meaning": "The image is the cake; tags are sticky labels on the fridge pointing at it." },
+            { "cue": "latest is a name, not a promise", "meaning": "`latest` is only the default tag; it can be old." }
+          ],
+          "cards": [
+            { "q": "What tag does `docker pull nginx` fetch?", "a": "`nginx:latest`: the default tag when none is given." },
+            { "q": "Can you change a file inside an existing image layer?", "a": "No. Layers are read-only. You build a new image, or a container writes to its own thin writable layer on top." },
+            { "q": "Two tags show the same IMAGE ID in `docker images`. How many images are there?", "a": "One image with two tags." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Download the image `redis:7-alpine`.",
+              "hint": "One word does it.",
+              "solution": "docker pull redis:7-alpine",
+              "timeout": 120,
+              "check": { "cmd": "docker image inspect redis:7-alpine --format ok", "expect": "^ok$" }
+            }
+          ]
+        },
+        "under_the_hood": {
+          "hook": "Look closely at the cake: every layer has a fingerprint, and the oven remembers what it already baked.",
+          "points": [
+            "Each `RUN`, `COPY` and `ADD` creates a layer; metadata instructions (`CMD`, `ENV`, `LABEL`) add history entries without file changes.",
+            "The build cache reuses a layer when the instruction and its inputs are unchanged. Once one layer changes, every layer after it is rebuilt.",
+            "So copy dependency manifests and install dependencies first, and copy your frequently changing source code last.",
+            "Layers are content-addressed (sha256) and shared: ten images on the same base store that base once."
+          ],
+          "commands": [
+            { "cmd": "docker history web:1.0", "desc": "Show the layers of an image, newest first, with the instruction that created each." },
+            { "cmd": "docker image inspect web:1.0 --format '{{json .RootFS.Layers}}'", "desc": "Show the layer digests." },
+            { "cmd": "docker build --no-cache -t web:1.0 /workspace/web", "desc": "Ignore the cache and rebuild every layer." }
+          ],
+          "cards": [
+            { "q": "You change one line of source code and the build reinstalls all dependencies. Why?", "a": "The source was copied before the dependency install, so the changed `COPY` layer invalidated every layer after it, including the install." },
+            { "q": "What does `docker history` show?", "a": "The image's layers and history entries, newest first, with the instruction that created each and its size." },
+            { "q": "Why do images that share a base use little extra disk?", "a": "Layers are content-addressed and shared; the base layers are stored once." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Show the layer history of `web:1.0`. Find the layer created by the COPY instruction.",
+              "hint": "`docker history <image>`",
+              "solution": "docker history web:1.0",
+              "setup": "docker image inspect web:1.0 >/dev/null 2>&1 || docker build -q -t web:1.0 /workspace/web",
+              "check": { "output": "COPY" }
+            }
+          ]
+        },
+        "exam": {
+          "points": [
+            "A dangling image has no tag (shown as `<none>`); it is left behind when you rebuild a tag.",
+            "`docker image prune` removes dangling images; `docker image prune -a` removes every image not used by a container.",
+            "Digests (`image@sha256:...`) are immutable; tags can be moved to another image at any time."
+          ],
+          "commands": [
+            { "cmd": "docker images -f dangling=true", "desc": "List dangling images." },
+            { "cmd": "docker image prune -f", "desc": "Remove dangling images without asking." },
+            { "cmd": "docker images --digests", "desc": "Show digests next to tags." }
+          ],
+          "cards": [
+            { "q": "How do you pin an image so it can never silently change?", "a": "Reference it by digest: `nginx@sha256:<digest>`. Tags are mutable, digests are not." },
+            { "q": "`image prune` vs `image prune -a`?", "a": "Without `-a`: only dangling (untagged) images. With `-a`: all images that no container uses." }
+          ],
+          "tasks": [
+            {
+              "prompt": "The lab has a dangling image (Prepare the lab first). Remove all dangling images in one command, without a confirmation prompt.",
+              "hint": "`docker image prune` asks for confirmation unless you force it.",
+              "solution": "docker image prune -f",
+              "setup": "printf 'FROM alpine\\nRUN echo %s\\n' $RANDOM | docker build -q -t tmp:dangle - && printf 'FROM alpine\\nRUN echo %s\\n' $RANDOM | docker build -q -t tmp:dangle -",
+              "timeout": 120,
+              "check": { "cmd": "[ -z \"$(docker images -f dangling=true -q)\" ] && echo clean", "expect": "^clean$" }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "dining-room",
+      "place": "Dining Room",
+      "concept": "Containers",
+      "image": "The cake from the kitchen is served in the dining room on identical plates. Every plate is a container: a slice from the same cake, but each guest can scribble on their own plate with a marker without touching the cake. A waiter with a whistle shouts `run!` and a plate appears; `stop!` and the guest freezes mid-bite, plate still on the table; `rm!` and the plate is smashed, scribbles and all. Through a hatch, `exec` lets you slide a second fork onto a plate that is already being eaten from.",
+      "explain": "Explain the difference between an image and a container, and walk through a container's life from run to rm.",
+      "levels": {
+        "basics": {
+          "points": [
+            "A container is a running (or stopped) instance of an image with its own writable layer.",
+            "`docker run` = create + start. `-d` runs it in the background, `--name` gives it a name.",
+            "`docker ps` lists running containers; `docker ps -a` includes stopped ones.",
+            "`docker stop` stops it (the container still exists); `docker rm` deletes it; `docker logs` shows its output."
+          ],
+          "commands": [
+            { "cmd": "docker run -d --name plate nginx:alpine", "desc": "Start a detached container named `plate`." },
+            { "cmd": "docker ps -a", "desc": "All containers, running and stopped." },
+            { "cmd": "docker logs plate", "desc": "Output of the container (add `-f` to follow)." },
+            { "cmd": "docker stop plate && docker start plate", "desc": "Stop, then start the same container again." },
+            { "cmd": "docker rm -f plate", "desc": "Remove it, stopping it first if needed." }
+          ],
+          "mnemonics": [
+            { "cue": "-d is a ghost", "meaning": "`-d` (detached): the container works invisibly in the background, like a ghost." },
+            { "cue": "stop freezes, rm smashes", "meaning": "A stopped container keeps its scribbles; only `rm` destroys the plate." }
+          ],
+          "cards": [
+            { "q": "What do you need to see stopped containers?", "a": "`docker ps -a`" },
+            { "q": "You stop a container and start it again. Are files it wrote still there?", "a": "Yes. The writable layer survives `stop`/`start`; only `docker rm` deletes it." },
+            { "q": "How do you see what a background container printed?", "a": "`docker logs <name>` (`-f` to follow, `--tail 50` for the end)." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Start a container named `plate` from `nginx:alpine` in the background.",
+              "hint": "Detached and named: two flags.",
+              "solution": "docker run -d --name plate nginx:alpine",
+              "timeout": 120,
+              "check": { "cmd": "docker inspect -f '{{.State.Running}}' plate", "expect": "^true$" }
+            }
+          ]
+        },
+        "under_the_hood": {
+          "hook": "A plate is not a tiny computer. It is an ordinary process wearing blinkers.",
+          "points": [
+            "A container is a normal Linux process isolated with namespaces (what it can see: PIDs, network, mounts, hostname) and limited with cgroups (what it can use: CPU, memory).",
+            "There is no guest kernel: all containers share the host's kernel. That is why they start in milliseconds.",
+            "The container lives as long as its main process (PID 1). When PID 1 exits, the container stops.",
+            "`docker exec` starts an extra process inside the namespaces of a running container."
+          ],
+          "commands": [
+            { "cmd": "docker exec plate nginx -v", "desc": "Run an extra command inside a running container." },
+            { "cmd": "docker top plate", "desc": "Processes running in the container, as seen from the host." },
+            { "cmd": "docker inspect plate", "desc": "Full low-level details as JSON." },
+            { "cmd": "docker run -d --memory 128m --cpus 0.5 nginx:alpine", "desc": "Limit memory and CPU (cgroups)." }
+          ],
+          "cards": [
+            { "q": "Do containers have their own kernel?", "a": "No. They share the host kernel; isolation comes from namespaces and cgroups." },
+            { "q": "Why does `docker run alpine` exit immediately?", "a": "Its default command (`/bin/sh`) has no terminal attached, exits at once, and the container stops with its PID 1." },
+            { "q": "Namespaces vs cgroups in one sentence each?", "a": "Namespaces limit what a process can see; cgroups limit how much it can use." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Run a command inside the running container `plate` that prints its nginx version.",
+              "hint": "`docker exec <container> <command>`; nginx prints its version with `-v`.",
+              "solution": "docker exec plate nginx -v",
+              "setup": "docker rm -f plate >/dev/null 2>&1; docker run -d --name plate nginx:alpine",
+              "check": { "output": "nginx version" }
+            }
+          ]
+        },
+        "exam": {
+          "points": [
+            "`--rm` removes the container automatically when it exits; ideal for one-off commands.",
+            "`docker run image cmd args` overrides the image's CMD for that run.",
+            "`docker container prune` removes all stopped containers."
+          ],
+          "commands": [
+            { "cmd": "docker run --rm alpine echo hello", "desc": "One-off command, container removed afterwards." },
+            { "cmd": "docker run --rm -it alpine sh", "desc": "Interactive throwaway shell (Terminal tab only)." }
+          ],
+          "cards": [
+            { "q": "How do you run a one-off command and leave no container behind?", "a": "`docker run --rm <image> <command>`" },
+            { "q": "What do `-i` and `-t` do?", "a": "`-i` keeps STDIN open; `-t` allocates a pseudo-terminal. Together they give an interactive shell." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Run a container named `once` from `alpine` that prints `hello` and is removed automatically when it exits.",
+              "hint": "Name it, auto-remove it, and override the command.",
+              "solution": "docker run --rm --name once alpine echo hello",
+              "timeout": 120,
+              "check": { "output": "^hello$", "cmd": "[ -z \"$(docker ps -aq --filter name=^once$)\" ] && echo gone", "expect": "^gone$" }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "balcony",
+      "place": "Balcony",
+      "concept": "Ports and environment",
+      "image": "From the dining room you step onto a balcony lined with numbered windows. A container sits inside behind window 80, but the world outside can only knock on the building's street door 8080. A brass pipe, the `-p 8080:80` pipe, connects the street door (left) to the window (right): outside first, inside second. Taped to the balcony railing are luggage tags, `-e COLOR=blue`, telling each guest something before they sit down. A weathered sign reads 'restart unless-stopped': the guest climbs back in after every storm, unless you yourself asked them to leave.",
+      "explain": "Explain how a request from your machine reaches a web server in a container, and how you pass configuration to a container.",
+      "levels": {
+        "basics": {
+          "points": [
+            "Containers have their own network namespace; nothing is reachable from outside unless you publish a port.",
+            "`-p HOST:CONTAINER` publishes a port: `-p 8080:80` sends the host's 8080 to the container's 80.",
+            "`-e KEY=value` sets an environment variable; `--env-file file` loads many.",
+            "In this lab the Docker host is the `dind` service, so published ports are at `http://dind:<port>`."
+          ],
+          "commands": [
+            { "cmd": "docker run -d --name window -p 8080:80 nginx:alpine", "desc": "Publish container port 80 on host port 8080." },
+            { "cmd": "curl -s http://dind:8080", "desc": "Call it (in this lab the Docker host is named `dind`)." },
+            { "cmd": "docker run --rm -e COLOR=blue alpine sh -c 'echo $COLOR'", "desc": "Pass an environment variable." }
+          ],
+          "mnemonics": [
+            { "cue": "Outside:Inside", "meaning": "`-p 8080:80`: the street door comes first, the window second." },
+            { "cue": "-e for envelope", "meaning": "`-e` hands the container an envelope with a setting inside." }
+          ],
+          "cards": [
+            { "q": "In `-p 8080:80`, which number belongs to the container?", "a": "80 (right side). 8080 is the host port." },
+            { "q": "How do you give a container the setting `MODE=prod`?", "a": "`docker run -e MODE=prod ...` (or `--env-file`)." },
+            { "q": "Two containers both want host port 8080. What happens?", "a": "The second fails: the host port is already allocated. Map it to another host port, e.g. `-p 8081:80`." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Run `nginx:alpine` in the background as `window`, publishing container port 80 on host port 8080.",
+              "hint": "`-p host:container`",
+              "solution": "docker run -d --name window -p 8080:80 nginx:alpine",
+              "timeout": 120,
+              "check": { "cmd": "sleep 1; curl -s -o /dev/null -w '%{http_code}' http://dind:8080", "expect": "^200$" }
+            }
+          ]
+        },
+        "under_the_hood": {
+          "points": [
+            "Port publishing is done by the Docker daemon with NAT rules (iptables/nftables) and a userland proxy on the host.",
+            "`-P` (capital) publishes every `EXPOSE`d port to a random high host port.",
+            "`-p 127.0.0.1:8080:80` binds only to localhost; without an IP Docker binds on all interfaces.",
+            "Environment variables are visible in `docker inspect`: they are configuration, not a safe place for secrets."
+          ],
+          "commands": [
+            { "cmd": "docker port window", "desc": "Show the port mappings of a container." },
+            { "cmd": "docker run -d -P nginx:alpine", "desc": "Publish all exposed ports to random host ports." },
+            { "cmd": "docker inspect -f '{{json .Config.Env}}' window", "desc": "See a container's environment." }
+          ],
+          "cards": [
+            { "q": "What does `-P` do?", "a": "Publishes every port the image `EXPOSE`s to a random free host port." },
+            { "q": "Why is `-e DB_PASSWORD=...` not secret?", "a": "Anyone who can run `docker inspect` (or read the process environment) sees it. Use secrets or mounted files." },
+            { "q": "How do you publish a port only on localhost?", "a": "`-p 127.0.0.1:8080:80`" }
+          ],
+          "tasks": [
+            {
+              "prompt": "Show which host port is mapped for container `window`.",
+              "hint": "There is a dedicated subcommand for ports.",
+              "solution": "docker port window",
+              "setup": "docker rm -f window >/dev/null 2>&1; docker run -d --name window -p 8080:80 nginx:alpine",
+              "check": { "output": "8080" }
+            }
+          ]
+        },
+        "exam": {
+          "points": [
+            "Restart policies: `no` (default), `on-failure[:N]`, `always`, `unless-stopped`.",
+            "`unless-stopped` restarts after crashes and daemon restarts, but not if you stopped it manually.",
+            "`docker update --restart` changes the policy of an existing container."
+          ],
+          "commands": [
+            { "cmd": "docker run -d --restart unless-stopped redis:7-alpine", "desc": "Keep a service running across crashes and reboots." },
+            { "cmd": "docker update --restart on-failure:3 cache", "desc": "Change the policy later." }
+          ],
+          "cards": [
+            { "q": "`always` vs `unless-stopped`?", "a": "Both restart after crashes. After a daemon restart, `always` also restarts containers you stopped manually; `unless-stopped` does not." },
+            { "q": "Which policy retries only on non-zero exit, at most 5 times?", "a": "`--restart on-failure:5`" }
+          ],
+          "tasks": [
+            {
+              "prompt": "Run `redis:7-alpine` in the background as `cache` so it restarts automatically unless you stop it yourself.",
+              "hint": "`--restart <policy>`",
+              "solution": "docker run -d --name cache --restart unless-stopped redis:7-alpine",
+              "timeout": 120,
+              "check": { "cmd": "docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' cache", "expect": "^unless-stopped$" }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "basement",
+      "place": "Basement",
+      "concept": "Volumes and bind mounts",
+      "image": "Plates get smashed upstairs all the time, but down in the basement the pantry shelves never move. Jars labelled with names, `pantry`, `dbdata`, are named volumes: Docker built these shelves and only Docker knows where the key hangs. In the corner a hole is drilled straight through the wall into your neighbour's house: a bind mount, a window onto a real folder that exists outside. A padlock marked `:ro` hangs on one hatch: you can look, but nothing goes in.",
+      "explain": "Explain why container data disappears, and the difference between a named volume and a bind mount, with an example of when to use each.",
+      "levels": {
+        "basics": {
+          "points": [
+            "A container's writable layer dies with `docker rm`. Data that must survive goes in a volume.",
+            "Named volume: `-v pantry:/data`. Docker creates and manages it.",
+            "Bind mount: `-v /host/path:/data`. A real folder from the Docker host appears in the container.",
+            "One volume can be mounted into many containers, and outlives all of them."
+          ],
+          "commands": [
+            { "cmd": "docker volume create pantry", "desc": "Create a named volume." },
+            { "cmd": "docker volume ls", "desc": "List volumes." },
+            { "cmd": "docker run --rm -v pantry:/data alpine ls /data", "desc": "Mount a named volume at `/data`." },
+            { "cmd": "docker run -d -v /workspace/web:/usr/share/nginx/html nginx:alpine", "desc": "Bind-mount a host folder." }
+          ],
+          "mnemonics": [
+            { "cue": "Name = Docker's jar, Path = your hole in the wall", "meaning": "`-v name:/x` is a managed volume; `-v /path:/x` (starts with /) is a bind mount." },
+            { "cue": ":ro = padlock", "meaning": "Append `:ro` for read-only." }
+          ],
+          "cards": [
+            { "q": "How does Docker tell a named volume from a bind mount in `-v a:/b`?", "a": "If the left side is a path (starts with `/`), it is a bind mount; otherwise it is a volume name." },
+            { "q": "You delete a container that used volume `dbdata`. Is the data gone?", "a": "No. Volumes live on until you remove them with `docker volume rm` (or prune)." },
+            { "q": "When is a bind mount the better choice?", "a": "When you want to share specific host files, e.g. source code during development or a config file." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Create a named volume called `pantry`.",
+              "hint": "`docker volume ...`",
+              "solution": "docker volume create pantry",
+              "check": { "cmd": "docker volume inspect pantry --format ok", "expect": "^ok$" }
+            }
+          ]
+        },
+        "under_the_hood": {
+          "points": [
+            "Named volumes live under `/var/lib/docker/volumes/<name>/_data` on the Docker host.",
+            "Bind-mount paths are resolved on the machine running the Docker daemon, not where you typed the command. In this lab that is `dind`, which shares `/workspace` with the toolbox.",
+            "An empty named volume is pre-filled with the image's files at that path on first mount; a bind mount hides them.",
+            "`--mount type=bind,source=...,target=...,readonly` is the explicit long form and fails loudly if the source is missing."
+          ],
+          "commands": [
+            { "cmd": "docker volume inspect pantry", "desc": "Where the volume lives and its driver." },
+            { "cmd": "docker run -d --name shelf -v /workspace/web:/usr/share/nginx/html:ro nginx:alpine", "desc": "Read-only bind mount." },
+            { "cmd": "docker inspect -f '{{json .Mounts}}' shelf", "desc": "See a container's mounts." }
+          ],
+          "cards": [
+            { "q": "Where are named volumes stored on Linux?", "a": "`/var/lib/docker/volumes/<name>/_data` on the Docker host." },
+            { "q": "A bind mount points to an empty host folder over `/usr/share/nginx/html`. What does nginx serve?", "a": "Nothing from the image: the bind mount hides the image's files at that path." },
+            { "q": "Why use `--mount` instead of `-v`?", "a": "It is explicit (type, source, target, options) and errors if a bind source does not exist, instead of silently creating it." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Run `nginx:alpine` in the background as `shelf`, bind-mounting `/workspace/web` read-only to `/usr/share/nginx/html`.",
+              "hint": "`-v source:target:ro`",
+              "solution": "docker run -d --name shelf -v /workspace/web:/usr/share/nginx/html:ro nginx:alpine",
+              "timeout": 120,
+              "check": { "cmd": "docker inspect -f '{{range .Mounts}}{{.Source}}:{{.RW}} {{end}}' shelf", "expect": "/workspace/web:false" }
+            }
+          ]
+        },
+        "exam": {
+          "points": [
+            "A throwaway container is the standard way to read, write or back up a volume's contents.",
+            "Back up: `docker run --rm -v pantry:/data -v $(pwd):/backup alpine tar czf /backup/pantry.tgz -C /data .`",
+            "`docker volume prune` removes unused anonymous volumes; add `-a` for unused named volumes too."
+          ],
+          "commands": [
+            { "cmd": "docker run --rm -v pantry:/data alpine sh -c 'echo kept > /data/note.txt'", "desc": "Write into a volume." },
+            { "cmd": "docker run --rm -v pantry:/data alpine cat /data/note.txt", "desc": "Read it back from a new container." }
+          ],
+          "cards": [
+            { "q": "How do you back up a named volume with nothing but Docker?", "a": "Mount the volume and a host folder into a throwaway container and `tar` from one to the other." },
+            { "q": "What does `docker volume prune` remove by default?", "a": "Unused anonymous volumes. Use `-a` to include unused named volumes." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Using a throwaway `alpine` container, write the text `kept` into a file `note.txt` in volume `pantry`.",
+              "hint": "Mount the volume, then `sh -c 'echo ... > ...'`. Add `--rm`.",
+              "solution": "docker run --rm -v pantry:/data alpine sh -c 'echo kept > /data/note.txt'",
+              "setup": "docker volume create pantry >/dev/null",
+              "timeout": 120,
+              "check": { "cmd": "docker run --rm -v pantry:/data alpine cat /data/note.txt", "expect": "^kept$" }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "hallway",
+      "place": "Hallway",
+      "concept": "Networks",
+      "image": "A long hallway runs through the house, and every room off it has an old rotary telephone with a name on the dial: `phone`, `plate`, `cache`. On a private hallway that you built yourself, you just dial a name and the right phone rings, because an operator at 127.0.0.11 keeps the phone book. In the old default hallway, `bridge`, the operator is missing: you have to know the exact number. A door marked `host` opens directly onto the street, no hallway at all. A door marked `none` is bricked up.",
+      "explain": "Explain how two containers find and talk to each other, and why a user-defined network is better than the default bridge.",
+      "levels": {
+        "basics": {
+          "points": [
+            "Containers on the same network can talk to each other; containers on different networks cannot.",
+            "On a user-defined network, containers reach each other by name (built-in DNS).",
+            "The default `bridge` network has no name resolution: always create your own network for multi-container apps.",
+            "Ports between containers on one network do not need `-p`; `-p` is only for reaching them from outside."
+          ],
+          "commands": [
+            { "cmd": "docker network create hallway", "desc": "Create a user-defined bridge network." },
+            { "cmd": "docker network ls", "desc": "List networks." },
+            { "cmd": "docker run -d --name phone --network hallway redis:7-alpine", "desc": "Start a container on that network." },
+            { "cmd": "docker network connect hallway plate", "desc": "Attach an existing container to a network." }
+          ],
+          "mnemonics": [
+            { "cue": "Own hallway = phone book", "meaning": "User-defined networks have DNS: dial by name." },
+            { "cue": "-p is for strangers", "meaning": "Containers on one network talk directly; `-p` is only for the outside world." }
+          ],
+          "cards": [
+            { "q": "Why can't container A reach container B by name on the default bridge?", "a": "The default bridge has no embedded DNS. User-defined networks do." },
+            { "q": "Do two containers on the same network need `-p` to talk?", "a": "No. They reach each other directly on the container port." },
+            { "q": "How do you add a running container to another network?", "a": "`docker network connect <network> <container>`" }
+          ],
+          "tasks": [
+            {
+              "prompt": "Create a network named `hallway`.",
+              "hint": "`docker network ...`",
+              "solution": "docker network create hallway",
+              "check": { "cmd": "docker network inspect hallway --format ok", "expect": "^ok$" }
+            }
+          ]
+        },
+        "under_the_hood": {
+          "points": [
+            "A bridge network is a virtual switch (a Linux bridge) with a veth pair connecting each container to it.",
+            "Docker's embedded DNS server answers at `127.0.0.11` inside every container on a user-defined network.",
+            "`--network host` shares the host's network stack (no isolation, no `-p` needed); `--network none` gives only loopback.",
+            "A container can be on several networks at once and gets one IP per network."
+          ],
+          "commands": [
+            { "cmd": "docker network inspect hallway", "desc": "Subnet, gateway and attached containers." },
+            { "cmd": "docker run --rm --network hallway alpine ping -c1 phone", "desc": "Ping another container by name." },
+            { "cmd": "docker run --rm --network hallway alpine cat /etc/resolv.conf", "desc": "See the embedded DNS server." }
+          ],
+          "cards": [
+            { "q": "Which IP answers DNS inside containers on user-defined networks?", "a": "`127.0.0.11`, Docker's embedded DNS." },
+            { "q": "What does `--network host` do?", "a": "The container uses the host's network stack directly: no separate IP, no port mapping, no network isolation." },
+            { "q": "How is a container physically wired to a bridge network?", "a": "With a veth pair: one end in the container's namespace (eth0), the other plugged into the Linux bridge." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Run `redis:7-alpine` in the background as `phone` on network `hallway`. Then, from a throwaway `alpine` container on the same network, ping `phone` exactly once.",
+              "hint": "Two commands, one per line. `ping -c1 <name>`.",
+              "solution": "docker run -d --name phone --network hallway redis:7-alpine\ndocker run --rm --network hallway alpine ping -c1 phone",
+              "setup": "docker network create hallway >/dev/null 2>&1; docker rm -f phone >/dev/null 2>&1; true",
+              "timeout": 120,
+              "check": { "output": "1 packets received" }
+            }
+          ]
+        },
+        "exam": {
+          "points": [
+            "`--network-alias` gives a container extra DNS names on a network.",
+            "Network drivers: `bridge` (single host), `host`, `none`, `overlay` (multi-host, Swarm), `macvlan` (container gets a MAC on the LAN).",
+            "`docker network disconnect` detaches a container; `docker network prune` removes unused networks."
+          ],
+          "commands": [
+            { "cmd": "docker run -d --network hallway --network-alias db postgres:16-alpine", "desc": "Reachable as `db` on that network." },
+            { "cmd": "docker network disconnect hallway plate", "desc": "Detach a container from a network." }
+          ],
+          "cards": [
+            { "q": "Which network driver spans multiple Docker hosts?", "a": "`overlay` (Swarm)." },
+            { "q": "How can one container answer to two names on a network?", "a": "Its container name plus `--network-alias <name>`." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Connect the existing container `plate` to network `hallway` as well (it stays on its current network).",
+              "hint": "`docker network connect ...`",
+              "solution": "docker network connect hallway plate",
+              "setup": "docker network create hallway >/dev/null 2>&1; docker inspect plate >/dev/null 2>&1 || docker run -d --name plate nginx:alpine; docker network disconnect hallway plate >/dev/null 2>&1; true",
+              "check": { "cmd": "docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' plate", "expect": "hallway" }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "post-office",
+      "place": "Post Office",
+      "concept": "Registries",
+      "image": "Built into the side of the house is a tiny post office. To send a cake anywhere you must write the full address on the box: `registry.example.com/team/web:1.0`, host, then street, then house number. A box with no host on it goes to the giant central depot, Docker Hub. The clerk is thrifty: when you `push`, he only ships the layers the depot does not have yet. Each parcel gets a wax seal with a sha256 fingerprint; labels can be peeled off and moved, but the seal never changes.",
+      "explain": "Explain how an image gets from your laptop to a server through a registry, and what the parts of a full image name mean.",
+      "levels": {
+        "basics": {
+          "points": [
+            "A registry stores and serves images. Docker Hub is the default; others: GHCR, Quay, ECR, Harbor, a private `registry:2`.",
+            "Full image name: `[registry/][namespace/]repository[:tag]`. No registry means `docker.io`.",
+            "To push, the image must be tagged with the target registry's address: `docker tag`, then `docker push`.",
+            "`docker login <registry>` stores credentials for pushing and private pulls."
+          ],
+          "commands": [
+            { "cmd": "docker run -d --name post -p 5000:5000 registry:2", "desc": "Run your own registry." },
+            { "cmd": "docker tag web:1.0 localhost:5000/web:1.0", "desc": "Address the image to that registry." },
+            { "cmd": "docker push localhost:5000/web:1.0", "desc": "Upload it." },
+            { "cmd": "docker login ghcr.io", "desc": "Log in to a registry." }
+          ],
+          "mnemonics": [
+            { "cue": "Host / street / house : flat", "meaning": "registry / namespace / repository : tag." },
+            { "cue": "No address = central depot", "meaning": "No registry host in the name means Docker Hub (`docker.io`)." }
+          ],
+          "cards": [
+            { "q": "What is the full name behind `nginx:alpine`?", "a": "`docker.io/library/nginx:alpine`" },
+            { "q": "What must you do before pushing `web:1.0` to `myreg:5000`?", "a": "Tag it with the registry address: `docker tag web:1.0 myreg:5000/web:1.0`, then push that name." },
+            { "q": "Name three registries besides Docker Hub.", "a": "Any of: GitHub Container Registry (ghcr.io), Quay.io, Amazon ECR, Google Artifact Registry, Azure ACR, Harbor, a self-hosted `registry:2`." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Start a local registry: run `registry:2` in the background as `post`, publishing port 5000 on port 5000.",
+              "hint": "The registry listens on 5000 inside the container.",
+              "solution": "docker run -d --name post -p 5000:5000 registry:2",
+              "timeout": 120,
+              "check": { "cmd": "sleep 1; curl -s http://dind:5000/v2/", "expect": "^\\{\\}$" }
+            }
+          ]
+        },
+        "under_the_hood": {
+          "points": [
+            "A push uploads only the layers the registry does not already have, plus a manifest that lists them.",
+            "The manifest's sha256 is the image digest. A tag is a movable pointer to a manifest.",
+            "Docker refuses plain-HTTP registries except `localhost`/127.0.0.0/8, unless listed under `insecure-registries`.",
+            "The registry speaks a simple HTTP API: `/v2/_catalog`, `/v2/<repo>/tags/list`."
+          ],
+          "commands": [
+            { "cmd": "curl -s http://dind:5000/v2/_catalog", "desc": "Repositories in the registry." },
+            { "cmd": "curl -s http://dind:5000/v2/web/tags/list", "desc": "Tags of one repository." },
+            { "cmd": "docker buildx imagetools inspect localhost:5000/web:1.0", "desc": "Inspect the manifest and digest in a registry." }
+          ],
+          "cards": [
+            { "q": "You push a second image built on the same base. What gets uploaded?", "a": "Only the layers the registry lacks, plus the new manifest. Shared base layers are skipped ('Layer already exists')." },
+            { "q": "Why does pushing to `myhost:5000` fail with an HTTPS error?", "a": "Docker requires TLS for registries other than localhost. Use TLS or add the host to `insecure-registries` in daemon.json." },
+            { "q": "Tag vs digest?", "a": "A tag is a movable name; a digest is the immutable sha256 of the manifest." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Tag `web:1.0` as `localhost:5000/web:1.0` and push it to your registry.",
+              "hint": "Two commands: `docker tag`, then `docker push`. (localhost here means the lab's Docker host.)",
+              "solution": "docker tag web:1.0 localhost:5000/web:1.0\ndocker push localhost:5000/web:1.0",
+              "setup": "docker inspect post >/dev/null 2>&1 || docker run -d --name post -p 5000:5000 registry:2; docker image inspect web:1.0 >/dev/null 2>&1 || docker build -q -t web:1.0 /workspace/web",
+              "timeout": 120,
+              "check": { "cmd": "curl -s http://dind:5000/v2/web/tags/list", "expect": "\"1\\.0\"" }
+            }
+          ]
+        },
+        "exam": {
+          "points": [
+            "Pull by digest for reproducible deployments: `docker pull repo@sha256:...`.",
+            "`docker logout` removes stored credentials; they live in `~/.docker/config.json` (or a credential helper).",
+            "Image signing and scanning (cosign, Docker Scout, Trivy) sit on top of registries in real pipelines."
+          ],
+          "commands": [
+            { "cmd": "docker inspect --format '{{json .RepoDigests}}' localhost:5000/web:1.0", "desc": "Digest of a pushed image." }
+          ],
+          "cards": [
+            { "q": "Where does `docker login` keep credentials?", "a": "`~/.docker/config.json`, or the OS keychain through a credential helper." },
+            { "q": "How do you guarantee every server runs exactly the same image?", "a": "Deploy by digest (`image@sha256:...`) instead of a tag." }
+          ],
+          "tasks": [
+            {
+              "prompt": "List the repositories stored in your local registry using its HTTP API.",
+              "hint": "The endpoint is `/v2/_catalog`. The registry is at `dind:5000` from here.",
+              "solution": "curl -s http://dind:5000/v2/_catalog",
+              "setup": "docker inspect post >/dev/null 2>&1 || docker run -d --name post -p 5000:5000 registry:2; docker image inspect web:1.0 >/dev/null 2>&1 || docker build -q -t web:1.0 /workspace/web; docker tag web:1.0 localhost:5000/web:1.0; sleep 1; docker push -q localhost:5000/web:1.0",
+              "check": { "output": "\"web\"" }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "living-room",
+      "place": "Living Room",
+      "concept": "Docker Compose",
+      "image": "In the living room a conductor stands on the coffee table, baton raised, reading a single sheet of music: `compose.yaml`. Each line of the score is a musician, a service: `web` on violin, `cache` on drums. When the conductor says `up`, the whole orchestra walks in, gets its own private hallway, and starts playing; `down` and they pack up and leave, taking the hallway with them. `depends_on` only means the drummer walks in before the violinist, not that the drummer is ready to play.",
+      "explain": "Explain what Docker Compose adds on top of plain `docker run`, and what happens on `docker compose up` and `down`.",
+      "levels": {
+        "basics": {
+          "points": [
+            "Compose describes a multi-container app in one YAML file (`compose.yaml`): services, ports, volumes, networks, env.",
+            "`docker compose up -d` creates and starts everything; `docker compose down` stops and removes containers and the default network.",
+            "Each service can be scaled, logged and restarted by name.",
+            "Run commands from the project folder, or point at the file with `-f`."
+          ],
+          "commands": [
+            { "cmd": "docker compose -f /workspace/stack/compose.yaml up -d", "desc": "Start the stack in the background." },
+            { "cmd": "docker compose -f /workspace/stack/compose.yaml ps", "desc": "Services and their state." },
+            { "cmd": "docker compose -f /workspace/stack/compose.yaml logs web", "desc": "Logs of one service." },
+            { "cmd": "docker compose -f /workspace/stack/compose.yaml down", "desc": "Stop and remove the stack (add `-v` to delete volumes)." }
+          ],
+          "mnemonics": [
+            { "cue": "One score, whole orchestra", "meaning": "One YAML file replaces a pile of long `docker run` commands." },
+            { "cue": "down -v vacuums the basement", "meaning": "`down` keeps named volumes; `down -v` deletes them too." }
+          ],
+          "cards": [
+            { "q": "Does `docker compose down` delete named volumes?", "a": "No, only with `docker compose down -v`." },
+            { "q": "Which command starts a Compose stack in the background?", "a": "`docker compose up -d`" },
+            { "q": "What is a 'service' in Compose?", "a": "A named container definition (image or build, ports, env, volumes) that Compose runs as one or more containers." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Start the stack defined in `/workspace/stack/compose.yaml` in the background.",
+              "hint": "`docker compose -f <file> up ...`",
+              "solution": "docker compose -f /workspace/stack/compose.yaml up -d",
+              "timeout": 120,
+              "check": { "cmd": "docker compose -f /workspace/stack/compose.yaml ps --status running -q | wc -l", "expect": "^\\s*2$" }
+            }
+          ]
+        },
+        "under_the_hood": {
+          "points": [
+            "Compose names everything after the project (the folder name by default): network `stack_default`, containers `stack-web-1`.",
+            "Every service joins the project's network and is reachable by its service name.",
+            "`depends_on` controls start order only; use `condition: service_healthy` with a `healthcheck` to wait for readiness.",
+            "Compose is a client: it turns the YAML into ordinary Docker API calls, the same ones `docker run` makes."
+          ],
+          "commands": [
+            { "cmd": "docker compose -f /workspace/stack/compose.yaml exec -T web ping -c1 cache", "desc": "Run a command in a service (`-T`: no terminal, needed outside the Terminal tab)." },
+            { "cmd": "docker network ls --filter name=stack", "desc": "The network Compose created." },
+            { "cmd": "docker compose -f /workspace/stack/compose.yaml config", "desc": "Show the fully resolved configuration." }
+          ],
+          "cards": [
+            { "q": "Service `web` needs `cache`. What hostname does web use?", "a": "`cache`: the service name, resolved by the project network's DNS." },
+            { "q": "Does `depends_on: [db]` wait until the database accepts connections?", "a": "No, only until its container has started. Use a healthcheck plus `condition: service_healthy`." },
+            { "q": "What decides the prefix of Compose container names?", "a": "The project name: the folder name by default, or `-p` / `name:` in the file." }
+          ],
+          "tasks": [
+            {
+              "prompt": "From inside the `web` service, ping the `cache` service once by its service name.",
+              "hint": "`docker compose exec`, and add `-T` because there is no terminal here.",
+              "solution": "docker compose -f /workspace/stack/compose.yaml exec -T web ping -c1 cache",
+              "setup": "docker compose -f /workspace/stack/compose.yaml up -d",
+              "check": { "output": "1 packets received" }
+            }
+          ]
+        },
+        "exam": {
+          "points": [
+            "`docker compose up -d --scale cache=3` runs three replicas of a service (it must not publish a fixed host port).",
+            "`docker compose up -d` again applies changes: only services whose config changed are recreated.",
+            "Override files (`compose.override.yaml`, `-f a.yaml -f b.yaml`) layer settings per environment."
+          ],
+          "commands": [
+            { "cmd": "docker compose -f /workspace/stack/compose.yaml up -d --scale cache=3", "desc": "Three replicas of `cache`." },
+            { "cmd": "docker compose -f /workspace/stack/compose.yaml restart web", "desc": "Restart one service." }
+          ],
+          "cards": [
+            { "q": "Why can't you scale a service that publishes `8081:80`?", "a": "Every replica would try to bind the same host port 8081; only one can." },
+            { "q": "You change one service's image in compose.yaml. What does `up -d` do?", "a": "Recreates only the services whose configuration changed; the others keep running." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Scale the `cache` service of the stack to 3 replicas.",
+              "hint": "`up -d --scale service=N`",
+              "solution": "docker compose -f /workspace/stack/compose.yaml up -d --scale cache=3",
+              "setup": "docker compose -f /workspace/stack/compose.yaml up -d",
+              "timeout": 120,
+              "check": { "cmd": "docker compose -f /workspace/stack/compose.yaml ps cache -q | wc -l", "expect": "^\\s*3$" }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "storage-closet",
+      "place": "Storage Closet",
+      "concept": "Inspecting and cleaning up",
+      "image": "At the end of the route is a cramped storage closet, stuffed to the ceiling. A dusty scale by the door, `system df`, weighs everything: images, containers, volumes, build cache. Stopped plates are stacked in a wobbly tower; old cakes with their labels torn off, `<none>`, rot on a shelf. A magnifying glass on a chain, `inspect`, lets you read every detail of anything you pick up. On the wall hangs a broom labelled `prune`, and above it a warning: the big broom, `-a`, sweeps away everything nobody is using right now.",
+      "explain": "Explain how you find out what is using disk and resources in Docker, and how to clean up safely.",
+      "levels": {
+        "basics": {
+          "points": [
+            "`docker system df` shows space used by images, containers, local volumes and build cache.",
+            "`docker container prune`, `image prune`, `volume prune` and `network prune` each clean one kind of unused object.",
+            "`docker system prune` cleans stopped containers, unused networks, dangling images and build cache in one go.",
+            "`docker stats` shows live CPU and memory per container."
+          ],
+          "commands": [
+            { "cmd": "docker system df", "desc": "Disk usage summary (`-v` for detail)." },
+            { "cmd": "docker container prune -f", "desc": "Remove all stopped containers." },
+            { "cmd": "docker system prune -f", "desc": "General cleanup (volumes kept unless `--volumes`)." },
+            { "cmd": "docker stats --no-stream", "desc": "One snapshot of resource use." }
+          ],
+          "mnemonics": [
+            { "cue": "df = disk full?", "meaning": "`docker system df` answers: what is filling my disk?" },
+            { "cue": "-a is the big broom", "meaning": "Any prune with `-a` also removes unused tagged images, not just dangling ones." }
+          ],
+          "cards": [
+            { "q": "Which command shows how much disk Docker uses?", "a": "`docker system df`" },
+            { "q": "Does `docker system prune` delete volumes?", "a": "Not by default; only with `--volumes`." },
+            { "q": "How do you see live memory use of your containers?", "a": "`docker stats` (`--no-stream` for a single snapshot)." }
+          ],
+          "tasks": [
+            {
+              "prompt": "Show how much disk space Docker is using.",
+              "hint": "It is a `system` subcommand named like the Unix disk tool.",
+              "solution": "docker system df",
+              "check": { "output": "Images" }
+            }
+          ]
+        },
+        "under_the_hood": {
+          "points": [
+            "`docker inspect` returns the full JSON of any object; `--format` extracts fields with Go templates.",
+            "Build cache can grow large on CI machines: `docker builder prune` cleans it.",
+            "Container logs (json-file driver) grow without limit unless you set `--log-opt max-size`/`max-file`.",
+            "`docker events` streams what the daemon is doing in real time."
+          ],
+          "commands": [
+            { "cmd": "docker inspect -f '{{.State.Status}} {{.RestartCount}}' plate", "desc": "Pick fields with a Go template." },
+            { "cmd": "docker builder prune -f", "desc": "Clear the build cache." },
+            { "cmd": "docker run -d --log-opt max-size=10m --log-opt max-file=3 nginx:alpine", "desc": "Cap log size." }
+          ],
+          "cards": [
+            { "q": "A long-running container fills the disk although it writes no files. Likely cause?", "a": "Unbounded container logs. Set `--log-opt max-size` and `max-file` (or in daemon.json)." },
+            { "q": "How do you print only a container's IP on network X?", "a": "`docker inspect -f '{{.NetworkSettings.Networks.X.IPAddress}}' <name>`" },
+            { "q": "What cleans the BuildKit cache?", "a": "`docker builder prune` (or `system prune`, which includes it)." }
+          ],
+          "tasks": [
+            {
+              "prompt": "There is a stopped container in the lab (Prepare the lab first). Remove all stopped containers in one command, without a prompt.",
+              "hint": "Prune, the container kind, forced.",
+              "solution": "docker container prune -f",
+              "setup": "docker rm -f leftover >/dev/null 2>&1; docker run --name leftover alpine true",
+              "timeout": 120,
+              "check": { "cmd": "[ -z \"$(docker ps -aq -f status=exited)\" ] && echo clean", "expect": "^clean$" }
+            }
+          ]
+        },
+        "exam": {
+          "points": [
+            "Go templates in `--format`: `{{.Field}}`, `{{json .X}}`, `{{range ...}}{{end}}`, `{{index .Map \"key\"}}`.",
+            "`docker ps --format 'table {{.Names}}\\t{{.Status}}'` builds custom tables.",
+            "Filters (`--filter status=exited`, `label=`, `ancestor=`) narrow lists before you act on them."
+          ],
+          "commands": [
+            { "cmd": "docker ps --format 'table {{.Names}}\\t{{.Image}}\\t{{.Status}}'", "desc": "Custom table." },
+            { "cmd": "docker ps -a --filter ancestor=nginx:alpine", "desc": "Containers created from one image." }
+          ],
+          "cards": [
+            { "q": "How do you list only the names of running containers?", "a": "`docker ps --format '{{.Names}}'`" },
+            { "q": "Which filter lists containers created from `nginx:alpine`?", "a": "`--filter ancestor=nginx:alpine`" }
+          ],
+          "tasks": [
+            {
+              "prompt": "Print only the IP address of container `plate` on network `hallway`, using `docker inspect` with a format template.",
+              "hint": "`.NetworkSettings.Networks.<network>.IPAddress`",
+              "solution": "docker inspect -f '{{.NetworkSettings.Networks.hallway.IPAddress}}' plate",
+              "setup": "docker network create hallway >/dev/null 2>&1; docker inspect plate >/dev/null 2>&1 || docker run -d --name plate nginx:alpine; docker network connect hallway plate >/dev/null 2>&1; true",
+              "check": { "output": "^\\s*\\d{1,3}(\\.\\d{1,3}){3}\\s*$" }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

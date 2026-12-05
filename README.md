@@ -1,0 +1,83 @@
+# Loci Lab
+
+Learn DevOps tools with the memory-palace (method of loci) technique, plus real practice.
+
+Every tool is a building, and every concept is a room in it. You walk through the rooms in a fixed order, and in each room you learn in six steps:
+
+1. **Image**: a vivid, absurd scene that ties the place to the concept
+2. **Key points**: the facts that matter
+3. **Commands**: the CLI, with memory hooks for the flags
+4. **Cards**: active recall with spaced repetition (1, 3, 7, 16, 35 days)
+5. **Task**: a real command in a real lab, checked automatically
+6. **Explain**: you write it in your own words and a local LLM grades it (Feynman technique)
+
+Each room has three levels: **Basics**, **Under the hood** and **Exam**. **Walk the palace** is a recall test that takes you room by room. **Review** brings back the cards that are due.
+
+Everything runs on your machine. The grading is done by your own Ollama model, so it works offline after the first build.
+
+## Requirements
+
+- Linux with Docker Engine and the Compose plugin (`docker compose version`)
+- Ollama on the host with the model pulled: `ollama pull qwen3:14b` (a recent Ollama is needed for structured output and `think: false`)
+- Free ports on localhost: 4321 (platform), 7681 (terminal), 7700 (exec API)
+
+## Quick start
+
+```bash
+./lab doctor          # checks docker, compose, ports, Ollama and the model
+./lab start docker    # builds and starts platform + toolbox + an isolated Docker daemon
+```
+
+Then open **http://localhost:4321**.
+
+| Command | What it does |
+|---|---|
+| `./lab start docker` | start the platform and the Docker lab profile |
+| `./lab status` | containers, Ollama and model status |
+| `./lab reset` | remove every lab container, network and volume (`--full` removes images too) |
+| `./lab logs platform` | follow a service's logs |
+| `./lab stop` | stop everything |
+
+To use another model: `OLLAMA_MODEL=qwen3:8b ./lab start docker`.
+
+## How it fits together
+
+```
+ browser ── http://localhost:4321 ──► platform (Node, host network)
+                                        │  ├── modules/*.json, data/progress.json
+                                        │  ├── Ollama  127.0.0.1:11434  (grading)
+                                        │  └── exec API 127.0.0.1:7700 ─┐
+ browser ── http://localhost:7681 ──► toolbox (ttyd + CLIs) ◄───────────┘
+                                        │ DOCKER_HOST=tcp://dind:2375
+                                        ▼
+                                      dind (isolated Docker daemon, profile "docker")
+```
+
+- **platform** runs on the host network, so it reaches your existing Ollama at `127.0.0.1:11434` without any change to Ollama.
+- **toolbox** is the machine you practise on. It has a web terminal (the Terminal button) and a small exec API that runs the commands you submit for tasks.
+- **dind** is a separate Docker daemon. Lab containers never touch the containers on your own machine, and `./lab reset` wipes them cleanly. Ports you publish in the lab are reachable from the toolbox as `http://dind:<port>`.
+- The exec API and the terminal can run any command, so they are bound to **127.0.0.1 only**. Do not publish them further.
+
+## Modules
+
+Modules are JSON files in `modules/`. The format is in [`modules/SCHEMA.md`](modules/SCHEMA.md). You can also import one from the Library page. Re-importing a module with the same `id` replaces it and keeps your progress.
+
+Progress lives in `data/progress.json`. Back up that file to keep your history.
+
+## Roadmap
+
+| Phase | Content | Lab profile |
+|---|---|---|
+| **1 (this)** | Platform, web terminal, local LLM grading, **Docker** module (9 rooms × 3 levels, 73 cards, 27 checked tasks) | `docker` |
+| 2 | Linux/bash, Git, Kubernetes | `k8s` (kind) |
+| 3 | OpenShift (CRC), Terraform, Ansible, CI/CD, cloud CLIs via Floci, Prometheus/Grafana | `openshift`, `cloud` |
+
+Only one heavy profile runs at a time, which keeps the lab within 32 GB of RAM next to the model on the GPU.
+
+## Troubleshooting
+
+- **"Lab" dot is red**: the toolbox is not running. Run `./lab start docker`.
+- **"Lab" dot is orange**: the toolbox is up but the Docker daemon is not. Run `./lab start docker` (not just `docker compose up`).
+- **LLM dot is red or orange**: Ollama is not running, or the model is missing (`ollama pull qwen3:14b`). Everything except grading still works.
+- **A task needs earlier state** (e.g. the `plate` container): press **Prepare the lab** on the task.
+- **Interactive commands** (`-it`, `sh`) time out in the task box. Use the Terminal for those.

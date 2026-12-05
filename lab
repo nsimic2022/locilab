@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Loci Lab control script.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+OLLAMA_URL="${OLLAMA_URL:-http://127.0.0.1:11434}"
+OLLAMA_MODEL="${OLLAMA_MODEL:-qwen3:14b}"
+PROFILES=(docker)   # phase 2 adds k8s, phase 3 adds openshift
+
+usage() {
+  cat <<EOF
+Usage: ./lab <command> [profile]
+
+  start <profile>   start the platform and one lab profile (stops the others)
+                    profiles: ${PROFILES[*]}   (k8s, openshift: coming in later phases)
+  stop              stop everything
+  status            show containers, Ollama and model status
+  doctor            check that everything the lab needs is in place
+  reset [--full]    remove lab containers, networks and volumes (--full: images too)
+  logs [service]    follow logs (platform, toolbox, dind)
+  open              print the URLs
+
+Platform: http://localhost:4321
+EOF
+}
+
+compose() { docker compose "$@"; }
+
+check_ollama() {
+  if ! curl -fsS --max-time 3 "$OLLAMA_URL/api/tags" >/tmp/loci-tags.json 2>/dev/null; then
+    echo "  [!] Ollama not reachable at $OLLAMA_URL"
+    echo "      Start it (systemctl start ollama, or ollama serve). Grading needs it; the rest works without."
+    return 1
+  fi
+  if grep -q "\"$OLLAMA_MODEL\"" /tmp/loci-tags.json; then
+    echo "  [ok] Ollama up, model $OLLAMA_MODEL present"
+  else
+    echo "  [!] Ollama up, but model $OLLAMA_MODEL is missing. Run: ollama pull $OLLAMA_MODEL"
+    return 1
+  fi
+}
+
+cmd="${1:-help}"
+case "$cmd" in
+  start)
+    profile="${2:-docker}"
+    case "$profile" in
+      docker) ;;
+      k8s|openshift) echo "Profile '$profile' arrives in a later phase."; exit 1 ;;
+      *) echo "Unknown profile '$profile'"; usage; exit 1 ;;
+    esac
+    compose --profile "$profile" up -d --build --remove-orphans
+    echo
+    check_ollama || true
+    echo
+    echo "Loci Lab is up: http://localhost:4321   (profile: $profile)"
+    ;;
+  stop)
+    compose --profile docker down
+    ;;
+  status)
+    compose --profile docker ps
+    echo
+    check_ollama || true
+    ;;
+  doctor)
+    ok=1
+    command -v docker >/dev/null && echo "  [ok] docker CLI" || { echo "  [!] docker not installed"; ok=0; }
+    docker compose version >/dev/null 2>&1 && echo "  [ok] docker compose" || { echo "  [!] docker compose plugin missing"; ok=0; }
+    docker info >/dev/null 2>&1 && echo "  [ok] docker daemon reachable" || { echo "  [!] cannot reach docker daemon (are you in the docker group?)"; ok=0; }
+    for p in 4321 7681 7700; do
+      if (ss -ltn 2>/dev/null || true) | grep -q ":$p " && ! compose ps -q 2>/dev/null | grep -q .; then
+        echo "  [!] port $p is already in use"; ok=0
+      fi
+    done
+    check_ollama || ok=0
+    [ "$ok" = 1 ] && echo "All good." || { echo "Fix the items marked [!]."; exit 1; }
+    ;;
+  reset)
+    full=false; [ "${2:-}" = "--full" ] && full=true
+    curl -fsS -X POST -H 'Content-Type: application/json' -d "{\"full\": $full}" http://127.0.0.1:7700/reset \
+      | grep -q reset-done && echo "Lab reset." || { echo "Reset failed: is the lab running?"; exit 1; }
+    ;;
+  logs)
+    compose --profile docker logs -f ${2:-}
+    ;;
+  open)
+    echo "Platform: http://localhost:4321"
+    echo "Terminal: http://localhost:7681"
+    ;;
+  help|-h|--help) usage ;;
+  *) usage; exit 1 ;;
+esac
