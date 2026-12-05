@@ -1,0 +1,59 @@
+# Loci Lab
+#   platform  - the learning app (http://localhost:4321), on the host network so it
+#               can reach your existing Ollama at 127.0.0.1:11434 without changing it
+#   toolbox   - the machine you practise on: web terminal (7681) + exec API (7700)
+#   dind      - an isolated Docker daemon for the Docker module (profile: docker),
+#               so lab containers never touch the containers on your own machine
+#
+# Start with ./lab start docker   (see README.md)
+
+name: loci-lab
+
+services:
+  platform:
+    build: ./platform
+    network_mode: host
+    environment:
+      PORT: "4321"
+      OLLAMA_URL: "${OLLAMA_URL:-http://127.0.0.1:11434}"
+      OLLAMA_MODEL: "${OLLAMA_MODEL:-qwen3:14b}"
+      TOOLBOX_URL: "http://127.0.0.1:7700"
+      TERMINAL_URL: "http://localhost:7681"
+    volumes:
+      - ./modules:/app/modules
+      - ./data:/app/data
+    restart: unless-stopped
+
+  toolbox:
+    build: ./toolbox
+    hostname: lab
+    environment:
+      DOCKER_HOST: "tcp://dind:2375"
+    ports:
+      # 127.0.0.1 only: the exec API runs any command it receives.
+      - "127.0.0.1:7681:7681"
+      - "127.0.0.1:7700:7700"
+    volumes:
+      - workspace:/workspace
+    networks: [lab]
+    restart: unless-stopped
+
+  dind:
+    image: docker:27-dind
+    profiles: ["docker"]
+    privileged: true
+    environment:
+      DOCKER_TLS_CERTDIR: ""   # plain TCP on 2375, reachable only inside the lab network
+    volumes:
+      - dind-data:/var/lib/docker
+      # Same path as in the toolbox, so `-v /workspace/...` bind mounts resolve.
+      - workspace:/workspace
+    networks: [lab]
+    restart: unless-stopped
+
+networks:
+  lab: {}
+
+volumes:
+  workspace: {}
+  dind-data: {}
