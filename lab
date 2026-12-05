@@ -161,17 +161,101 @@ install_gpu_driver() {
   NEEDS_REBOOT=1
 }
 
+# Look for an Ollama that already runs on this machine: on localhost or in a Docker container.
+# Prints its URL and returns 0 when found.
+find_local_ollama() {
+  if curl -fsS --max-time 3 http://127.0.0.1:11434/api/tags >/dev/null 2>&1; then echo "http://127.0.0.1:11434"; return 0; fi
+  have docker || return 1
+  pick_docker
+  local c port ip
+  for c in $($DOCKER ps --format '{{.Names}} {{.Image}}' 2>/dev/null | awk 'tolower($0) ~ /ollama/ {print $1}'); do
+    port="$($DOCKER port "$c" 11434/tcp 2>/dev/null | head -1 | sed 's/.*://')"
+    if [ -n "$port" ] && curl -fsS --max-time 3 "http://127.0.0.1:$port/api/tags" >/dev/null 2>&1; then
+      echo "http://127.0.0.1:$port"; return 0
+    fi
+    for ip in $($DOCKER inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' "$c" 2>/dev/null); do
+      if curl -fsS --max-time 3 "http://$ip:11434/api/tags" >/dev/null 2>&1; then echo "http://$ip:11434"; return 0; fi
+    done
+  done
+  return 1
+}
+
+stopped_ollama_containers() {
+  have docker || return 0
+  pick_docker
+  $DOCKER ps -a --filter status=exited --filter status=created --format '{{.Names}} {{.Image}}' 2>/dev/null | awk 'tolower($0) ~ /ollama/ {print $1}'
+}
+
+create_ollama_service() {
+  local bin; bin="$(command -v ollama)"
+  $SUDO tee /etc/systemd/system/ollama.service >/dev/null <<EOT
+[Unit]
+Description=Ollama (created by Loci Lab)
+After=network-online.target
+
+[Service]
+ExecStart=$bin serve
+Restart=always
+RestartSec=3
+Environment="HOME=/root"
+
+[Install]
+WantedBy=multi-user.target
+EOT
+  $SUDO systemctl daemon-reload
+  $SUDO systemctl enable --now ollama >/dev/null 2>&1
+}
+
 install_ollama() {
+  local found
+  if found="$(find_local_ollama)"; then
+    c_ok "Found a running Ollama at $found"
+    if curl -fsS --max-time 3 "$found/api/tags" | grep -q '"name"'; then
+      cmd_connect "$found"      # uses the model it already has, nothing to download
+      EXISTING_OLLAMA=1
+    else
+      save_env OLLAMA_URL "$found"; OLLAMA_URL="$found"   # empty Ollama: the model gets pulled next
+    fi
+    return
+  fi
+
+  local stopped; stopped="$(stopped_ollama_containers)"
+  if [ -n "$stopped" ]; then
+    c_warn "Found a stopped Ollama container: $stopped"
+    die "Start it (docker start $(echo "$stopped" | head -1)) and run ./lab install again. If your Qwen runs on another machine: ./lab connect <its IP>"
+  fi
+
   if have ollama; then
-    c_ok "Ollama already installed ($(ollama --version 2>/dev/null | tail -1))"
+    c_ok "Ollama already installed ($(ollama --version 2>&1 | grep -o '[0-9]\+\.[0-9]\+\.[0-9]\+' | tail -1)), but its server is not running"
+    if have systemctl && systemctl list-unit-files ollama.service >/dev/null 2>&1 && systemctl cat ollama >/dev/null 2>&1; then
+      $SUDO systemctl enable --now ollama >/dev/null 2>&1 || true
+    elif have systemctl; then
+      cat <<EOT
+  There is no ollama service on this machine, so nothing starts the server.
+  If your Qwen runs on ANOTHER machine, stop here and run:  ./lab connect <its IP>
+EOT
+      if [ "${ASSUME_YES:-0}" = 1 ] || { [ -t 0 ] && read -r -p "  Create and start an ollama service here? [Y/n] " a && case "$(printf '%s' "$a" | tr -dc 'a-zA-Z' | tr 'A-Z' 'a-z')" in n|no) false;; *) true;; esac; }; then
+        create_ollama_service
+      else
+        die "No Ollama running. Use ./lab connect <IP> for an Ollama elsewhere, or start one here with: ollama serve"
+      fi
+    else
+      die "No Ollama server running and no systemd to start it. Start it with: ollama serve &   (or ./lab connect <IP>)"
+    fi
   else
     c_step "Installing Ollama (official installer from ollama.com)"
     curl -fsSL https://ollama.com/install.sh | sh
+    if have systemctl; then $SUDO systemctl enable --now ollama >/dev/null 2>&1 || true; fi
   fi
-  if have systemctl; then $SUDO systemctl enable --now ollama >/dev/null 2>&1 || true; fi
+
   for _ in $(seq 1 30); do ollama_up && break; sleep 1; done
-  ollama_up && c_ok "Ollama API up at $OLLAMA_URL" \
-    || die "Ollama is installed but its API does not answer. Check: systemctl status ollama"
+  ollama_up || die "Ollama does not answer at $OLLAMA_URL. Check: systemctl status ollama  (or ./lab connect <IP> for an Ollama elsewhere)"
+  c_ok "Ollama API up at $OLLAMA_URL"
+  # Models you already downloaded earlier? Use them instead of pulling a new one.
+  if grep -q '"name"' /tmp/loci-tags.json 2>/dev/null; then
+    cmd_connect "$OLLAMA_URL"
+    EXISTING_OLLAMA=1
+  fi
 }
 
 pull_model() {
@@ -179,7 +263,13 @@ pull_model() {
   local size=""
   case "$OLLAMA_MODEL" in qwen3:0.6b) size=" (about 0.5 GB)";; qwen3:1.7b) size=" (about 1.4 GB)";; qwen3:4b) size=" (about 2.5 GB)";; qwen3:8b) size=" (about 5.2 GB)";; qwen3:14b) size=" (about 9.3 GB)";; esac
   c_step "Downloading model $OLLAMA_MODEL$size"
-  ollama pull "$OLLAMA_MODEL"
+  if have ollama; then
+    OLLAMA_HOST="$OLLAMA_URL" ollama pull "$OLLAMA_MODEL" || true
+  else   # e.g. Ollama in a container: use its HTTP API
+    curl -fsS -N "$OLLAMA_URL/api/pull" -d "{\"model\": \"$OLLAMA_MODEL\"}" \
+      | grep -o '"status":"[^"]*"' | cut -d'"' -f4 | uniq || true
+  fi
+  ollama_up || true
   if ollama_up && model_present; then c_ok "Model $OLLAMA_MODEL ready"
   else c_warn "Model download did not finish; retry with: ollama pull $OLLAMA_MODEL"; fi
 }
@@ -248,7 +338,7 @@ cmd_install() {
       --ollama-url) [ -n "${2:-}" ] || die "--ollama-url needs an address"; ollama_url="$2"; shift ;;
       --ollama-url=*) ollama_url="${1#*=}" ;;
       --gpu-driver) gpu_driver=1 ;;
-      --yes|-y) yes=1 ;;
+      --yes|-y) yes=1; ASSUME_YES=1 ;;
       *) die "Unknown option $1 (see ./lab help)" ;;
     esac
     shift
@@ -266,7 +356,7 @@ cmd_install() {
   [ "${free_gb:-0}" -lt 8 ] && c_warn "Only ${free_gb} GB free here; images and the model need about 6 GB (more for bigger models)."
   if [ $yes = 0 ] && [ -t 0 ]; then
     read -r -p "Continue? [Y/n] " a
-    case "${a:-y}" in y|Y|yes) ;; *) echo "Cancelled."; exit 0 ;; esac
+    case "$(printf '%s' "$a" | tr -dc 'a-zA-Z' | tr 'A-Z' 'a-z')" in n|no) echo "Cancelled."; exit 0 ;; esac
   fi
 
   ADDED_TO_GROUP=0; NEEDS_REBOOT=0
@@ -280,8 +370,9 @@ cmd_install() {
     c_step "Using your existing Ollama ($OLLAMA_URL, from .env)"
     check_ollama || true
   else
+    EXISTING_OLLAMA=0
     install_ollama
-    [ $no_model = 1 ] || pull_model
+    [ $no_model = 1 ] || [ "$EXISTING_OLLAMA" = 1 ] || { ollama_up || true; pull_model; }
   fi
 
   c_step "Done"
