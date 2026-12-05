@@ -24,6 +24,28 @@ Everything runs on your machine. The grading is done by your own Ollama model, s
 
 `./lab install` sets up everything else.
 
+## Using an Ollama you already have
+
+If Qwen already runs in Ollama on another machine (your desktop, the host of this VM, a server), point the lab at it. Nothing gets installed and no model is downloaded:
+
+```bash
+./lab connect 192.168.1.50                 # port 11434 is assumed
+./lab connect http://192.168.1.50:11434 qwen3:14b   # or name the model
+```
+
+`connect` lists the models on that Ollama, picks the first `qwen*` one unless you name another, and saves `OLLAMA_URL` and `OLLAMA_MODEL` in `.env`. After that, `./lab install` skips Ollama entirely (or do both at once: `./lab install --ollama-url 192.168.1.50`).
+
+The other machine must accept connections from the network. Ollama listens only on localhost by default, so on that machine:
+
+```bash
+sudo systemctl edit ollama        # add these two lines:
+#   [Service]
+#   Environment="OLLAMA_HOST=0.0.0.0"
+sudo systemctl restart ollama
+```
+
+On the Windows or macOS app, set the environment variable `OLLAMA_HOST=0.0.0.0` and restart Ollama. Also allow port 11434 in its firewall. Check from the lab machine: `curl http://192.168.1.50:11434/api/tags`.
+
 ## Quick start
 
 ```bash
@@ -57,6 +79,7 @@ Then open **http://localhost:4321**.
 | Command | What it does |
 |---|---|
 | `./lab install` | install Docker, Compose, Ollama and the model |
+| `./lab connect <host>` | use an Ollama that already runs elsewhere |
 | `./lab start docker` | start the platform and the Docker lab profile |
 | `./lab status` | containers, Ollama and model status |
 | `./lab reset` | remove every lab container, network and volume (`--full` removes images too) |

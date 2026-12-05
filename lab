@@ -19,7 +19,11 @@ Usage: ./lab <command> [options]
       --model NAME      use another model (saved in .env), e.g. qwen3:14b
       --no-model        skip downloading the model
       --gpu-driver      also install the NVIDIA driver (Ubuntu, needs a reboot)
+      --ollama-url URL  use an Ollama that already runs elsewhere (installs no Ollama/model)
       --yes             do not ask before installing
+  connect <url> [model]
+                    use an existing Ollama, e.g. ./lab connect 192.168.1.50
+                    (picks its first qwen model unless you name one; saved in .env)
   doctor            check that everything the lab needs is in place
   start <profile>   start the platform and one lab profile
                     profiles: ${PROFILES[*]}   (k8s, openshift: coming in later phases)
@@ -29,7 +33,7 @@ Usage: ./lab <command> [options]
   logs [service]    follow logs (platform, toolbox, dind)
   open              print the URLs
 
-Model: $OLLAMA_MODEL    Platform: http://localhost:4321
+LLM: $OLLAMA_MODEL at $OLLAMA_URL    Platform: http://localhost:4321
 EOF
 }
 
@@ -53,12 +57,18 @@ pick_docker() {
 }
 compose() { $DOCKER compose "$@"; }
 
+is_remote_ollama() { case "$OLLAMA_URL" in *://127.0.0.1*|*://localhost*|*://\[::1\]*) return 1;; *) return 0;; esac; }
+
 ollama_up() { have curl && curl -fsS --max-time 3 "$OLLAMA_URL/api/tags" >/tmp/loci-tags.json 2>/dev/null; }
 model_present() { grep -q "\"$OLLAMA_MODEL\"" /tmp/loci-tags.json 2>/dev/null; }
 
 check_ollama() {
   if ! ollama_up; then
-    c_warn "Ollama not reachable at $OLLAMA_URL  (fix: ./lab install, or systemctl start ollama)"
+    if is_remote_ollama; then
+      c_warn "Ollama not reachable at $OLLAMA_URL  (on that machine Ollama must listen on the network: OLLAMA_HOST=0.0.0.0, port 11434 open)"
+    else
+      c_warn "Ollama not reachable at $OLLAMA_URL  (fix: ./lab connect http://<host>:11434 for an existing Ollama, or ./lab install)"
+    fi
     return 1
   fi
   if model_present; then c_ok "Ollama up, model $OLLAMA_MODEL present"
@@ -174,19 +184,69 @@ pull_model() {
   else c_warn "Model download did not finish; retry with: ollama pull $OLLAMA_MODEL"; fi
 }
 
-save_model() {
+save_env() {
   touch .env
-  if grep -q '^OLLAMA_MODEL=' .env; then sed -i "s|^OLLAMA_MODEL=.*|OLLAMA_MODEL=$1|" .env
-  else echo "OLLAMA_MODEL=$1" >> .env; fi
+  if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env
+  else echo "$1=$2" >> .env; fi
+}
+save_model() { save_env OLLAMA_MODEL "$1"; }
+
+# Connect to an Ollama that already runs somewhere (this machine, the host of a VM, another PC).
+cmd_connect() {
+  local url="${1:-}" want="${2:-}"
+  [ -n "$url" ] || die "Usage: ./lab connect <host or URL> [model]   e.g. ./lab connect 192.168.1.50  or  ./lab connect http://192.168.1.50:11434 qwen3:14b"
+  have curl || die "curl is missing (apt-get install -y curl)"
+  case "$url" in http://*|https://*) ;; *) url="http://$url" ;; esac
+  url="${url%/}"
+  # add the default port when none is given
+  if ! printf '%s' "${url#*://}" | grep -q ':[0-9]\+'; then url="$url:11434"; fi
+
+  echo "Connecting to Ollama at $url ..."
+  local tags
+  if ! tags="$(curl -fsS --max-time 5 "$url/api/tags" 2>/dev/null)"; then
+    cat <<EOT
+  Cannot reach $url/api/tags. On the machine that runs Ollama:
+    1. make Ollama listen on the network, not only on localhost:
+         sudo systemctl edit ollama      # add:  [Service]
+                                          #       Environment="OLLAMA_HOST=0.0.0.0"
+         sudo systemctl restart ollama
+       (Windows/macOS app: set the environment variable OLLAMA_HOST=0.0.0.0 and restart Ollama)
+    2. allow port 11434 in its firewall
+    3. test from here:  curl $url/api/tags
+EOT
+    exit 1
+  fi
+  local models; models="$(printf '%s' "$tags" | grep -o '"name":"[^"]*"' | cut -d'"' -f4)"
+  [ -n "$models" ] || die "Ollama answers, but has no models. On that machine run: ollama pull qwen3:14b"
+  echo "  models there:"; printf '%s\n' "$models" | sed 's/^/    - /'
+
+  local model=""
+  if [ -n "$want" ]; then
+    printf '%s\n' "$models" | grep -qx "$want" || die "Model $want is not on that Ollama."
+    model="$want"
+  else
+    model="$(printf '%s\n' "$models" | grep -i '^qwen' | head -1)"
+    [ -n "$model" ] || model="$(printf '%s\n' "$models" | head -1)"
+  fi
+
+  save_env OLLAMA_URL "$url"
+  save_env OLLAMA_MODEL "$model"
+  OLLAMA_URL="$url"; OLLAMA_MODEL="$model"
+  c_ok "Using $model at $url (saved in .env)"
+  if have docker && compose ps -q platform 2>/dev/null | grep -q .; then
+    echo "  Apply it to the running lab: ./lab start docker"
+  fi
 }
 
 cmd_install() {
-  local yes=0 no_model=0 gpu_driver=0
+  local yes=0 no_model=0 gpu_driver=0 ollama_url=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --model) [ -n "${2:-}" ] || die "--model needs a name, e.g. qwen3:8b"; OLLAMA_MODEL="$2"; save_model "$2"; shift ;;
       --model=*) OLLAMA_MODEL="${1#*=}"; save_model "$OLLAMA_MODEL" ;;
       --no-model) no_model=1 ;;
+      --ollama-url) [ -n "${2:-}" ] || die "--ollama-url needs an address"; ollama_url="$2"; shift ;;
+      --ollama-url=*) ollama_url="${1#*=}" ;;
       --gpu-driver) gpu_driver=1 ;;
       --yes|-y) yes=1 ;;
       *) die "Unknown option $1 (see ./lab help)" ;;
@@ -197,7 +257,11 @@ cmd_install() {
   detect_os
 
   echo "Loci Lab install on $PRETTY_NAME ($ARCH)"
-  echo "  will install if missing: curl, Docker Engine + Compose plugin, Ollama$([ $no_model = 1 ] || echo ", model $OLLAMA_MODEL")$([ $gpu_driver = 1 ] && echo ", NVIDIA driver")"
+  if [ -n "$ollama_url" ] || is_remote_ollama; then
+    echo "  will install if missing: curl, Docker Engine + Compose plugin  (LLM: your existing Ollama, nothing installed)"
+  else
+    echo "  will install if missing: curl, Docker Engine + Compose plugin, Ollama$([ $no_model = 1 ] || echo ", model $OLLAMA_MODEL")$([ $gpu_driver = 1 ] && echo ", NVIDIA driver")"
+  fi
   local free_gb; free_gb="$(df -BG --output=avail . | tail -1 | tr -dc '0-9')"
   [ "${free_gb:-0}" -lt 8 ] && c_warn "Only ${free_gb} GB free here; images and the model need about 6 GB (more for bigger models)."
   if [ $yes = 0 ] && [ -t 0 ]; then
@@ -209,11 +273,19 @@ cmd_install() {
   install_base
   install_docker
   [ $gpu_driver = 1 ] && install_gpu_driver
-  install_ollama
-  [ $no_model = 1 ] || pull_model
+  if [ -n "$ollama_url" ]; then
+    c_step "Using your existing Ollama"
+    cmd_connect "$ollama_url"
+  elif is_remote_ollama; then
+    c_step "Using your existing Ollama ($OLLAMA_URL, from .env)"
+    check_ollama || true
+  else
+    install_ollama
+    [ $no_model = 1 ] || pull_model
+  fi
 
   c_step "Done"
-  gpu_report || true
+  if [ -z "$ollama_url" ] && ! is_remote_ollama; then gpu_report || true; fi
   [ "$ADDED_TO_GROUP" = 1 ] && c_warn "You were added to the docker group. Log out and back in (or run: newgrp docker) to use docker without sudo."
   [ "$NEEDS_REBOOT" = 1 ] && c_warn "Reboot to load the NVIDIA driver, then run: ./lab start docker"
   [ "$NEEDS_REBOOT" = 1 ] || echo "Next: ./lab start docker"
@@ -224,6 +296,7 @@ cmd="${1:-help}"
 [ $# -gt 0 ] && shift
 case "$cmd" in
   install) cmd_install "$@" ;;
+  connect) cmd_connect "$@" ;;
   start)
     profile="${1:-docker}"
     case "$profile" in
@@ -262,7 +335,7 @@ case "$cmd" in
       done
     fi
     check_ollama || ok=0
-    gpu_report || true
+    is_remote_ollama || gpu_report || true
     if [ "$ok" = 1 ]; then echo "All good. Next: ./lab start docker"
     else echo; echo "Fix the items marked [!]. Most are handled by: ./lab install"; exit 1; fi
     ;;
