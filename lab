@@ -3,52 +3,235 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
+# Settings saved by `./lab install --model ...` live in .env (Compose reads it too).
+if [ -f .env ]; then set -a; . ./.env; set +a; fi
+
 OLLAMA_URL="${OLLAMA_URL:-http://127.0.0.1:11434}"
 OLLAMA_MODEL="${OLLAMA_MODEL:-qwen3:14b}"
 PROFILES=(docker)   # phase 2 adds k8s, phase 3 adds openshift
 
 usage() {
   cat <<EOF
-Usage: ./lab <command> [profile]
+Usage: ./lab <command> [options]
 
-  start <profile>   start the platform and one lab profile (stops the others)
+  install [options] install everything the lab needs (Ubuntu/Debian):
+                    curl, Docker Engine + Compose plugin, Ollama, the model
+      --model NAME      use another model (saved in .env), e.g. qwen3:8b
+      --no-model        skip downloading the model
+      --gpu-driver      also install the NVIDIA driver (Ubuntu, needs a reboot)
+      --yes             do not ask before installing
+  doctor            check that everything the lab needs is in place
+  start <profile>   start the platform and one lab profile
                     profiles: ${PROFILES[*]}   (k8s, openshift: coming in later phases)
   stop              stop everything
   status            show containers, Ollama and model status
-  doctor            check that everything the lab needs is in place
   reset [--full]    remove lab containers, networks and volumes (--full: images too)
   logs [service]    follow logs (platform, toolbox, dind)
   open              print the URLs
 
-Platform: http://localhost:4321
+Model: $OLLAMA_MODEL    Platform: http://localhost:4321
 EOF
 }
 
-compose() { docker compose "$@"; }
+# ---------- helpers ----------
+c_ok()   { printf '  \033[32m[ok]\033[0m %s\n' "$*"; }
+c_warn() { printf '  \033[33m[!]\033[0m %s\n' "$*"; }
+c_step() { printf '\n\033[1;34m==> %s\033[0m\n' "$*"; }
+die()    { printf '\033[31mError:\033[0m %s\n' "$*" >&2; exit 1; }
+have()   { command -v "$1" >/dev/null 2>&1; }
+
+SUDO=""
+if [ "$(id -u)" -ne 0 ]; then SUDO="sudo"; fi
+need_root() { [ -z "$SUDO" ] || have sudo || die "Run as root or install sudo."; }
+
+# docker, or sudo docker right after install (before the user re-logs into the docker group)
+DOCKER="docker"
+pick_docker() {
+  if docker info >/dev/null 2>&1; then DOCKER="docker"
+  elif [ -n "$SUDO" ] && $SUDO -n docker info >/dev/null 2>&1; then DOCKER="$SUDO docker"
+  fi
+}
+compose() { $DOCKER compose "$@"; }
+
+ollama_up() { have curl && curl -fsS --max-time 3 "$OLLAMA_URL/api/tags" >/tmp/loci-tags.json 2>/dev/null; }
+model_present() { grep -q "\"$OLLAMA_MODEL\"" /tmp/loci-tags.json 2>/dev/null; }
 
 check_ollama() {
-  if ! curl -fsS --max-time 3 "$OLLAMA_URL/api/tags" >/tmp/loci-tags.json 2>/dev/null; then
-    echo "  [!] Ollama not reachable at $OLLAMA_URL"
-    echo "      Start it (systemctl start ollama, or ollama serve). Grading needs it; the rest works without."
+  if ! ollama_up; then
+    c_warn "Ollama not reachable at $OLLAMA_URL  (fix: ./lab install, or systemctl start ollama)"
     return 1
   fi
-  if grep -q "\"$OLLAMA_MODEL\"" /tmp/loci-tags.json; then
-    echo "  [ok] Ollama up, model $OLLAMA_MODEL present"
-  else
-    echo "  [!] Ollama up, but model $OLLAMA_MODEL is missing. Run: ollama pull $OLLAMA_MODEL"
+  if model_present; then c_ok "Ollama up, model $OLLAMA_MODEL present"
+  else c_warn "Ollama up, but model $OLLAMA_MODEL is missing  (fix: ollama pull $OLLAMA_MODEL)"; return 1; fi
+}
+
+gpu_report() {
+  if have nvidia-smi && nvidia-smi -L >/dev/null 2>&1; then
+    c_ok "NVIDIA GPU: $(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader | head -1)"
+    return 0
+  fi
+  if have lspci && lspci | grep -qi 'vga.*nvidia\|3d.*nvidia'; then
+    c_warn "NVIDIA GPU found but no driver is loaded: the model would run on the CPU (fix: ./lab install --gpu-driver, then reboot)"
     return 1
+  fi
+  if have lspci && lspci | grep -qiE 'vga.*(amd|radeon)|display.*(amd|radeon)'; then
+    c_ok "AMD GPU found (the Ollama installer sets up ROCm support where available)"
+    return 0
+  fi
+  c_warn "No GPU found: the model runs on the CPU and will be slow. A smaller model helps: ./lab install --model qwen3:4b"
+  return 1
+}
+
+# ---------- install ----------
+detect_os() {
+  [ -r /etc/os-release ] || die "Cannot detect the OS (/etc/os-release missing)."
+  . /etc/os-release
+  case "${ID:-}" in
+    ubuntu|debian) DISTRO="$ID" ;;
+    *) case "${ID_LIKE:-}" in
+         *ubuntu*) DISTRO="ubuntu" ;;
+         *debian*) DISTRO="debian" ;;
+         *) die "Automatic install supports Ubuntu and Debian. Install Docker (https://docs.docker.com/engine/install/) and Ollama (https://ollama.com/download) by hand, then run ./lab doctor." ;;
+       esac ;;
+  esac
+  CODENAME="${UBUNTU_CODENAME:-${VERSION_CODENAME:-}}"
+  [ -n "$CODENAME" ] || die "Cannot detect the release codename."
+  ARCH="$(dpkg --print-architecture)"
+}
+
+apt_install() { $SUDO env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends "$@"; }
+
+install_base() {
+  local missing=()
+  for p in curl ca-certificates gnupg; do dpkg -s "$p" >/dev/null 2>&1 || missing+=("$p"); done
+  have lspci || missing+=(pciutils)
+  have zstd  || missing+=(zstd)          # the Ollama installer unpacks .tar.zst archives
+  if [ ${#missing[@]} -gt 0 ]; then
+    c_step "Installing base tools: ${missing[*]}"
+    $SUDO apt-get update -q
+    apt_install "${missing[@]}"
   fi
 }
 
+install_docker() {
+  if have docker && docker compose version >/dev/null 2>&1; then
+    c_ok "Docker and Compose already installed"
+  elif dpkg -s docker.io >/dev/null 2>&1; then
+    # Distro Docker present: do not mix it with Docker's repository, just add Compose.
+    c_step "Adding the Compose plugin to the distro Docker (docker.io)"
+    $SUDO apt-get update -q
+    apt_install docker-compose-v2 || apt_install docker-compose-plugin
+  else
+    c_step "Installing Docker Engine + Compose from Docker's repository ($DISTRO $CODENAME)"
+    $SUDO install -m 0755 -d /etc/apt/keyrings
+    $SUDO curl -fsSL "https://download.docker.com/linux/$DISTRO/gpg" -o /etc/apt/keyrings/docker.asc
+    $SUDO chmod a+r /etc/apt/keyrings/docker.asc
+    echo "deb [arch=$ARCH signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/$DISTRO $CODENAME stable" \
+      | $SUDO tee /etc/apt/sources.list.d/docker.list >/dev/null
+    $SUDO apt-get update -q
+    apt_install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  fi
+
+  if have systemctl; then $SUDO systemctl enable --now docker >/dev/null 2>&1 || true; fi
+  if [ -n "$SUDO" ] && ! id -nG "$USER" | grep -qw docker; then
+    $SUDO usermod -aG docker "$USER"
+    ADDED_TO_GROUP=1
+  fi
+  pick_docker
+  $DOCKER info >/dev/null 2>&1 && c_ok "Docker daemon running ($($DOCKER version --format '{{.Server.Version}}'))" \
+    || die "Docker is installed but the daemon is not running. Check: systemctl status docker"
+}
+
+install_gpu_driver() {
+  [ "$DISTRO" = "ubuntu" ] || { c_warn "--gpu-driver is only automated on Ubuntu; install the NVIDIA driver by hand."; return; }
+  if have nvidia-smi && nvidia-smi -L >/dev/null 2>&1; then c_ok "NVIDIA driver already loaded"; return; fi
+  c_step "Installing the recommended NVIDIA driver"
+  apt_install ubuntu-drivers-common
+  $SUDO ubuntu-drivers install
+  NEEDS_REBOOT=1
+}
+
+install_ollama() {
+  if have ollama; then
+    c_ok "Ollama already installed ($(ollama --version 2>/dev/null | tail -1))"
+  else
+    c_step "Installing Ollama (official installer from ollama.com)"
+    curl -fsSL https://ollama.com/install.sh | sh
+  fi
+  if have systemctl; then $SUDO systemctl enable --now ollama >/dev/null 2>&1 || true; fi
+  for _ in $(seq 1 30); do ollama_up && break; sleep 1; done
+  ollama_up && c_ok "Ollama API up at $OLLAMA_URL" \
+    || die "Ollama is installed but its API does not answer. Check: systemctl status ollama"
+}
+
+pull_model() {
+  if model_present; then c_ok "Model $OLLAMA_MODEL already downloaded"; return; fi
+  c_step "Downloading model $OLLAMA_MODEL$([ "$OLLAMA_MODEL" = qwen3:14b ] && echo " (about 9 GB)"), this takes a while"
+  ollama pull "$OLLAMA_MODEL"
+  if ollama_up && model_present; then c_ok "Model $OLLAMA_MODEL ready"
+  else c_warn "Model download did not finish; retry with: ollama pull $OLLAMA_MODEL"; fi
+}
+
+save_model() {
+  touch .env
+  if grep -q '^OLLAMA_MODEL=' .env; then sed -i "s|^OLLAMA_MODEL=.*|OLLAMA_MODEL=$1|" .env
+  else echo "OLLAMA_MODEL=$1" >> .env; fi
+}
+
+cmd_install() {
+  local yes=0 no_model=0 gpu_driver=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --model) [ -n "${2:-}" ] || die "--model needs a name, e.g. qwen3:8b"; OLLAMA_MODEL="$2"; save_model "$2"; shift ;;
+      --model=*) OLLAMA_MODEL="${1#*=}"; save_model "$OLLAMA_MODEL" ;;
+      --no-model) no_model=1 ;;
+      --gpu-driver) gpu_driver=1 ;;
+      --yes|-y) yes=1 ;;
+      *) die "Unknown option $1 (see ./lab help)" ;;
+    esac
+    shift
+  done
+  need_root
+  detect_os
+
+  echo "Loci Lab install on $PRETTY_NAME ($ARCH)"
+  echo "  will install if missing: curl, Docker Engine + Compose plugin, Ollama$([ $no_model = 1 ] || echo ", model $OLLAMA_MODEL")$([ $gpu_driver = 1 ] && echo ", NVIDIA driver")"
+  local free_gb; free_gb="$(df -BG --output=avail . | tail -1 | tr -dc '0-9')"
+  [ "${free_gb:-0}" -lt 25 ] && c_warn "Only ${free_gb} GB free here; the model and images need about 20 GB."
+  if [ $yes = 0 ] && [ -t 0 ]; then
+    read -r -p "Continue? [Y/n] " a
+    case "${a:-y}" in y|Y|yes) ;; *) echo "Cancelled."; exit 0 ;; esac
+  fi
+
+  ADDED_TO_GROUP=0; NEEDS_REBOOT=0
+  install_base
+  install_docker
+  [ $gpu_driver = 1 ] && install_gpu_driver
+  install_ollama
+  [ $no_model = 1 ] || pull_model
+
+  c_step "Done"
+  gpu_report || true
+  [ "$ADDED_TO_GROUP" = 1 ] && c_warn "You were added to the docker group. Log out and back in (or run: newgrp docker) to use docker without sudo."
+  [ "$NEEDS_REBOOT" = 1 ] && c_warn "Reboot to load the NVIDIA driver, then run: ./lab start docker"
+  [ "$NEEDS_REBOOT" = 1 ] || echo "Next: ./lab start docker"
+}
+
+# ---------- commands ----------
 cmd="${1:-help}"
+[ $# -gt 0 ] && shift
 case "$cmd" in
+  install) cmd_install "$@" ;;
   start)
-    profile="${2:-docker}"
+    profile="${1:-docker}"
     case "$profile" in
       docker) ;;
       k8s|openshift) echo "Profile '$profile' arrives in a later phase."; exit 1 ;;
       *) echo "Unknown profile '$profile'"; usage; exit 1 ;;
     esac
+    have docker || die "Docker is not installed. Run: ./lab install"
+    pick_docker
+    $DOCKER info >/dev/null 2>&1 || die "Cannot reach the Docker daemon. Run: ./lab install (or: systemctl start docker)"
     compose --profile "$profile" up -d --build --remove-orphans
     echo
     check_ollama || true
@@ -56,34 +239,38 @@ case "$cmd" in
     echo "Loci Lab is up: http://localhost:4321   (profile: $profile)"
     ;;
   stop)
-    compose --profile docker down
-    ;;
+    pick_docker; compose --profile docker down ;;
   status)
-    compose --profile docker ps
-    echo
-    check_ollama || true
-    ;;
+    pick_docker; compose --profile docker ps; echo; check_ollama || true ;;
   doctor)
     ok=1
-    command -v docker >/dev/null && echo "  [ok] docker CLI" || { echo "  [!] docker not installed"; ok=0; }
-    docker compose version >/dev/null 2>&1 && echo "  [ok] docker compose" || { echo "  [!] docker compose plugin missing"; ok=0; }
-    docker info >/dev/null 2>&1 && echo "  [ok] docker daemon reachable" || { echo "  [!] cannot reach docker daemon (are you in the docker group?)"; ok=0; }
-    for p in 4321 7681 7700; do
-      if (ss -ltn 2>/dev/null || true) | grep -q ":$p " && ! compose ps -q 2>/dev/null | grep -q .; then
-        echo "  [!] port $p is already in use"; ok=0
-      fi
-    done
+    pick_docker
+    have curl && c_ok "curl" || { c_warn "curl not installed"; ok=0; }
+    have docker && c_ok "docker CLI" || { c_warn "docker not installed"; ok=0; }
+    $DOCKER compose version >/dev/null 2>&1 && c_ok "docker compose" || { c_warn "docker compose plugin missing"; ok=0; }
+    if $DOCKER info >/dev/null 2>&1; then c_ok "docker daemon reachable"
+    elif have docker; then
+      if [ -n "$SUDO" ]; then c_warn "cannot reach the docker daemon (running? in the docker group? try: newgrp docker)"
+      else c_warn "docker daemon not running (fix: systemctl enable --now docker)"; fi
+      ok=0
+    else c_warn "docker daemon not available"; ok=0; fi
+    if ! compose ps -q 2>/dev/null | grep -q .; then
+      for p in 4321 7681 7700; do
+        (ss -ltn 2>/dev/null || true) | grep -q ":$p " && { c_warn "port $p is already in use"; ok=0; }
+      done
+    fi
     check_ollama || ok=0
-    [ "$ok" = 1 ] && echo "All good." || { echo "Fix the items marked [!]."; exit 1; }
+    gpu_report || true
+    if [ "$ok" = 1 ]; then echo "All good. Next: ./lab start docker"
+    else echo; echo "Fix the items marked [!]. Most are handled by: ./lab install"; exit 1; fi
     ;;
   reset)
-    full=false; [ "${2:-}" = "--full" ] && full=true
+    full=false; [ "${1:-}" = "--full" ] && full=true
     curl -fsS -X POST -H 'Content-Type: application/json' -d "{\"full\": $full}" http://127.0.0.1:7700/reset \
-      | grep -q reset-done && echo "Lab reset." || { echo "Reset failed: is the lab running?"; exit 1; }
+      | grep -q reset-done && echo "Lab reset." || die "Reset failed: is the lab running?"
     ;;
   logs)
-    compose --profile docker logs -f ${2:-}
-    ;;
+    pick_docker; compose --profile docker logs -f ${1:-} ;;
   open)
     echo "Platform: http://localhost:4321"
     echo "Terminal: http://localhost:7681"

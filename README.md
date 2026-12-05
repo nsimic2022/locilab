@@ -17,28 +17,44 @@ Everything runs on your machine. The grading is done by your own Ollama model, s
 
 ## Requirements
 
-- Linux with Docker Engine and the Compose plugin (`docker compose version`)
-- Ollama on the host with the model pulled: `ollama pull qwen3:14b` (a recent Ollama is needed for structured output and `think: false`)
+- Ubuntu or Debian (other Linux: install Docker and Ollama by hand)
+- About 25 GB free disk (model ~9 GB, images, lab)
 - Free ports on localhost: 4321 (platform), 7681 (terminal), 7700 (exec API)
+- Optional but recommended: an NVIDIA GPU with 12+ GB VRAM for `qwen3:14b`
+
+`./lab install` sets up everything else.
 
 ## Quick start
 
 ```bash
-./lab doctor          # checks docker, compose, ports, Ollama and the model
+./lab install         # curl, Docker Engine + Compose, Ollama, model qwen3:14b
+./lab doctor          # checks docker, compose, ports, Ollama, model and GPU
 ./lab start docker    # builds and starts platform + toolbox + an isolated Docker daemon
 ```
+
+Installer options:
+
+| Option | Effect |
+|---|---|
+| `--model qwen3:8b` | use another model; saved in `.env` and used by every later command |
+| `--no-model` | skip the model download |
+| `--gpu-driver` | also install the recommended NVIDIA driver (Ubuntu; reboot afterwards) |
+| `--yes` | no confirmation prompt |
+
+Docker comes from Docker's own apt repository and Ollama from its official installer. If the distro's `docker.io` package is already installed, only the Compose plugin is added. Without a GPU, use a smaller model such as `qwen3:4b`.
 
 Then open **http://localhost:4321**.
 
 | Command | What it does |
 |---|---|
+| `./lab install` | install Docker, Compose, Ollama and the model |
 | `./lab start docker` | start the platform and the Docker lab profile |
 | `./lab status` | containers, Ollama and model status |
 | `./lab reset` | remove every lab container, network and volume (`--full` removes images too) |
 | `./lab logs platform` | follow a service's logs |
 | `./lab stop` | stop everything |
 
-To use another model: `OLLAMA_MODEL=qwen3:8b ./lab start docker`.
+To switch models later: `./lab install --model qwen3:8b` (downloads it and saves the choice).
 
 ## How it fits together
 
