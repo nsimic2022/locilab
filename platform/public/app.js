@@ -176,7 +176,7 @@ async function refreshStatus() {
     $("#st-toolbox").className = "dot " + (tb?.engine ? "ok" : tb ? "warn" : "bad");
     const sb = tb?.sandbox;
     $("#st-sbx").className = "dot " + (sb?.preparing ? "busy" : sb?.running ? "ok" : "");
-    $("#term-sub").textContent = sb?.preparing ? "preparing a fresh sandbox…" : sb?.running ? "fresh sandbox running" : "no sandbox yet: press Start in a lesson";
+    $("#term-sub").textContent = sb?.preparing ? "preparing a fresh sandbox…" : sb?.running ? "fresh sandbox running" : "no sandbox yet: the terminal starts a practice sandbox";
     $("#status").title =
       (tb ? (tb.engine ? `Lab engine: Docker ${tb.engine}${tb.mirror ? ", image cache on" : ""}` : "Lab: controller up, engine starting") : "Lab: controller not reachable (./lab start)") +
       "\n" +

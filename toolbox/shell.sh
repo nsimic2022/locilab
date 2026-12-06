@@ -1,9 +1,19 @@
 #!/usr/bin/env bash
 # What the web terminal runs: a shell inside the current sandbox.
-if docker inspect -f '{{.State.Running}}' loci-sbx 2>/dev/null | grep -q true; then
-  exec docker exec -it -e TERM=xterm-256color -w /workspace loci-sbx bash -l
+# If no sandbox is running yet, a fresh practice sandbox is created first,
+# so commands always run where the practice files (/workspace) live.
+
+running() { docker inspect -f '{{.State.Running}}' loci-sbx 2>/dev/null | grep -q true; }
+
+if ! running; then
+  printf '\n  \033[1mPreparing a fresh practice sandbox…\033[0m\n'
+  printf '  (the very first one builds its image, 1-3 minutes; later ones take seconds)\n\n'
+  banner=$'\n  \033[1;31mPractice:\033[0m a fresh sandbox, just for you. Break anything.\n  Practice files are in /workspace. Tasks in Loci Lab start their own fresh sandbox.\n'
+  body=$(python3 -c 'import json,sys; print(json.dumps({"kind":"docker","banner":sys.argv[1],"tag":"practice"}))' "$banner")
+  if ! out=$(curl -sS --max-time 1500 -X POST -H 'Content-Type: application/json' -d "$body" http://127.0.0.1:7700/sandbox 2>&1) || ! running; then
+    printf '  \033[31mCould not start a sandbox:\033[0m %s\n\n' "$out"
+    printf '  You are in the toolbox shell instead (no practice files here).\n\n'
+    exec bash -l
+  fi
 fi
-printf '\n  \033[1mNo sandbox yet.\033[0m Open a lesson or task in Loci Lab and press \033[1mStart\033[0m.\n'
-printf '  A fresh sandbox is built for every task; this terminal then opens inside it.\n\n'
-printf '  (This is the toolbox shell; it talks to the lab engine, not to your machine.)\n\n'
-exec bash -l
+exec docker exec -it -e TERM=xterm-256color -w /workspace loci-sbx bash -l

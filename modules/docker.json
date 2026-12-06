@@ -1487,8 +1487,8 @@
            "desc": "Here /workspace/web is the context."
           },
           {
-           "cmd": "docker build -f other/Dockerfile .",
-           "desc": "Dockerfile from another path, context is the current folder."
+           "cmd": "docker build -f /workspace/api/Dockerfile.slow -t api:slow /workspace/api",
+           "desc": "A Dockerfile with another name (-f); the context is still the last argument."
           }
          ],
          "cards": [

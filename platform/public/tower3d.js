@@ -310,7 +310,7 @@ export function mountTower(host, module, progressOf, onPick) {
       const { g, roof } = house(apt, color, p.done > 0 && p.done === p.total);
       if (i === 0) {
         g.position.set(0, top, 0);
-        g.scale.setScalar(1.15);
+        g.scale.setScalar(0.95);
       } else {
         const before = levels.slice(1, i).reduce((n, l) => n + l.apartments.length, 0);
         const t = Math.min(0.97, (before + j + 0.5) / Math.max(1, houses - 1));
@@ -318,6 +318,7 @@ export function mountTower(host, module, progressOf, onPick) {
         const r = radiusAt(t) + ROAD / 2 - 0.15;
         g.position.set(Math.cos(a) * r, yAt(t), Math.sin(a) * r);
         g.rotation.y = -a + Math.PI / 2; // door faces the outer edge of the road
+        g.scale.setScalar(0.82);
       }
       g.userData = { apt, roof };
       g.traverse((o) => (o.userData.house = g));
@@ -410,7 +411,7 @@ export function mountTower(host, module, progressOf, onPick) {
     // labels above their houses, nudged upwards when they would overlap
     const placed = [];
     const items = labels.map((lb) => {
-      v.copy(lb.g.position).add(new THREE.Vector3(0, 3.6, 0)).project(camera);
+      v.copy(lb.g.position).add(new THREE.Vector3(0, 3.0, 0)).project(camera);
       return { ...lb, x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h, vis: v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 };
     });
     items.sort((a, b) => b.y - a.y);
