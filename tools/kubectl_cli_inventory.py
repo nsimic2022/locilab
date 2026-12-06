@@ -36,12 +36,15 @@ def parse(path):
     i = 0
     while i < len(lines):
         ln = lines[i]
-        if ln and not ln[0].isspace():
+        if section == "Aliases" and ln.strip() and not ln.strip().endswith(":"):
+            # kubectl prints aliases unindented: "poddisruptionbudget, pdb"
+            names = [a.strip() for a in ln.split(",") if a.strip()]
+            node["aliases"] = ["kubectl " + " ".join(path[:-1] + [a]) for a in names if path and a != path[-1]]
+            section = "Aliases-done"
+        elif ln and not ln[0].isspace():
             section = ln.rstrip(":")
         elif section == "Usage" and ln.strip():
             node["usage"] = ln.strip()
-        elif section == "Aliases" and ln.strip():
-            node["aliases"] = ["kubectl " + " ".join(path[:-1] + [a.strip()]) for a in ln.split(",") if a.strip() and a.strip() != path[-1]] if path else []
         elif section and ("Commands" in section) and (m := CMD.match(ln)):
             subs.append(m.group(1))
         elif section == "Options" and (m := FLAG.match(ln)):

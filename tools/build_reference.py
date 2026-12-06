@@ -171,7 +171,7 @@ def main(tool):
         "tool": tool,
         "client": cli.get("client"),
         "source": cli.get("source", "https://docs.docker.com/reference/cli/docker/"),
-        "root": tool,
+        "root": cli["root"].get("command", tool),
         "sections": [{"id": s, "title": t, "desc": d} for s, t, d in cfg["sections"]],
         "commands": commands,
         "recipes": recipes,

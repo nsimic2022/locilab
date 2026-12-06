@@ -1268,7 +1268,7 @@ function commandPaths(text, known) {
   return out;
 }
 function refIndex(ref, m, p) {
-  const known = new Set(ref.commands.map((c) => c.cmd));
+  const known = new Set(ref.commands.flatMap((c) => [c.cmd, ...c.aliases]));
   known.root = ref.root || ref.commands[0]?.cmd.split(" ")[0] || "docker";
   const canon = {}; // alias -> every name of the same command
   for (const c of ref.commands) for (const n of [c.cmd, ...c.aliases]) canon[n] = [c.cmd, ...c.aliases];
