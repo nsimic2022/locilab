@@ -32,7 +32,7 @@ SBX = "loci-sbx"
 MIRROR = "loci-mirror"
 MAX_OUT = 20000
 LOCK = threading.Lock()
-STATE = {"kind": None, "started": None, "banner": "", "preparing": False, "error": None}
+STATE = {"kind": None, "tag": None, "started": None, "banner": "", "preparing": False, "error": None}
 
 
 def sh(args, timeout=60, input_text=None):
@@ -92,7 +92,7 @@ def ensure_image(kind):
     return img
 
 
-def start_sandbox(kind, setup="", banner=""):
+def start_sandbox(kind, setup="", banner="", tag=None):
     cfg = load_config(kind)
     with LOCK:
         STATE.update(preparing=True, error=None)
@@ -124,7 +124,7 @@ def start_sandbox(kind, setup="", banner=""):
             setup_res = None
             if setup:
                 setup_res = docker("exec", "-w", "/workspace", SBX, "bash", "-c", setup, timeout=600)
-            STATE.update(kind=kind, started=time.time(), banner=banner)
+            STATE.update(kind=kind, tag=tag, started=time.time(), banner=banner)
             return {"ok": True, "seconds": round(time.time() - t0, 1), "setup": setup_res}
         except Exception as e:  # noqa: BLE001
             STATE["error"] = str(e)
@@ -194,7 +194,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_DELETE(self):
         if self.path == "/sandbox":
             docker("rm", "-f", SBX, timeout=60)
-            STATE.update(kind=None, started=None, banner="")
+            STATE.update(kind=None, tag=None, started=None, banner="")
             self._send(200, {"ok": True})
         else:
             self._send(404, {"error": "not found"})
@@ -207,7 +207,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             if self.path == "/sandbox":
-                self._send(200, start_sandbox(str(body.get("kind") or "docker"), body.get("setup") or "", body.get("banner") or ""))
+                self._send(200, start_sandbox(str(body.get("kind") or "docker"), body.get("setup") or "", body.get("banner") or "", body.get("tag")))
             elif self.path == "/exec":
                 cmd = str(body.get("cmd", "")).strip()
                 if not cmd:
@@ -216,7 +216,7 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(200, exec_in(body.get("target", "sandbox"), cmd, body.get("timeout", 60)))
             elif self.path == "/reset":
                 docker("rm", "-f", SBX, timeout=60)
-                STATE.update(kind=None, started=None, banner="")
+                STATE.update(kind=None, tag=None, started=None, banner="")
                 if body.get("full"):
                     docker("image", "prune", "-af", timeout=300)
                 self._send(200, {"ok": True, "stdout": "reset-done"})

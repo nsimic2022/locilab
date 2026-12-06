@@ -10,10 +10,18 @@ const ROOF = ["#c44536", "#3d5a80", "#6a994e", "#bc6c25", "#7b2cbf", "#2a9d8f", 
 export function mountTower(host, module, progressOf, onPick) {
   const levels = module.levels;
   const L = levels.length;
-  const LH = 3.2; // level height
-  const R = (i) => 5 + i * 3.6; // terrace radius of level i
-  const top = L * LH;
-
+  // The tower is one continuous spiral road (terrace) winding down around a core.
+  // Each lower turn is exactly one road-width wider, so every turn rests on the one below.
+  const houses = levels.reduce((n, lv) => n + lv.apartments.length, 0);
+  const TURNS = Math.max(1.6, (L - 1) * 0.95 + 0.6);
+  const ROAD = 3.4; // road width = how much wider each turn gets
+  const R_TOP = 3.6; // radius of the summit platform
+  const H = TURNS * 3.4; // height of the road from summit to ground
+  const PITCH = H / TURNS; // drop per full turn
+  const top = H + 1.2; // summit platform surface
+  const R_BOTTOM = R_TOP + ROAD * TURNS;
+  const radiusAt = (t) => R_TOP + ROAD * TURNS * t; // inner edge of the road at parameter t (0 = top, 1 = ground)
+  const R = () => R_BOTTOM; // kept for camera framing
   const width = () => host.clientWidth || 800;
   const height = () => host.clientHeight || 520;
 
@@ -27,11 +35,11 @@ export function mountTower(host, module, progressOf, onPick) {
   const scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0xe9e2d0, 60, 140);
   const camera = new THREE.PerspectiveCamera(42, width() / height(), 0.1, 400);
-  const span = R(L - 1);
-  camera.position.set(span * 1.9, top * 1.15 + 6, span * 2.2);
+  const span = R_BOTTOM;
+  camera.position.set(span * 1.7, top * 1.25 + 8, span * 2.0);
 
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(0, top * 0.55, 0);
+  controls.target.set(0, top * 0.45, 0);
   controls.enableDamping = true;
   controls.minDistance = 8;
   controls.maxDistance = 120;
@@ -57,44 +65,84 @@ export function mountTower(host, module, progressOf, onPick) {
   ground.receiveShadow = true;
   scene.add(ground);
 
-  // terraces (top level = index 0)
-  const stone = (i) => new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(0.09, 0.32, 0.72 - i * 0.025), roughness: 0.95 });
-  for (let i = 0; i < L; i++) {
-    const y = top - (i + 0.5) * LH;
-    const geo = new THREE.CylinderGeometry(R(i), R(i) + 0.5, LH, 56, 1);
-    const ring = new THREE.Mesh(geo, stone(i));
-    ring.position.y = y;
-    ring.castShadow = ring.receiveShadow = true;
-    scene.add(ring);
-    // arches around the wall
-    const n = Math.round(R(i) * 2.2);
-    const arch = new THREE.InstancedMesh(new THREE.BoxGeometry(0.55, 1.1, 0.3), new THREE.MeshLambertMaterial({ color: 0x5b4636 }), n);
-    const m4 = new THREE.Matrix4();
-    for (let k = 0; k < n; k++) {
-      const a = (k / n) * Math.PI * 2;
-      m4.makeRotationY(-a);
-      m4.setPosition(Math.cos(a) * (R(i) + 0.27), y - 0.35, Math.sin(a) * (R(i) + 0.27));
-      arch.setMatrixAt(k, m4);
-    }
-    scene.add(arch);
-  }
+  const sand = new THREE.MeshStandardMaterial({ color: 0xd9c49a, roughness: 0.95 });
+  const paving = new THREE.MeshStandardMaterial({ color: 0xbfa77a, roughness: 0.9 });
+  const dark = new THREE.MeshLambertMaterial({ color: 0x5b4636 });
 
-  // spiral staircase from the top terrace down to the ground
-  const steps = Math.max(40, L * 46);
-  const stairs = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1, 0.18, 0.55), new THREE.MeshStandardMaterial({ color: 0xb08d57, roughness: 0.8 }), steps);
-  const m4 = new THREE.Matrix4();
-  for (let k = 0; k < steps; k++) {
-    const t = k / (steps - 1);
-    const lvl = Math.min(L - 1, Math.floor(t * L));
-    const y = top - t * top + 0.1;
-    const r = R(lvl) + 1.1;
-    const a = t * Math.PI * 2 * (0.85 * L) + 0.4;
-    m4.makeRotationY(-a + Math.PI / 2);
-    m4.setPosition(Math.cos(a) * r, y, Math.sin(a) * r);
-    stairs.setMatrixAt(k, m4);
+  // summit platform (level 1's house stands here)
+  const summit = new THREE.Mesh(new THREE.CylinderGeometry(R_TOP, R_TOP, top - H + 0.01, 48), sand);
+  summit.position.y = H + (top - H) / 2;
+  summit.castShadow = summit.receiveShadow = true;
+  scene.add(summit);
+
+  // spiral road: a paved strip on top and a solid wall below its outer edge,
+  // reaching exactly down to the next turn, so the whole tower is one solid spiral
+  const N = Math.round(TURNS * 160);
+  const road = [],
+    wallPos = [];
+  const pt = (r, a, y) => [Math.cos(a) * r, y, Math.sin(a) * r];
+  for (let k = 0; k < N; k++) {
+    const t0 = k / N,
+      t1 = (k + 1) / N;
+    const a0 = t0 * TURNS * Math.PI * 2,
+      a1 = t1 * TURNS * Math.PI * 2;
+    const y0 = H - t0 * H,
+      y1 = H - t1 * H;
+    const ri0 = radiusAt(t0) - 0.02,
+      ri1 = radiusAt(t1) - 0.02,
+      ro0 = radiusAt(t0) + ROAD,
+      ro1 = radiusAt(t1) + ROAD;
+    // road top (two triangles)
+    road.push(...pt(ri0, a0, y0), ...pt(ro0, a0, y0), ...pt(ro1, a1, y1), ...pt(ri0, a0, y0), ...pt(ro1, a1, y1), ...pt(ri1, a1, y1));
+    // outer wall down to the turn below (or to the ground)
+    const b0 = Math.max(0, y0 - PITCH),
+      b1 = Math.max(0, y1 - PITCH);
+    wallPos.push(...pt(ro0, a0, y0), ...pt(ro0, a0, b0), ...pt(ro1, a1, b1), ...pt(ro0, a0, y0), ...pt(ro1, a1, b1), ...pt(ro1, a1, y1));
   }
-  stairs.castShadow = true;
-  scene.add(stairs);
+  const mk = (arr, mat) => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(arr, 3));
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, mat);
+    m.material.side = THREE.DoubleSide;
+    m.castShadow = m.receiveShadow = true;
+    scene.add(m);
+    return m;
+  };
+  mk(road, paving);
+  mk(wallPos, sand);
+  // the core inside the first turn, from the summit down to the ground
+  const core = new THREE.Mesh(new THREE.CylinderGeometry(R_TOP, R_TOP + ROAD * (TURNS - 1) + 0.01, H, 64, 1, true), sand);
+  core.position.y = H / 2;
+  scene.add(core);
+
+  // steps carved across the road, and arched windows in the outer wall
+  const stepCount = Math.round(TURNS * 70);
+  const steps = new THREE.InstancedMesh(new THREE.BoxGeometry(ROAD * 0.92, 0.06, 0.12), dark, stepCount);
+  const archCount = Math.round(TURNS * 26);
+  const arches = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 1.0, 0.12), dark, archCount);
+  const m4 = new THREE.Matrix4(),
+    q = new THREE.Quaternion(),
+    one = new THREE.Vector3(1, 1, 1);
+  for (let k = 0; k < stepCount; k++) {
+    const t = (k + 0.5) / stepCount,
+      a = t * TURNS * Math.PI * 2;
+    const r = radiusAt(t) + ROAD / 2;
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a);
+    m4.compose(new THREE.Vector3(Math.cos(a) * r, H - t * H + 0.03, Math.sin(a) * r), q, one);
+    steps.setMatrixAt(k, m4);
+  }
+  for (let k = 0; k < archCount; k++) {
+    const t = (k + 0.5) / archCount,
+      a = t * TURNS * Math.PI * 2;
+    const y = H - t * H - Math.min(PITCH, H - t * H) * 0.5;
+    if (y < 0.6) continue;
+    const r = radiusAt(t) + ROAD + 0.03;
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), -a + Math.PI / 2);
+    m4.compose(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r), q, one);
+    arches.setMatrixAt(k, m4);
+  }
+  scene.add(steps, arches);
 
   // houses
   const pickables = [];
@@ -105,21 +153,20 @@ export function mountTower(host, module, progressOf, onPick) {
   let colorIdx = 0;
   levels.forEach((lv, i) => {
     const n = lv.apartments.length;
-    const y = top - i * LH; // top surface of level i
     lv.apartments.forEach((apt, j) => {
       const g = new THREE.Group();
       const roofColor = new THREE.Color(apt.color || ROOF[colorIdx++ % ROOF.length]);
-      const body = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.6, 2.1), new THREE.MeshStandardMaterial({ color: 0xf3ead6, roughness: 0.9 }));
-      body.position.y = 0.8;
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(1.95, 1.3, 4), new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.7 }));
-      roof.position.y = 2.25;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.5, 1.9), new THREE.MeshStandardMaterial({ color: 0xf3ead6, roughness: 0.9 }));
+      body.position.y = 0.75;
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(1.75, 1.2, 4), new THREE.MeshStandardMaterial({ color: roofColor, roughness: 0.7 }));
+      roof.position.y = 2.1;
       roof.rotation.y = Math.PI / 4;
       const door = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.9, 0.06), new THREE.MeshLambertMaterial({ color: 0x3b2a1e }));
-      door.position.set(0, 0.45, 1.07);
+      door.position.set(0, 0.45, 0.97);
       const win = new THREE.MeshLambertMaterial({ color: 0x9fd3f0, emissive: 0x223344 });
       for (const x of [-0.75, 0.75]) {
         const w = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.06), win);
-        w.position.set(x, 1.0, 1.07);
+        w.position.set(x, 1.0, 0.97);
         g.add(w);
       }
       for (const m of [body, roof]) (m.castShadow = true), (m.receiveShadow = true);
@@ -130,12 +177,15 @@ export function mountTower(host, module, progressOf, onPick) {
         flag.position.y = 3.2;
         g.add(flag);
       }
-      if (i === 0) g.position.set(0, y, 0);
+      if (i === 0) g.position.set(0, top, 0);
       else {
-        const a = (j / n) * Math.PI * 2 + i * 0.9;
-        const r = (R(i - 1) + R(i)) / 2 + 0.25;
-        g.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
-        g.rotation.y = -a + Math.PI / 2; // door faces outward
+        // levels follow each other along the road; level i gets a stretch proportional to its houses
+        const before = levels.slice(1, i).reduce((n, l) => n + l.apartments.length, 0);
+        const t = Math.min(0.97, (before + j + 0.5) / (houses - 1));
+        const a = t * TURNS * Math.PI * 2;
+        const r = radiusAt(t) + ROAD / 2;
+        g.position.set(Math.cos(a) * r, H - t * H, Math.sin(a) * r);
+        g.rotation.y = -a + Math.PI / 2; // door faces the outer edge of the road
       }
       g.userData = { apt, roof, roofColor };
       g.traverse((o) => (o.userData.house = g));
@@ -228,7 +278,7 @@ export function mountTower(host, module, progressOf, onPick) {
     // place labels above their houses, nudging overlapping ones upwards
     const placed = [];
     const items = labels.map((lb) => {
-      v.copy(lb.g.position).add(new THREE.Vector3(0, 3.4, 0)).project(camera);
+      v.copy(lb.g.position).add(new THREE.Vector3(0, 3.0, 0)).project(camera);
       return { ...lb, x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h, vis: v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 };
     });
     items.sort((a, b) => b.y - a.y);

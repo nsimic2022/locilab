@@ -81,7 +81,7 @@ async function postJSON(url, body, timeoutMs) {
 
 const toolbox = {
   exec: (cmd, timeout = 60) => postJSON(`${TOOLBOX_URL}/exec`, { cmd, timeout, target: "sandbox" }, (timeout + 10) * 1000),
-  sandbox: (kind, setup, banner) => postJSON(`${TOOLBOX_URL}/sandbox`, { kind, setup, banner }, 1_500_000),
+  sandbox: (kind, setup, banner, tag) => postJSON(`${TOOLBOX_URL}/sandbox`, { kind, setup, banner, tag }, 1_500_000),
   status: () => fetch(`${TOOLBOX_URL}/sandbox`, { signal: AbortSignal.timeout(10000) }).then((r) => r.json()),
   history: () => fetch(`${TOOLBOX_URL}/history`, { signal: AbortSignal.timeout(15000) }).then((r) => r.json()),
   reset: (full) => postJSON(`${TOOLBOX_URL}/reset`, { full: !!full }, 330_000),
@@ -381,7 +381,7 @@ async function api(req, res, url) {
       const x = findLesson(m, lessonId);
       banner = `\n  \x1b[1;31mPractice:\x1b[0m ${x ? x.lesson.concept : m.title}\n  A fresh sandbox, just for you. Break anything.\n`;
     }
-    const r = await toolbox.sandbox(kind, setup, banner);
+    const r = await toolbox.sandbox(kind, setup, banner, taskId || `lesson:${lessonId}`);
     return send(res, 200, r);
   }
 

@@ -93,26 +93,55 @@ function floorFor(name) {
   return "url(#wood)";
 }
 
-// Place spots inside a room on a loose grid, walking clockwise-ish from the top-left.
+// Loci sit at fixed PLACES: corners first, then along the walls, walked clockwise
+// from the top-left corner (under the room's name). Never in the middle of the room.
 function spotPositions(r, n, rand) {
-  const pad = 26,
-    top = 50;
-  const iw = r.w - pad * 2,
-    ih = r.h - top - pad;
-  const cols = Math.max(1, Math.round(Math.sqrt((n * iw) / Math.max(ih, 1))));
-  const rows = Math.max(1, Math.ceil(n / cols));
-  const cw = iw / cols,
-    ch = ih / rows;
-  const size = Math.max(48, Math.min(112, Math.min(cw, ch - 30) * 0.7));
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    const row = Math.floor(i / cols);
-    const col = row % 2 === 0 ? i % cols : cols - 1 - (i % cols); // snake = a walking route
-    const jx = (rand() - 0.5) * Math.max(0, cw - size - 10) * 0.6;
-    const jy = (rand() - 0.5) * Math.max(0, ch - size - 26) * 0.5;
-    out.push({ cx: r.x + pad + cw * (col + 0.5) + jx, cy: r.y + top + ch * (row + 0.5) + jy - 8, size });
+  if (!n) return [];
+  const size = Math.max(50, Math.min(92, Math.min(r.w, r.h) / 3.2));
+  const inset = size / 2 + 18;
+  const x0 = r.x + inset + 6,
+    x1 = r.x + r.w - inset - 6,
+    y0 = r.y + inset + 50, // below the room name
+    y1 = r.y + r.h - inset - 22; // above the label under the object
+  const jit = () => (rand() - 0.5) * 6;
+  const line = (ax, ay, bx, by) =>
+    Array.from({ length: n }, (_, k) => {
+      const t = n === 1 ? 0.5 : k / (n - 1);
+      return { cx: ax + (bx - ax) * t + jit(), cy: ay + (by - ay) * t + jit(), size };
+    });
+  // narrow rooms: one row along the long wall
+  if (y1 - y0 < size + 60) return line(x0, (y0 + y1) / 2, x1, (y0 + y1) / 2);
+  if (x1 - x0 < size + 120) return line((x0 + x1) / 2, y0, (x0 + x1) / 2, y1);
+  const c = [
+    [x0, y0],
+    [x1, y0],
+    [x1, y1],
+    [x0, y1],
+  ];
+  const walls = [
+    [c[0], c[1], 190],
+    [c[1], c[2], size + 70],
+    [c[2], c[3], 190],
+    [c[3], c[0], size + 70],
+  ];
+  const slots = [];
+  walls.forEach(([a, b, step]) => {
+    slots.push({ x: a[0], y: a[1], corner: true });
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const k = Math.max(0, Math.floor(len / step) - 1);
+    for (let j = 1; j <= k; j++) slots.push({ x: a[0] + ((b[0] - a[0]) * j) / (k + 1), y: a[1] + ((b[1] - a[1]) * j) / (k + 1), corner: false });
+  });
+  const order = slots.map((s, i) => ({ ...s, i }));
+  // corners first, then wall middles spread evenly, all kept in clockwise order
+  const mids = order.filter((s) => !s.corner);
+  const need = Math.max(0, n - 4);
+  const pickMids = need >= mids.length ? mids : Array.from({ length: need }, (_, k) => mids[Math.floor(((k + 0.5) * mids.length) / need)]);
+  const chosen = [...order.filter((s) => s.corner).slice(0, n), ...pickMids].sort((a, b) => a.i - b.i);
+  while (chosen.length < n) {
+    const t = chosen.length / n;
+    chosen.push({ x: r.x + r.w / 2 + Math.cos(t * 6.28) * r.w * 0.15, y: r.y + r.h / 2 + Math.sin(t * 6.28) * r.h * 0.15, i: 999 + chosen.length });
   }
-  return out;
+  return chosen.map((p) => ({ cx: p.x + jit(), cy: p.y + jit(), size }));
 }
 
 /**
@@ -181,7 +210,7 @@ export function apartmentSVG(apt, state = () => "new", opts = {}) {
   for (const room of apt.rooms) {
     const leaf = leaves.find((l) => l.room === room);
     const pos = spotPositions(leaf, (room.spots || []).length, rand);
-    (room.spots || []).forEach((l, i) => spots.push({ lesson: l, room, n: ++n, ...pos[i] }));
+    (room.spots || []).forEach((l, i) => spots.push({ lesson: l, room, n: opts.number ? opts.number(l) : ++n, ...pos[i] }));
   }
 
   const wall = "var(--wall, #2a2622)";
@@ -200,26 +229,44 @@ export function apartmentSVG(apt, state = () => "new", opts = {}) {
   for (const l of leaves) out.push(`<rect x="${l.x}" y="${l.y}" width="${l.w}" height="${l.h}" fill="none" stroke="${wall}" stroke-width="6"/>`);
   out.push(`<rect x="${M}" y="${M}" width="${W}" height="${H}" fill="none" stroke="${wall}" stroke-width="12"/>`);
 
-  // doors: erase wall, draw swing
+  // doors: a clear gap in the wall, a door leaf and its swing
   for (const d of doors) {
+    const L = d.to - d.from;
     if (d.vertical) {
-      out.push(`<rect x="${d.at - 5}" y="${d.from}" width="10" height="${d.to - d.from}" fill="var(--floor-stone,#ebe7e0)"/>`);
-      out.push(`<path d="M${d.at} ${d.from} L${d.at + (d.to - d.from)} ${d.from} A${d.to - d.from} ${d.to - d.from} 0 0 1 ${d.at} ${d.to}" fill="none" stroke="${wall}" stroke-width="1.5" opacity=".55"/>`);
+      out.push(`<rect x="${d.at - 6}" y="${d.from}" width="12" height="${L}" fill="var(--floor-stone,#ebe7e0)"/>`);
+      out.push(`<path d="M${d.at - 8} ${d.from} h16 M${d.at - 8} ${d.to} h16" stroke="${wall}" stroke-width="4"/>`);
+      out.push(`<path d="M${d.at} ${d.from} L${d.at + L} ${d.from}" stroke="${wall}" stroke-width="5" stroke-linecap="round"/>`);
+      out.push(`<path d="M${d.at + L} ${d.from} A${L} ${L} 0 0 1 ${d.at} ${d.to}" fill="none" stroke="${wall}" stroke-width="2" stroke-dasharray="5 4"/>`);
     } else {
-      out.push(`<rect x="${d.from}" y="${d.at - 5}" width="${d.to - d.from}" height="10" fill="var(--floor-stone,#ebe7e0)"/>`);
-      out.push(`<path d="M${d.from} ${d.at} L${d.from} ${d.at + (d.to - d.from)} A${d.to - d.from} ${d.to - d.from} 0 0 0 ${d.to} ${d.at}" fill="none" stroke="${wall}" stroke-width="1.5" opacity=".55"/>`);
+      out.push(`<rect x="${d.from}" y="${d.at - 6}" width="${L}" height="12" fill="var(--floor-stone,#ebe7e0)"/>`);
+      out.push(`<path d="M${d.from} ${d.at - 8} v16 M${d.to} ${d.at - 8} v16" stroke="${wall}" stroke-width="4"/>`);
+      out.push(`<path d="M${d.from} ${d.at} L${d.from} ${d.at + L}" stroke="${wall}" stroke-width="5" stroke-linecap="round"/>`);
+      out.push(`<path d="M${d.from} ${d.at + L} A${L} ${L} 0 0 0 ${d.to} ${d.at}" fill="none" stroke="${wall}" stroke-width="2" stroke-dasharray="5 4"/>`);
     }
   }
-  // windows
+  // windows: glass set into the outer wall
   for (const w of windows) {
     const horiz = w.e === "top" || w.e === "bottom";
-    if (horiz) out.push(`<rect x="${w.a}" y="${w.pos - 6}" width="${w.b - w.a}" height="12" fill="#dff1fb" stroke="${wall}" stroke-width="1.5"/><path d="M${w.a} ${w.pos} H${w.b}" stroke="${wall}" stroke-width="1"/>`);
-    else out.push(`<rect x="${w.pos - 6}" y="${w.a}" width="12" height="${w.b - w.a}" fill="#dff1fb" stroke="${wall}" stroke-width="1.5"/><path d="M${w.pos} ${w.a} V${w.b}" stroke="${wall}" stroke-width="1"/>`);
+    if (horiz)
+      out.push(`<rect x="${w.a}" y="${w.pos - 9}" width="${w.b - w.a}" height="18" fill="#bfe3f5" stroke="${wall}" stroke-width="3"/><path d="M${w.a} ${w.pos - 3} H${w.b} M${w.a} ${w.pos + 3} H${w.b}" stroke="#5b8fb0" stroke-width="2"/>`);
+    else
+      out.push(`<rect x="${w.pos - 9}" y="${w.a}" width="18" height="${w.b - w.a}" fill="#bfe3f5" stroke="${wall}" stroke-width="3"/><path d="M${w.pos - 3} ${w.a} V${w.b} M${w.pos + 3} ${w.a} V${w.b}" stroke="#5b8fb0" stroke-width="2"/>`);
   }
   // entrance: red mark on the wall, name under the plan
   const ec = "var(--path,#e5482d)";
-  if (entrance.side === "top" || entrance.side === "bottom") out.push(`<rect x="${entrance.x1}" y="${entrance.y - 7}" width="${entrance.x2 - entrance.x1}" height="14" fill="${ec}"/>`);
-  else out.push(`<rect x="${entrance.x - 7}" y="${entrance.y1}" width="14" height="${entrance.y2 - entrance.y1}" fill="${ec}"/>`);
+  if (entrance.side === "top" || entrance.side === "bottom") {
+    const dir = entrance.side === "top" ? 1 : -1; // door leaf swings inwards
+    const out_ = entrance.side === "top" ? -1 : 1; // doormat outside
+    out.push(`<rect x="${entrance.x1}" y="${entrance.y - 8}" width="${entrance.x2 - entrance.x1}" height="16" fill="var(--floor-stone,#ebe7e0)"/>`);
+    out.push(`<rect x="${entrance.x1 - 8}" y="${out_ < 0 ? entrance.y - 30 : entrance.y + 12}" width="${entrance.x2 - entrance.x1 + 16}" height="18" rx="3" fill="${ec}"/>`);
+    out.push(`<path d="M${entrance.x1} ${entrance.y} L${entrance.x1} ${entrance.y + dir * 58}" stroke="${ec}" stroke-width="6" stroke-linecap="round"/>`);
+  } else {
+    const dir = entrance.side === "left" ? 1 : -1;
+    const out_ = entrance.side === "left" ? -1 : 1;
+    out.push(`<rect x="${entrance.x - 8}" y="${entrance.y1}" width="16" height="${entrance.y2 - entrance.y1}" fill="var(--floor-stone,#ebe7e0)"/>`);
+    out.push(`<rect x="${out_ < 0 ? entrance.x - 30 : entrance.x + 12}" y="${entrance.y1 - 8}" width="18" height="${entrance.y2 - entrance.y1 + 16}" rx="3" fill="${ec}"/>`);
+    out.push(`<path d="M${entrance.x} ${entrance.y1} L${entrance.x + dir * 58} ${entrance.y1}" stroke="${ec}" stroke-width="6" stroke-linecap="round"/>`);
+  }
   out.push(`<rect x="${M}" y="${M + H + 16}" width="22" height="12" fill="${ec}"/><text x="${M + 30}" y="${M + H + 27}" class="plan-entrance">Entrance: ${esc(apt.entrance || "the front door")}</text>`);
   // room names
   for (const l of leaves) out.push(`<text x="${l.x + 16}" y="${l.y + 34}" class="plan-room">${esc(l.room.name)}</text>`);
@@ -238,8 +285,9 @@ export function apartmentSVG(apt, state = () => "new", opts = {}) {
       <ellipse cx="${s.cx}" cy="${s.cy + half - 2}" rx="${half * 0.75}" ry="${half * 0.16}" fill="rgba(0,0,0,.16)"/>
       <circle cx="${s.cx}" cy="${s.cy}" r="${half + 7}" class="spot-ring"/>
       <g filter="url(#drop)">${iconGroup(s.lesson.icon, s.lesson.colors, s.cx - half, s.cy - half, s.size)}</g>
-      <circle cx="${s.cx - half - 2}" cy="${s.cy - half + 2}" r="15" class="spot-num"/>
+      <circle cx="${s.cx - half - 2}" cy="${s.cy - half + 2}" r="${s.n > 99 ? 19 : 16}" class="spot-num"/>
       <text x="${s.cx - half - 2}" y="${s.cy - half + 8}" class="spot-num-t" text-anchor="middle">${s.n}</text>
+      ${opts.starred && opts.starred(s.lesson) ? `<text x="${s.cx + half + 2}" y="${s.cy + half - 2}" class="spot-star" text-anchor="middle">★</text>` : ""}
       ${st === "done" ? `<circle cx="${s.cx + half}" cy="${s.cy - half + 2}" r="9" fill="var(--ok,#13804a)"/><path d="M${s.cx + half - 4} ${s.cy - half + 2} l3 3 l5 -6" stroke="#fff" stroke-width="2.2" fill="none"/>` : ""}
       <text x="${s.cx}" y="${s.cy + half + 24}" class="spot-label" text-anchor="middle">${esc(s.lesson.object.length > 18 ? s.lesson.object.slice(0, 17) + "…" : s.lesson.object)}</text>
     </a>`);

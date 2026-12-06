@@ -110,6 +110,8 @@ function aptProgress(p, ap) {
   const ls = ap.rooms.flatMap((r) => r.spots || []);
   return { done: ls.filter((l) => lessonDone(p, l)).length, total: ls.length };
 }
+const num = (m, l) => m._byId[l.id].n + 1; // tower-wide running number
+const starred = (p, l) => !!(l.task && p.tasks[l.id]);
 const isDue = (p, cid) => !p.cards[cid] || p.cards[cid].due <= today();
 function rateCard(p, cid, grade) {
   const c = p.cards[cid] || { box: 0 };
@@ -308,7 +310,7 @@ function renderList(m, p, host) {
               (room) => `<details><summary>${esc(room.name)}<span class="count">${(room.spots || []).length}</span></summary><ul>${(room.spots || [])
                 .map((l) => {
                   const st = lessonState(p, l);
-                  return `<li><a href="#/t/${esc(id)}/l/${esc(l.id)}">${iconSVG(l.icon, l.colors, 26)}<span>${esc(l.concept)}<br><span class="obj">${esc(l.object)}${l.task ? " · task" : ""}</span></span><span class="mark ${st}">${st === "done" ? "✓ done" : st === "seen" ? "visited" : ""}</span></a></li>`;
+                  return `<li><a href="#/t/${esc(id)}/l/${esc(l.id)}"><span class="num-badge">${num(m, l)}</span><span>${esc(l.concept)}<br><span class="obj">${esc(l.object)}${l.task ? " · task" : ""}</span></span><span class="mark ${st}">${starred(p, l) ? '<span class="star">★</span> ' : ""}${st === "done" ? "✓ done" : st === "seen" ? "visited" : ""}</span></a></li>`;
                 })
                 .join("")}</ul></details>`
             )
@@ -346,11 +348,11 @@ async function renderApartment(id, aptId) {
       <div class="stats"><div class="stat"><b>${pr.done}/${pr.total}</b><span>objects mastered</span></div></div>
     </section>
     <div class="plan-wrap">
-      <div class="plan-box">${apartmentSVG(ap, (lid) => lessonState(p, m._byId[lid].lesson), { href: (l) => `#/t/${id}/l/${l.id}` })}</div>
+      <div class="plan-box">${apartmentSVG(ap, (lid) => lessonState(p, m._byId[lid].lesson), { href: (l) => `#/t/${id}/l/${l.id}`, number: (l) => num(m, l), starred: (l) => starred(p, l) })}</div>
       <nav class="side-list" aria-label="Objects in walking order">${ap.rooms
         .map(
           (room) => `<div class="room-col"><h3>${esc(room.name)}</h3>${(room.spots || [])
-            .map((l) => `<a href="#/t/${esc(id)}/l/${esc(l.id)}">${iconSVG(l.icon, l.colors, 26)}<span>${esc(l.object)}</span><span class="mark ${lessonState(p, l)}" style="margin-left:auto">${lessonDone(p, l) ? "✓" : ""}</span></a>`)
+            .map((l) => `<a href="#/t/${esc(id)}/l/${esc(l.id)}"><span class="num-badge">${num(m, l)}</span>${iconSVG(l.icon, l.colors, 26)}<span>${esc(l.object)}</span><span class="mark ${lessonState(p, l)}" style="margin-left:auto">${starred(p, l) ? "★" : ""}${lessonDone(p, l) ? " ✓" : ""}</span></a>`)
             .join("")}</div>`
         )
         .join("")}</nav>
@@ -360,6 +362,7 @@ async function renderApartment(id, aptId) {
 // ---------- lesson ----------
 const ls = { key: null, step: 0, sense: 0, cardIdx: 0, reveal: false, timer: null };
 async function renderLesson(id, lessonId) {
+  stopWatch();
   const [m, p] = await Promise.all([getModule(id), getProgress(id)]);
   const x = m._byId[lessonId];
   if (!x) return renderNotFound();
@@ -378,7 +381,7 @@ async function renderLesson(id, lessonId) {
   const sk = (s) => `${l.id}|${s}`;
   view.innerHTML = `
     <section class="lesson-head">
-      <div class="pic">${iconSVG(l.icon, l.colors, 92)}</div>
+      <div class="pic">${iconSVG(l.icon, l.colors, 92)}<span class="num-badge big">${num(m, l)}</span>${starred(p, l) ? '<span class="pic-star">★</span>' : ""}</div>
       <div>
         <span class="kicker">${esc(ap.name)} · ${esc(room.name)} · object ${x.n + 1 - m._lessons.findIndex((y) => y.ap === ap)} of ${ap.rooms.reduce((n, r) => n + (r.spots || []).length, 0)}</span>
         <h1>${esc(l.object)}</h1>
@@ -499,27 +502,90 @@ function stepCards({ l, p, id, host, markDone, rerender, nextBtn }) {
   );
 }
 
-// A task: start a fresh sandbox, work in the terminal, press Check.
+// A task: start a fresh sandbox, work in the terminal. The lab watches the sandbox
+// and confirms with a star as soon as the checks pass; Check runs them on demand.
+let watcher = null;
+function stopWatch() {
+  if (watcher) clearInterval(watcher.timer);
+  watcher = null;
+}
 function taskBlock(host, { m, p, id, taskId, task, title, onPass }) {
   host.insertAdjacentHTML(
     "beforeend",
     `<div class="task">
       <div class="row" style="justify-content:space-between"><span class="prompt">${rich(task.prompt)}</span>
-        ${p.tasks[taskId] ? `<span class="badge ok">Passed</span>` : `<span class="badge idle">Not done</span>`}</div>
+        <span data-state>${p.tasks[taskId] ? `<span class="badge ok"><span class="star">★</span> Passed</span>` : `<span class="badge idle">Not done</span>`}</span></div>
       <ol class="small muted" style="margin:0;padding-left:18px"><li>Press <b>Start fresh sandbox</b>: a new container is built just for this task.</li>
-        <li>Work in the terminal on the right.</li><li>Press <b>Check</b>: the lab inspects the real sandbox state and your tutor comments.</li></ol>
+        <li>Type in the terminal on the right. The lab watches the sandbox and gives you a <b>★</b> the moment it is right.</li></ol>
       <div class="row">
         <button class="btn red" data-act="start" type="button">Start fresh sandbox</button>
-        <button class="btn" data-act="check" type="button">Check</button>
+        <button class="btn" data-act="check" type="button">Check now</button>
         ${task.hint ? `<button class="btn ghost small" data-act="hint" type="button">Hint</button>` : ""}
         ${task.solution ? `<button class="btn ghost small" data-act="solution" type="button">Solution</button>` : ""}
+        <span class="watching muted small" data-watch hidden><span class="dot busy"></span> watching your terminal…</span>
       </div>
       <div data-extra></div><div data-result></div>
     </div>`
   );
   const el = host.lastElementChild;
   const out = $("[data-result]", el),
-    extra = $("[data-extra]", el);
+    extra = $("[data-extra]", el),
+    watchEl = $("[data-watch]", el);
+
+  const showChecks = (r) =>
+    `<ul class="checks">${r.checks.map((c) => `<li><span>${c.pass ? "✅" : "⬜"}</span><span>${rich(c.desc)}</span></li>`).join("")}</ul>`;
+
+  function celebrate(r) {
+    stopWatch();
+    watchEl.hidden = true;
+    const first = !p.tasks[taskId];
+    p.tasks[taskId] = true;
+    saveProgress(id);
+    $("[data-state]", el).innerHTML = `<span class="badge ok"><span class="star">★</span> Passed</span>`;
+    out.innerHTML = `<div class="star-burst" aria-live="polite"><span class="big-star">★</span><div><strong>Done!</strong> ${first ? "You earned a star for this task." : "Passed again."}</div></div>
+      ${showChecks(r)}<div class="llm" data-llm><span class="muted small"><span class="spin"></span> Your tutor is reading what you typed…</span></div>`;
+    onPass?.();
+    const box = $("[data-llm]", out);
+    api("feedback", { method: "POST", body: { moduleId: id, taskId, checks: r.checks, pass: true } })
+      .then((f) => (box.innerHTML = `<strong>Tutor</strong><span>${rich(f.feedback)}</span>${f.better ? `<pre>${esc(f.better)}</pre>` : ""}`))
+      .catch((e) => (box.innerHTML = `<span class="muted small">Tutor unavailable: ${esc(e.message)}</span>`));
+  }
+
+  async function check(manual) {
+    if (watcher?.busy && !manual) return;
+    if (watcher) watcher.busy = true;
+    try {
+      const r = await api("check", { method: "POST", body: { moduleId: id, taskId } });
+      if (r.pass) return celebrate(r);
+      if (manual) {
+        out.innerHTML = `<div class="row"><span class="badge bad">Not yet</span></div>${showChecks(r)}
+          <div class="llm" data-llm><span class="muted small"><span class="spin"></span> Your tutor is reading what you typed…</span></div>`;
+        const box = $("[data-llm]", out);
+        api("feedback", { method: "POST", body: { moduleId: id, taskId, checks: r.checks, pass: false } })
+          .then((f) => (box.innerHTML = `<strong>Tutor</strong><span>${rich(f.feedback)}</span>${f.better ? `<pre>${esc(f.better)}</pre>` : ""}`))
+          .catch((e) => (box.innerHTML = `<span class="muted small">Tutor unavailable: ${esc(e.message)}</span>`));
+      } else out.innerHTML = `<p class="small muted">Progress</p>${showChecks(r)}`;
+    } catch (e) {
+      if (manual) out.innerHTML = `<p class="errors">${esc(e.message)}</p>`;
+    } finally {
+      if (watcher) watcher.busy = false;
+    }
+  }
+
+  function watch() {
+    stopWatch();
+    if (p.tasks[taskId] && !watcher) {
+      /* already passed: still watch, a re-run earns "passed again" */
+    }
+    watchEl.hidden = false;
+    watcher = { timer: setInterval(() => check(false), 4000), busy: false };
+  }
+
+  // if the running sandbox already belongs to this task, resume watching
+  api("sandbox")
+    .then((sb) => sb.running && sb.tag === taskId && watch())
+    .catch(() => {});
+
   el.querySelectorAll("[data-act]").forEach(
     (b) =>
       (b.onclick = async () => {
@@ -528,6 +594,7 @@ function taskBlock(host, { m, p, id, taskId, task, title, onPass }) {
         if (act === "solution") extra.innerHTML = `<div class="llm"><strong>Solution</strong><pre>${esc(task.solution)}</pre><div><button class="btn ghost small" data-copy type="button">Copy</button></div></div>`;
         $("[data-copy]", extra)?.addEventListener("click", () => copy(task.solution));
         if (act === "start") {
+          stopWatch();
           b.disabled = true;
           b.innerHTML = `<span class="spin"></span> Preparing sandbox`;
           $("#st-sbx").className = "dot busy";
@@ -537,7 +604,8 @@ function taskBlock(host, { m, p, id, taskId, task, title, onPass }) {
             const r = await api("sandbox", { method: "POST", body: { moduleId: id, taskId } });
             reloadTerminal();
             toast(`Fresh sandbox ready in ${r.seconds}s`);
-            if (r.setup && r.setup.code !== 0) out.innerHTML = `<pre class="small"><span style="color:var(--bad)">Setup reported:\n${esc(r.setup.stderr || r.setup.stdout)}</span></pre>`;
+            out.innerHTML = r.setup && r.setup.code !== 0 ? `<pre class="small"><span style="color:var(--bad)">Setup reported:\n${esc(r.setup.stderr || r.setup.stdout)}</span></pre>` : "";
+            watch();
           } catch (e) {
             out.innerHTML = `<p class="errors">${esc(e.message)}</p>`;
           }
@@ -548,26 +616,9 @@ function taskBlock(host, { m, p, id, taskId, task, title, onPass }) {
         if (act === "check") {
           b.disabled = true;
           b.innerHTML = `<span class="spin"></span> Checking`;
-          try {
-            const r = await api("check", { method: "POST", body: { moduleId: id, taskId } });
-            out.innerHTML = `<div class="row">${r.pass ? `<span class="badge ok">All checks passed</span>` : `<span class="badge bad">Not yet</span>`}</div>
-              <ul class="checks">${r.checks.map((c) => `<li><span>${c.pass ? "✅" : "❌"}</span><span>${rich(c.desc)}</span>${c.pass ? "" : `<span class="got">found: <code>${esc(c.got || "nothing")}</code></span>`}</li>`).join("")}</ul>
-              <div class="llm" data-llm><span class="muted small"><span class="spin"></span> Your tutor is reading what you typed…</span></div>`;
-            if (r.pass) {
-              p.tasks[taskId] = true;
-              saveProgress(id);
-              el.querySelector(".badge.idle")?.replaceWith(Object.assign(document.createElement("span"), { className: "badge ok", textContent: "Passed" }));
-              onPass?.();
-            }
-            const box = $("[data-llm]", out);
-            api("feedback", { method: "POST", body: { moduleId: id, taskId, checks: r.checks, pass: r.pass } })
-              .then((f) => (box.innerHTML = `<strong>Tutor (${esc(f.verdict)})</strong><span>${rich(f.feedback)}</span>${f.better ? `<pre>${esc(f.better)}</pre>` : ""}`))
-              .catch((e) => (box.innerHTML = `<span class="muted small">Tutor unavailable: ${esc(e.message)}</span>`));
-          } catch (e) {
-            out.innerHTML = `<p class="errors">${esc(e.message)}</p>`;
-          }
+          await check(true);
           b.disabled = false;
-          b.textContent = "Check";
+          b.textContent = "Check now";
         }
       })
   );
@@ -665,7 +716,7 @@ async function renderWalk(id, aptId) {
     const { l, room } = items[st.i];
     const front = st.reverse
       ? `<div class="concept-line">${rich(l.concept)}</div><p class="muted">Which object in the ${esc(room.name.toLowerCase())} holds this? See it, hear it, feel it.</p>`
-      : `${iconSVG(l.icon, l.colors, 120)}<div class="big">${esc(l.object)}</div><p class="muted">You are in the ${esc(room.name.toLowerCase())}. What does this object hold?</p>`;
+      : `<span class="num-badge big">${num(m, l)}</span>${iconSVG(l.icon, l.colors, 120)}<div class="big">${esc(l.object)}</div><p class="muted">You are in the ${esc(room.name.toLowerCase())}. What does this object hold?</p>`;
     const back = st.reverse
       ? `${iconSVG(l.icon, l.colors, 120)}<div class="big">${esc(l.object)}</div><div>${rich(l.link)}</div>`
       : `<div class="concept-line">${rich(l.concept)}</div><div>${rich(l.link)}</div>`;
@@ -722,6 +773,7 @@ function renderNotFound() {
 // ---------- router ----------
 async function route() {
   if (disposeTower) disposeTower(), (disposeTower = null);
+  stopWatch();
   clearInterval(ls.timer);
   ls.timer = null;
   const [a, id, kind, sub] = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
