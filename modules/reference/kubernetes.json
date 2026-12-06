@@ -258,7 +258,9 @@
    "cmd": "kubectl create configmap",
    "usage": "kubectl create configmap NAME [--from-file=[key=]source] [--from-literal=key1=value1] [--dry-run=server|client|none] [options]",
    "desc": "Create a config map based on a file, directory, or specified literal value.",
-   "aliases": [],
+   "aliases": [
+    "kubectl create cm"
+   ],
    "section": "basics",
    "common": true,
    "group": false,
@@ -319,7 +321,9 @@
    "cmd": "kubectl create cronjob",
    "usage": "kubectl create cronjob NAME --image=image --schedule='0/5 * * * ?' -- [COMMAND] [args...] [flags] [options]",
    "desc": "Create a cron job with the specified name.",
-   "aliases": [],
+   "aliases": [
+    "kubectl create cj"
+   ],
    "section": "basics",
    "common": true,
    "group": false,
@@ -376,7 +380,9 @@
    "cmd": "kubectl create deployment",
    "usage": "kubectl create deployment NAME --image=image -- [COMMAND] [args...] [options]",
    "desc": "Create a deployment with the specified name.",
-   "aliases": [],
+   "aliases": [
+    "kubectl create deploy"
+   ],
    "section": "basics",
    "common": true,
    "group": false,
@@ -434,7 +440,9 @@
    "cmd": "kubectl create ingress",
    "usage": "kubectl create ingress NAME --rule=host/path=service:port[,tls[=secret]]  [options]",
    "desc": "Create an ingress with the specified name.",
-   "aliases": [],
+   "aliases": [
+    "kubectl create ing"
+   ],
    "section": "basics",
    "common": true,
    "group": false,
@@ -548,7 +556,9 @@
    "cmd": "kubectl create namespace",
    "usage": "kubectl create namespace NAME [--dry-run=server|client|none] [options]",
    "desc": "Create a namespace with the specified name.",
-   "aliases": [],
+   "aliases": [
+    "kubectl create ns"
+   ],
    "section": "basics",
    "common": true,
    "group": false,
@@ -593,7 +603,9 @@
    "cmd": "kubectl create poddisruptionbudget",
    "usage": "kubectl create poddisruptionbudget NAME --selector=SELECTOR --min-available=N [--dry-run=server|client|none] [options]",
    "desc": "Create a pod disruption budget with the specified name, selector, and desired minimum available pods.",
-   "aliases": [],
+   "aliases": [
+    "kubectl create pdb"
+   ],
    "section": "basics",
    "common": false,
    "group": false,
@@ -650,7 +662,9 @@
    "cmd": "kubectl create priorityclass",
    "usage": "kubectl create priorityclass NAME --value=VALUE --global-default=BOOL [--dry-run=server|client|none] [options]",
    "desc": "Create a priority class with the specified name, value, globalDefault and description.",
-   "aliases": [],
+   "aliases": [
+    "kubectl create pc"
+   ],
    "section": "basics",
    "common": false,
    "group": false,
@@ -711,7 +725,9 @@
    "cmd": "kubectl create quota",
    "usage": "kubectl create quota NAME [--hard=key1=value1,key2=value2] [--scopes=Scope1,Scope2] [--dry-run=server|client|none] [options]",
    "desc": "Create a resource quota with the specified name, hard limits, and optional scopes.",
-   "aliases": [],
+   "aliases": [
+    "kubectl create resourcequota"
+   ],
    "section": "basics",
    "common": true,
    "group": false,
@@ -1088,7 +1104,9 @@
    "cmd": "kubectl create service",
    "usage": "kubectl create service [flags] [options]",
    "desc": "Create a service using a specified subcommand.",
-   "aliases": [],
+   "aliases": [
+    "kubectl create svc"
+   ],
    "section": "basics",
    "common": true,
    "group": true,
@@ -1307,7 +1325,9 @@
    "cmd": "kubectl create serviceaccount",
    "usage": "kubectl create serviceaccount NAME [--dry-run=server|client|none] [options]",
    "desc": "Create a service account with the specified name.",
-   "aliases": [],
+   "aliases": [
+    "kubectl create sa"
+   ],
    "section": "basics",
    "common": true,
    "group": false,
@@ -1978,7 +1998,9 @@
    "cmd": "kubectl set serviceaccount",
    "usage": "kubectl set serviceaccount (-f FILENAME | TYPE NAME) SERVICE_ACCOUNT [options]",
    "desc": "Update the service account of pod template resources.",
-   "aliases": [],
+   "aliases": [
+    "kubectl set sa"
+   ],
    "section": "workloads",
    "common": false,
    "group": false,
@@ -3055,7 +3077,10 @@
    "cmd": "kubectl top node",
    "usage": "kubectl top node [NAME | -l label] [options]",
    "desc": "Display resource (CPU/memory) usage of nodes.",
-   "aliases": [],
+   "aliases": [
+    "kubectl top nodes",
+    "kubectl top no"
+   ],
    "section": "troubleshoot",
    "common": false,
    "group": false,
@@ -3088,7 +3113,10 @@
    "cmd": "kubectl top pod",
    "usage": "kubectl top pod [NAME | -l label] [options]",
    "desc": "Display resource (CPU/memory) usage of pods.",
-   "aliases": [],
+   "aliases": [
+    "kubectl top pods",
+    "kubectl top po"
+   ],
    "section": "troubleshoot",
    "common": false,
    "group": false,
@@ -4996,7 +5024,9 @@
    "cmd": "kubectl config use-context",
    "usage": "kubectl config use-context CONTEXT_NAME [options]",
    "desc": "Set the current-context in a kubeconfig file.",
-   "aliases": [],
+   "aliases": [
+    "kubectl config use"
+   ],
    "section": "config",
    "common": true,
    "group": false,
