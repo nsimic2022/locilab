@@ -20,6 +20,8 @@
 //   PUT  /api/custom/:id/:spot           save your name/text (and image as data URL) for one place
 //   DELETE /api/custom/:id/:spot         back to the original object
 //   GET  /api/custom-img/:id/:file       your uploaded image
+//   GET  /api/backup                     download progress + your images and texts as one JSON file
+//   POST /api/backup                     restore such a file
 
 import http from "node:http";
 import fs from "node:fs/promises";
@@ -396,6 +398,40 @@ async function api(req, res, url) {
     return send(res, 200, await toolbox.reset(full));
   }
 
+  if (head === "backup" && req.method === "GET") {
+    // Everything that is yours in one JSON file: progress, your own texts and images.
+    const out = { kind: "loci-lab-backup", version: 1, at: new Date().toISOString(), progress: await readProgress(), custom: {} };
+    try {
+      for (const f of (await fs.readdir(CUSTOM_DIR)).filter((f) => f.endsWith(".json"))) {
+        const tid = f.slice(0, -5);
+        const c = JSON.parse(await fs.readFile(path.join(CUSTOM_DIR, f), "utf8"));
+        const images = {};
+        for (const sp of Object.values(c.spots || {}))
+          if (sp.image) images[sp.image] = (await fs.readFile(path.join(CUSTOM_DIR, tid, sp.image)).catch(() => Buffer.alloc(0))).toString("base64");
+        out.custom[tid] = { ...c, images };
+      }
+    } catch {}
+    return send(res, 200, JSON.stringify(out), { "Content-Type": "application/json", "Content-Disposition": `attachment; filename="loci-lab-backup-${out.at.slice(0, 10)}.json"` });
+  }
+
+  if (head === "backup" && req.method === "POST") {
+    const b = await readBody(req, 200_000_000);
+    if (b.kind !== "loci-lab-backup" || !b.progress?.modules) return send(res, 400, { error: "This is not a Loci Lab backup file" });
+    progressCache = b.progress;
+    await saveProgress();
+    for (const [tid, c] of Object.entries(b.custom || {})) {
+      if (!ID_RE.test(tid)) continue;
+      await fs.mkdir(path.join(CUSTOM_DIR, tid), { recursive: true });
+      for (const [name, data] of Object.entries(c.images || {})) {
+        const buf = Buffer.from(data, "base64");
+        if (/^[a-z0-9-]+\.(png|jpg|webp|gif)$/.test(name) && sniffImage(buf)) await fs.writeFile(path.join(CUSTOM_DIR, tid, name), buf);
+      }
+      const { images, ...rest } = c;
+      await saveCustom(tid, rest);
+    }
+    return send(res, 200, { ok: true, towers: Object.keys(b.progress.modules).length });
+  }
+
   if (head === "custom-img" && req.method === "GET") {
     const file = parts[2];
     if (!ID_RE.test(id || "") || !/^[a-z0-9-]+\.(png|jpg|webp|gif)$/.test(file || "")) return send(res, 400, { error: "Bad path" });
@@ -516,6 +552,11 @@ async function api(req, res, url) {
       pass ? "All checks passed." : "Not all checks passed.",
       "Judge the attempt. If all checks passed the verdict is 'correct' unless the commands show a clearly bad practice. " +
         "In 'feedback' say in at most 3 sentences what the student did and, if something failed, the most likely reason. " +
+        "Also look at HOW they worked, and if one of these habits shows up, name it in one short sentence: " +
+        "removing containers with rm -f but without -v (anonymous volumes left behind); relying on the implicit :latest tag; " +
+        "running as root or --privileged without need; secrets passed with -e or --build-arg; publishing on 0.0.0.0 when 127.0.0.1 would do; " +
+        "many trial-and-error commands where one inspect or logs would have shown the cause; never checking the result (no ps, inspect, logs or curl). " +
+        "Praise one good habit you see (checking with inspect or logs, using names, cleaning up) when there is one. " +
         "In 'better' give one improved or more idiomatic command only if it adds something; otherwise leave it empty.",
     ]
       .filter(Boolean)

@@ -76,6 +76,7 @@ A module is one JSON file in `modules/`: **one tower = one tool**. Read [`docs/L
   "hint": "docker build -t <name:tag> <folder>",
   "solution": "docker build -t web:1.0 /workspace/web",
   "setup": "optional bash run in the fresh sandbox before you start",
+  "kind": "fix (optional): setup breaks something, the prompt describes the symptom",
   "checks": [
     { "desc": "Image web:1.0 exists",
       "cmd": "docker image inspect web:1.0 --format ok",

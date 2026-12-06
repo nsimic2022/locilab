@@ -36,16 +36,18 @@ export function mountTower(host, module, progressOf, onPick) {
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(0xdfe8ee, 70, 170);
-  const camera = new THREE.PerspectiveCamera(40, width() / height(), 0.1, 500);
   const span = R_BOTTOM;
-  camera.position.set(span * 1.65, top * 1.2 + 9, span * 1.95);
+  // Frame the whole tower, however many levels it has: distance grows with its bounding radius.
+  const fitR = Math.hypot(R_BOTTOM, top * 0.6) + 2;
+  scene.fog = new THREE.Fog(0xdfe8ee, fitR * 3.2, fitR * 7.5);
+  const camera = new THREE.PerspectiveCamera(40, width() / height(), 0.1, 500);
+  camera.position.copy(new THREE.Vector3(1.65, 1.05, 1.95).normalize().multiplyScalar(fitR * 2.6)).add(new THREE.Vector3(0, top * 0.5, 0));
 
   const controls = new OrbitControls(camera, renderer.domElement);
-  controls.target.set(0, top * 0.42, 0);
+  controls.target.set(0, top * 0.5, 0);
   controls.enableDamping = true;
   controls.minDistance = 7;
-  controls.maxDistance = 130;
+  controls.maxDistance = Math.max(130, fitR * 5);
   controls.maxPolarAngle = Math.PI * 0.48;
   controls.autoRotate = true;
   controls.autoRotateSpeed = 0.45;
@@ -369,7 +371,7 @@ export function mountTower(host, module, progressOf, onPick) {
     const h = houseAt(ev);
     if (h) fly(h);
   }
-  function fly(g) {
+  function fly(g, pick = true) {
     controls.autoRotate = false;
     const target = g.position.clone().add(new THREE.Vector3(0, 1.2, 0));
     const dir = new THREE.Vector3(Math.sin(g.rotation.y), 0.55, Math.cos(g.rotation.y)).normalize();
@@ -380,7 +382,7 @@ export function mountTower(host, module, progressOf, onPick) {
       fromTgt: controls.target.clone(),
       toPos: target.clone().add(dir.multiplyScalar(7)),
       toTgt: target,
-      done: () => onPick(g.userData.apt),
+      done: () => pick && onPick(g.userData.apt),
     };
   }
   const el = renderer.domElement;
@@ -407,11 +409,18 @@ export function mountTower(host, module, progressOf, onPick) {
     renderer.render(scene, camera);
     const w = width(),
       h = height();
-    // labels above their houses, nudged upwards when they would overlap
+    // labels above their houses, nudged upwards when they would overlap;
+    // houses on the far side of the tower keep their label hidden (hover still shows the house)
     const placed = [];
+    const cx = camera.position.x - controls.target.x,
+      cz = camera.position.z - controls.target.z,
+      cl = Math.hypot(cx, cz) || 1;
     const items = labels.map((lb) => {
-      v.copy(lb.g.position).add(new THREE.Vector3(0, 3.6, 0)).project(camera);
-      return { ...lb, x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h, vis: v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 };
+      const gp = lb.g.position,
+        gl = Math.hypot(gp.x, gp.z);
+      const back = gl > R_TOP + ROAD && (gp.x * cx + gp.z * cz) / (gl * cl) < -0.25;
+      v.copy(gp).add(new THREE.Vector3(0, 3.6, 0)).project(camera);
+      return { ...lb, x: ((v.x + 1) / 2) * w, y: ((1 - v.y) / 2) * h, vis: !back && v.z < 1 && Math.abs(v.x) < 1.1 && Math.abs(v.y) < 1.1 };
     });
     items.sort((a, b) => b.y - a.y);
     for (const it of items) {
@@ -438,7 +447,7 @@ export function mountTower(host, module, progressOf, onPick) {
   });
   ro.observe(host);
 
-  return () => {
+  const dispose = () => {
     cancelAnimationFrame(raf);
     ro.disconnect();
     el.removeEventListener("pointermove", onMove);
@@ -452,4 +461,10 @@ export function mountTower(host, module, progressOf, onPick) {
     });
     host.innerHTML = "";
   };
+  // Fly the camera to an apartment's house without opening it (used by the tower walk).
+  dispose.flyTo = (aptId) => {
+    const g = pickables.map((o) => o.userData.house || o).find((h) => h?.userData?.apt?.id === aptId);
+    if (g) fly(g, false);
+  };
+  return dispose;
 }

@@ -310,3 +310,37 @@ kbd { font-family: var(--mono); font-size: 12px; padding: 1px 6px; border: 1px s
 .vcmd .row.tight, .ref-usage .row.tight { flex-shrink: 0; }
 .vcmd code { min-width: 0; }
 .badge.fix { background: #fff3cd; color: #7a4b00; border-color: #e0a800; margin-right: 4px; }
+
+/* ---------- exam ---------- */
+.exam-setup { display: flex; gap: 18px; flex-wrap: wrap; align-items: end; border: 1.5px solid var(--line-soft); border-radius: var(--radius); padding: 16px; background: var(--paper); margin-bottom: 20px; }
+.exam-setup label { display: grid; gap: 4px; font-weight: 600; font-size: 14px; }
+.exam-setup select { font: inherit; padding: 6px 8px; border: 1.5px solid var(--line-soft); border-radius: var(--radius); background: var(--bg); color: var(--ink); }
+.exam-setup fieldset { border: 1.5px solid var(--line-soft); border-radius: var(--radius); display: grid; gap: 4px; padding: 8px 12px; }
+.exam-setup legend { font-weight: 600; font-size: 14px; }
+.exam-setup .cz-check { display: flex; gap: 8px; align-items: center; font-weight: 500; }
+.exam-bar { position: sticky; top: calc(-1 * clamp(18px, 2.5vw, 34px)); margin-top: calc(-1 * clamp(18px, 2.5vw, 34px)); padding: clamp(18px, 2.5vw, 34px) 0 10px; background: var(--bg); display: flex; gap: 14px; align-items: center; z-index: 5; border-bottom: 1.5px solid var(--line-soft); }
+.exam-bar .progress { flex: 1; }
+.exam-clock { font-family: var(--mono); font-size: 22px; font-weight: 700; }
+.exam-clock.low { color: var(--bad); }
+.exam-result .big-star { font-size: 72px; color: #d4a017; line-height: 1; }
+.exam-list { text-align: left; display: grid; gap: 6px; padding: 0; list-style: none; max-width: 620px; margin: 18px auto; }
+.exam-list li { display: grid; grid-template-columns: 26px minmax(0, 3fr) minmax(0, 2fr); gap: 8px; align-items: baseline; }
+
+/* ---------- tower walk ---------- */
+.tour3d { height: min(46vh, 420px); }
+.tour-head { margin: 14px 0 8px; }
+.tour-head h2 { margin: 2px 0; }
+.tour-list { list-style: none; padding: 0; display: grid; gap: 6px; margin: 0 0 14px; }
+.tour-list li { display: grid; grid-template-columns: 34px 110px minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px 8px; border: 1.5px solid var(--line-soft); border-radius: var(--radius); }
+.tour-list li.pass { border-color: var(--ok); }
+.tour-list li.fail { border-color: var(--bad); }
+.tour-hidden { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+/* ---------- stats ---------- */
+.stats-table th { text-align: left; font-size: 13px; color: var(--muted); padding: 6px 8px; }
+.stats-table .bar { margin-top: 4px; max-width: 220px; }
+.exam-chart { display: flex; gap: 8px; align-items: end; height: 140px; border-bottom: 1.5px solid var(--line-soft); padding-bottom: 4px; }
+.exam-chart div { width: 34px; height: 100%; display: grid; align-items: end; position: relative; }
+.exam-chart span { background: var(--path); border-radius: 4px 4px 0 0; display: block; min-height: 3px; }
+.exam-chart small { position: absolute; bottom: -20px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--muted); }
+.tour3d { position: sticky; top: calc(-1 * clamp(18px, 2.5vw, 34px)); z-index: 4; }

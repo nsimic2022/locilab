@@ -7,6 +7,9 @@
 //   #/t/<tower>/walk/<apt>      walk an apartment (recall test)
 //   #/t/<tower>/review          spaced-repetition review
 //   #/t/<tower>/ref[/<query>]   searchable command reference, linked back to the tower
+//   #/t/<tower>/exam            timed exam: random tasks, no hints, a score at the end
+//   #/t/<tower>/tour            walk the whole tower in 3D, house by house, recalling every object
+//   #/t/<tower>/stats           what you forget most, what you have never done, exam history
 
 import { iconSVG } from "./icons.js";
 import { apartmentSVG } from "./plan.js";
@@ -20,7 +23,10 @@ const SENSE_COLOR = { sight: "#2350c8", sound: "#7b2cbf", touch: "#2a9d8f", smel
 
 // ---------- utils ----------
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const rich = (s) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
+const rich = (s) =>
+  esc(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
 const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const today = () => ymd(new Date());
 const addDays = (n) => {
@@ -155,7 +161,7 @@ function rateCard(p, cid, grade) {
   const c = p.cards[cid] || { box: 0 };
   let box = grade === "again" ? 1 : grade === "hard" ? Math.max(1, c.box) : grade === "good" ? c.box + 1 : c.box + 2;
   box = Math.min(6, Math.max(1, box));
-  p.cards[cid] = { box, due: addDays(grade === "again" ? 0 : INTERVALS[box]), last: today() };
+  p.cards[cid] = { box, due: addDays(grade === "again" ? 0 : INTERVALS[box]), last: today(), lapses: (c.lapses || 0) + (grade === "again" ? 1 : 0) };
 }
 
 // ---------- chrome: breadcrumbs, back, status, terminal ----------
@@ -244,6 +250,10 @@ async function renderLibrary() {
         <input type="file" id="imp-file" accept=".json,application/json">
         <div class="row"><button class="btn" type="submit">Import</button><span class="muted small">Rules: docs/LOCI-RULES.md</span></div>
         <ul class="errors" id="imp-errors"></ul>
+        <strong style="margin-top:10px">Backup</strong>
+        <div class="row"><a class="btn ghost small" href="/api/backup" download>Download backup</a>
+          <label class="btn ghost small" for="restore-file">Restore…</label><input type="file" id="restore-file" accept=".json,application/json" hidden></div>
+        <span class="muted small">Progress, stars, exams and your own images and texts, in one file.</span>
       </form>
     </section>
     <section class="lib-grid">
@@ -262,6 +272,23 @@ async function renderLibrary() {
           .join("") || `<p class="empty">No towers yet. Import one.</p>`
       }
     </section>`;
+  $("#restore-file").onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      const b = JSON.parse(await f.text());
+      if (b.kind !== "loci-lab-backup") throw new Error("This is not a Loci Lab backup file");
+      if (!confirm(`Replace your current progress with the backup from ${b.at?.slice(0, 10) || "?"}?`)) return;
+      const r = await api("backup", { method: "POST", body: b });
+      cache.progress = {};
+      cache.custom = {};
+      cache.modules = {};
+      toast(`Restored ${r.towers} tower(s)`);
+      route();
+    } catch (err) {
+      toast(err.message);
+    }
+  };
   $("#import").onsubmit = async (e) => {
     e.preventDefault();
     const errs = $("#imp-errors");
@@ -304,6 +331,9 @@ async function renderTower(id, mode) {
           <span class="seg"><a href="#/t/${esc(id)}" ${mode !== "list" ? 'aria-current="page"' : ""}>Tower</a><a href="#/t/${esc(id)}/list" ${mode === "list" ? 'aria-current="page"' : ""}>List</a></span>
           ${nextUp ? `<a class="btn red" href="#/t/${esc(id)}/l/${esc(nextUp.lesson.id)}">Continue: ${esc(nextUp.lesson.object)}</a>` : ""}
           <a class="btn ghost" href="#/t/${esc(id)}/review">Review${due ? ` (${due} due)` : ""}</a>
+          <a class="btn ghost" href="#/t/${esc(id)}/tour" title="Walk the whole tower in 3D and recall every object in order">Walk the tower</a>
+          <a class="btn ghost" href="#/t/${esc(id)}/exam" title="Random tasks against the clock, no hints">Exam</a>
+          <a class="btn ghost" href="#/t/${esc(id)}/stats" title="What you forget, what you have not practised yet">Stats</a>
           <a class="btn ghost" href="#/t/${esc(id)}/ref" title="Every command, searchable, linked to its place in the tower">Reference</a>
         </div>
       </div>
@@ -833,6 +863,266 @@ async function renderReview(id) {
   draw();
 }
 
+// ---------- tower walk ----------
+// The camera flies from house to house down the spiral; at each one you recall its objects by
+// number before revealing them. Results feed the same walk history as apartment walks.
+async function renderTour(id) {
+  const [m, p] = await Promise.all([getModule(id), getProgress(id)]);
+  crumbs([["Library", "#/"], [m.title, `#/t/${id}`], ["Walk the tower"]]);
+  const stops = m.levels.flatMap((lv, li) => lv.apartments.map((ap) => ({ ap, level: li + 1, lv })));
+  const score = { knew: 0, missed: 0, missedList: [] };
+  let i = 0;
+  view.innerHTML = `<section class="page-head compact"><h1>Walk the tower</h1>
+      <p class="lede">From the summit down the road, house by house. At each house, walk its rooms in your mind and name every object by its number before you reveal it.</p></section>
+    <div class="tower3d tour3d" id="tower3d"></div><div id="tour-panel"></div>`;
+  try {
+    const { mountTower } = await import("./tower3d.js");
+    disposeTower = mountTower($("#tower3d"), m, (ap) => aptProgress(p, ap), () => {});
+  } catch (e) {
+    $("#tower3d").innerHTML = `<p class="empty" style="padding:20px">3D view unavailable (${esc(e.message)}).</p>`;
+  }
+  const draw = () => {
+    if (i >= stops.length) {
+      const total = score.knew + score.missed;
+      p.walks[`tower`] = { at: new Date().toISOString(), knew: score.knew, total };
+      saveProgress(id);
+      $("#tour-panel").innerHTML = `<div class="center"><div class="big-star">${score.missed ? "☆" : "★"}</div><h2>${score.knew} of ${total} objects recalled</h2>
+        ${score.missedList.length ? `<p class="muted">Walk these again:</p><div class="ref-locs" style="justify-content:center">${score.missedList.map((l) => `<a class="ref-loc" href="#/t/${esc(id)}/l/${esc(l.id)}"><b>${num(m, l)}</b>${esc(l.object)}</a>`).join("")}</div>` : `<p class="muted">The whole tower, without a gap.</p>`}
+        <div class="row" style="justify-content:center;margin-top:16px"><a class="btn" href="#/t/${esc(id)}/tour">Walk again</a><a class="btn ghost" href="#/t/${esc(id)}">Back to the tower</a></div></div>`;
+      return;
+    }
+    const { ap, level } = stops[i];
+    disposeTower?.flyTo?.(ap.id);
+    const spots = ap.rooms.flatMap((r) => r.spots.map((s) => ({ s, room: r })));
+    $("#tour-panel").innerHTML = `<div class="tour-head"><span class="muted small">Stop ${i + 1} of ${stops.length} · Level ${level}</span>
+        <h2>${esc(ap.name)}</h2><span class="muted small">Entrance: ${esc(ap.entrance || "")}</span></div>
+      <ol class="tour-list">${spots
+        .map(
+          ({ s, room }, k) => `<li data-k="${k}"><span class="num-badge">${num(m, s)}</span><span class="muted small">${esc(room.name)}</span>
+            <span class="tour-hidden"><button class="btn ghost small" data-reveal type="button">Reveal</button></span></li>`
+        )
+        .join("")}</ol>
+      <div class="row"><button class="btn" id="tour-next" type="button">${i + 1 < stops.length ? "Next house ↓" : "Finish"}</button><span class="muted small">Score so far: ${score.knew} recalled, ${score.missed} missed</span></div>`;
+    $("#tour-panel").querySelectorAll("li").forEach((li) => {
+      const { s } = spots[+li.dataset.k];
+      $("[data-reveal]", li).onclick = () => {
+        $(".tour-hidden", li).innerHTML = `${pic(s, 30)}<b>${esc(s.object)}</b><span class="muted small">${rich(s.concept)}</span>
+          <span class="row tight"><button class="btn ghost small" data-knew type="button">✓ Knew it</button><button class="btn ghost small" data-missed type="button">✗ Missed</button></span>`;
+        const mark = (ok) => {
+          ok ? score.knew++ : (score.missed++, score.missedList.push(s));
+          li.classList.add(ok ? "pass" : "fail");
+          $(".tour-hidden .row", li).remove();
+        };
+        $("[data-knew]", li).onclick = () => mark(true);
+        $("[data-missed]", li).onclick = () => mark(false);
+      };
+    });
+    $("#tour-next").onclick = () => {
+      i++;
+      draw();
+    };
+  };
+  draw();
+}
+
+// ---------- stats ----------
+async function renderStats(id) {
+  const [m, p] = await Promise.all([getModule(id), getProgress(id)]);
+  crumbs([["Library", "#/"], [m.title, `#/t/${id}`], ["Stats"]]);
+  const L = m._lessons;
+  const lapses = (l) => (l.cards || []).reduce((n, _, i) => n + (p.cards[`${l.id}|${i}`]?.lapses || 0), 0);
+  const forgotten = L.map((x) => ({ x, n: lapses(x.lesson) })).filter((y) => y.n).sort((a, b) => b.n - a.n).slice(0, 12);
+  const tasks = towerTasks(m);
+  const perLevel = m.levels.map((lv, i) => {
+    const t = tasks.filter((x) => x.level === i + 1);
+    const ls = L.filter((x) => m.levels[i].apartments.includes(x.ap));
+    return { name: lv.name, n: i + 1, tasks: t.length, passed: t.filter((x) => p.tasks[x.id]).length, fixes: t.filter((x) => x.task.kind === "fix").length, fixed: t.filter((x) => x.task.kind === "fix" && p.tasks[x.id]).length, objects: ls.length, done: ls.filter((x) => lessonDone(p, x.lesson)).length };
+  });
+  const open = tasks.filter((x) => !p.tasks[x.id]);
+  let ref = refCache[id];
+  if (!ref) ref = refCache[id] = await api(`reference/${id}`).catch(() => null);
+  let neverUsed = [];
+  if (ref) {
+    const ix = refIndex(ref, m, p);
+    // one entry per command, shown under its shortest name (docker ps rather than docker container ls)
+    const seen = new Set();
+    for (const c of ref.commands) {
+      const names = [c.cmd, ...c.aliases];
+      if (!names.some((n) => ix.links[n]) || names.some((n) => ix.used.has(n))) continue;
+      const short = names.sort((a, b) => a.length - b.length)[0];
+      if (!seen.has(short)) seen.add(short), neverUsed.push(short);
+    }
+    neverUsed.sort();
+  }
+  const exams = (p.exams || []).slice(-10);
+  const bar = (a, b) => `<div class="bar"><span style="width:${Math.round((a / Math.max(1, b)) * 100)}%"></span></div>`;
+  view.innerHTML = `<section class="page-head"><h1>Stats</h1><p class="lede">Where your tower is solid and where it still has gaps.</p></section>
+    <h2>By level</h2>
+    <table class="ref-opts stats-table"><thead><tr><th>Level</th><th>Objects mastered</th><th>Tasks passed</th><th>Fix-it tasks</th></tr></thead><tbody>${perLevel
+      .map((r) => `<tr><td><b>${r.n}</b> · ${esc(r.name)}</td><td>${r.done}/${r.objects}${bar(r.done, r.objects)}</td><td>${r.passed}/${r.tasks}${bar(r.passed, r.tasks)}</td><td>${r.fixed}/${r.fixes}</td></tr>`)
+      .join("")}</tbody></table>
+    <h2>Objects you forget most</h2>
+    ${forgotten.length ? `<div class="ref-locs">${forgotten.map(({ x, n }) => `<a class="ref-loc" href="#/t/${esc(id)}/l/${esc(x.lesson.id)}" title="forgotten ${n}×"><b>${num(m, x.lesson)}</b>${esc(x.lesson.object)} <span class="muted small">×${n}</span></a>`).join("")}</div>` : `<p class="muted">Nothing yet: cards you answer with “Again” in Review show up here.</p>`}
+    <h2>Commands from your lessons you have never used in a passed task</h2>
+    ${neverUsed.length ? `<div class="ref-uses">${neverUsed.map((c) => `<a class="chip" href="#/t/${esc(id)}/ref/${encodeURIComponent(c)}">${esc(c)}</a>`).join("")}</div>` : `<p class="muted">You have used every command the lessons teach. Impressive.</p>`}
+    <h2>Tasks still open <span class="muted small">${open.length} of ${tasks.length}</span></h2>
+    <div class="ref-locs">${open
+      .slice(0, 40)
+      .map((x) => `<a class="ref-loc" href="${x.project ? `#/t/${id}/p/${x.id.replace(/^project-/, "")}` : `#/t/${id}/l/${x.id}`}">${x.task.kind === "fix" ? "🔧" : x.project ? "🏠" : `<b>${x.n}</b>`}${esc(x.where.split(" · ").pop())}</a>`)
+      .join("")}${open.length > 40 ? `<span class="muted small">+${open.length - 40} more</span>` : ""}</div>
+    <h2>Exams</h2>
+    ${exams.length ? `<div class="exam-chart">${exams.map((e) => `<div title="${new Date(e.at).toLocaleString()}: ${e.passed}/${e.total}"><span style="height:${Math.round((e.passed / e.total) * 100)}%"></span><small>${e.passed}/${e.total}</small></div>`).join("")}</div>` : `<p class="muted">No exams yet. <a href="#/t/${esc(id)}/exam">Take one</a>.</p>`}`;
+}
+
+// ---------- exam ----------
+// Random tasks from the whole tower (or the levels you choose), against the clock, no hints or
+// solutions. The lab checks each one in the sandbox; the score and time are kept in your progress.
+let examTimer = null;
+function towerTasks(m) {
+  const out = [];
+  m.levels.forEach((lv, li) =>
+    lv.apartments.forEach((ap) => {
+      for (const r of ap.rooms) for (const s of r.spots) if (s.task) out.push({ id: s.id, task: s.task, title: s.concept, level: li + 1, where: `${ap.name} · ${s.object}`, n: num(m, s) });
+      if (ap.project) out.push({ id: `project-${ap.id}`, task: ap.project, title: ap.project.title, level: li + 1, where: `${ap.name} · project`, project: true });
+    })
+  );
+  return out;
+}
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
+async function renderExam(id) {
+  const [m, p] = await Promise.all([getModule(id), getProgress(id)]);
+  crumbs([["Library", "#/"], [m.title, `#/t/${id}`], ["Exam"]]);
+  clearInterval(examTimer);
+  const all = towerTasks(m);
+  const run = store.get(`exam.${id}`, null);
+  if (run && !run.done) return examTask(id, m, p, run, all);
+  const past = (p.exams || []).slice(-8).reverse();
+  view.innerHTML = `
+    <section class="page-head"><h1>Exam</h1>
+      <p class="lede">Random tasks from the tower, against the clock. No hints, no solutions, no tutor until the end: just you, the terminal and the docs you have in your head.</p></section>
+    <div class="exam-setup">
+      <label>Tasks<select id="ex-n">${[5, 10, 15, 20].map((n) => `<option ${n === 10 ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      <label>Minutes<select id="ex-min">${[15, 30, 45, 60, 90].map((n) => `<option ${n === 30 ? "selected" : ""}>${n}</option>`).join("")}</select></label>
+      <fieldset><legend>Levels</legend>${m.levels.map((lv, i) => `<label class="cz-check"><input type="checkbox" value="${i + 1}" checked> ${i + 1} · ${esc(lv.name)}</label>`).join("")}</fieldset>
+      <label class="cz-check"><input type="checkbox" id="ex-fix" > Only “Fix it” tasks</label>
+      <button class="btn red" id="ex-go" type="button">Start the exam</button>
+    </div>
+    ${past.length ? `<h2>Past exams</h2><table class="ref-opts exam-past"><tbody>${past
+      .map((e) => `<tr><td>${new Date(e.at).toLocaleString()}</td><td><b>${e.passed}/${e.total}</b> passed</td><td>${mmss(e.seconds)} of ${e.minutes}:00</td><td class="muted small">levels ${esc(e.levels.join(", "))}</td></tr>`)
+      .join("")}</tbody></table>` : ""}`;
+  $("#ex-go").onclick = () => {
+    const levels = [...view.querySelectorAll("fieldset input:checked")].map((x) => +x.value);
+    let pool = all.filter((t) => levels.includes(t.level) && (!$("#ex-fix").checked || t.task.kind === "fix"));
+    if (!pool.length) return toast("No tasks match these choices");
+    pool = pool.sort(() => Math.random() - 0.5).slice(0, +$("#ex-n").value);
+    store.set(`exam.${id}`, { ids: pool.map((t) => t.id), i: 0, results: {}, start: Date.now(), minutes: +$("#ex-min").value, levels });
+    route();
+  };
+}
+
+function examTask(id, m, p, run, all) {
+  const byId = Object.fromEntries(all.map((t) => [t.id, t]));
+  const save = () => store.set(`exam.${id}`, run);
+  const left = () => run.minutes * 60 - (Date.now() - run.start) / 1000;
+  const finish = () => {
+    clearInterval(examTimer);
+    stopWatch();
+    run.done = true;
+    const seconds = Math.min(run.minutes * 60, Math.round((Date.now() - run.start) / 1000));
+    const passed = run.ids.filter((t) => run.results[t] === "pass").length;
+    p.exams = [...(p.exams || []), { at: new Date().toISOString(), total: run.ids.length, passed, seconds, minutes: run.minutes, levels: run.levels }];
+    for (const t of run.ids) if (run.results[t] === "pass") p.tasks[t] = true;
+    saveProgress(id);
+    store.set(`exam.${id}`, null);
+    view.innerHTML = `<div class="center exam-result">
+      <div class="big-star">${passed === run.ids.length ? "★" : "☆"}</div>
+      <h1>${passed} / ${run.ids.length} passed</h1>
+      <p class="muted">Time used: ${mmss(seconds)} of ${run.minutes}:00${passed >= run.ids.length * 0.7 ? " · that is a pass (70%)" : " · below 70%: review the ones you missed"}</p>
+      <ol class="exam-list">${run.ids
+        .map((t) => {
+          const x = byId[t];
+          const link = x.project ? `#/t/${id}/p/${t.replace(/^project-/, "")}` : `#/t/${id}/l/${t}`;
+          return `<li class="${run.results[t] || "skip"}"><span>${run.results[t] === "pass" ? "✅" : run.results[t] === "skip" ? "⏭" : "❌"}</span><a href="${link}">${esc(x.title)}</a><span class="muted small">${esc(x.where)}</span></li>`;
+        })
+        .join("")}</ol>
+      <div class="row" style="justify-content:center"><a class="btn" href="#/t/${esc(id)}/exam">Another exam</a><a class="btn ghost" href="#/t/${esc(id)}">Back to the tower</a></div></div>`;
+  };
+  if (run.i >= run.ids.length || left() <= 0) return finish();
+  const t = byId[run.ids[run.i]];
+  if (!t) {
+    run.i++;
+    save();
+    return examTask(id, m, p, run, all);
+  }
+  view.innerHTML = `
+    <div class="exam-bar"><span><b>Task ${run.i + 1}</b> of ${run.ids.length}</span>
+      <div class="progress"><span style="width:${(run.i / run.ids.length) * 100}%"></span></div>
+      <span class="exam-clock" id="ex-clock">${mmss(left())}</span>
+      <button class="btn ghost small" id="ex-end" type="button">End exam</button></div>
+    <h2>${esc(t.title)}</h2>
+    <div class="task"><span class="prompt">${t.task.kind === "fix" ? `<span class="badge fix">🔧 Fix it</span> ` : ""}${rich(t.task.prompt)}</span>
+      <div class="row">
+        <button class="btn red" id="ex-start" type="button">Start task</button>
+        <button class="btn" id="ex-check" type="button">Check</button>
+        <button class="btn ghost small" id="ex-skip" type="button">Skip</button>
+        <span class="watching muted small" id="ex-watch" hidden><span class="dot busy"></span> watching your terminal…</span>
+      </div>
+      <div id="ex-out"></div></div>`;
+  examTimer = setInterval(() => {
+    const l = left();
+    const c = $("#ex-clock");
+    if (!c) return clearInterval(examTimer);
+    c.textContent = mmss(Math.max(0, l));
+    c.classList.toggle("low", l < 120);
+    if (l <= 0) finish();
+  }, 1000);
+  const next = (result) => {
+    stopWatch();
+    run.results[t.id] = result;
+    run.i++;
+    save();
+    examTask(id, m, p, run, all);
+  };
+  const check = async (manual) => {
+    if (watcher?.busy) return;
+    if (watcher) watcher.busy = true;
+    try {
+      const r = await api("check", { method: "POST", body: { moduleId: id, taskId: t.id } });
+      if (r.pass) {
+        toast("★ Passed");
+        return next("pass");
+      }
+      if (manual) $("#ex-out").innerHTML = `<p class="small"><span class="badge bad">Not yet</span> ${r.checks.filter((c) => c.pass).length} of ${r.checks.length} checks pass.</p>`;
+    } catch (e) {
+      if (manual) $("#ex-out").innerHTML = `<p class="errors">${esc(e.message)}</p>`;
+    } finally {
+      if (watcher) watcher.busy = false;
+    }
+  };
+  $("#ex-start").onclick = async (e) => {
+    const b = e.currentTarget;
+    b.disabled = true;
+    b.innerHTML = `<span class="spin"></span> Preparing sandbox`;
+    if ($("#split").classList.contains("term-hidden")) $("#term-toggle").click();
+    try {
+      const r = await api("sandbox", { method: "POST", body: { moduleId: id, taskId: t.id } });
+      reloadTerminal();
+      toast(`Sandbox ready in ${r.seconds}s`);
+      stopWatch();
+      $("#ex-watch").hidden = false;
+      watcher = { timer: setInterval(() => check(false), 4000), busy: false };
+    } catch (err) {
+      $("#ex-out").innerHTML = `<p class="errors">${esc(err.message)}</p>`;
+    }
+    b.disabled = false;
+    b.textContent = "Restart task";
+  };
+  $("#ex-check").onclick = () => check(true);
+  $("#ex-skip").onclick = () => next("skip");
+  $("#ex-end").onclick = () => (run.ids.slice(run.i).forEach((x) => (run.results[x] ||= "skip")), finish());
+}
+
 // ---------- make a binding place yours ----------
 // Shrink an image file to at most 640 px and return it as a data URL (WebP, else JPEG).
 function shrinkImage(file) {
@@ -1184,6 +1474,7 @@ function renderNotFound() {
 async function route() {
   if (disposeTower) disposeTower(), (disposeTower = null);
   if (refKeys) document.removeEventListener("keydown", refKeys), (refKeys = null);
+  clearInterval(examTimer);
   stopWatch();
   clearInterval(ls.timer);
   ls.timer = null;
@@ -1198,6 +1489,9 @@ async function route() {
     else if (a === "t" && kind === "walk") await renderWalk(id, sub);
     else if (a === "t" && kind === "review") await renderReview(id);
     else if (a === "t" && kind === "ref") await renderReference(id, decodeURIComponent(sub || ""));
+    else if (a === "t" && kind === "exam") await renderExam(id);
+    else if (a === "t" && kind === "tour") await renderTour(id);
+    else if (a === "t" && kind === "stats") await renderStats(id);
     else renderNotFound();
   } catch (e) {
     view.innerHTML = `<div class="center"><h1>Something went wrong</h1><p class="errors">${esc(e.message)}</p><a class="btn" href="#/">Back to the library</a></div>`;

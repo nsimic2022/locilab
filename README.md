@@ -9,10 +9,10 @@ Each object is a lesson in five steps:
 1. **Visualize**: the senses one by one, then the link between object and concept
 2. **Learn**: a short explanation from the official docs, at most two commands, a link to the source page
 3. **Cards**: active recall with spaced repetition (1, 3, 7, 16, 35 days)
-4. **Practice**: a task in a **fresh sandbox container** built just for that task; you work in the terminal and press **Check**
+4. **Practice**: a task in a sandbox wiped clean for it; you type in the terminal, the lab watches and gives you a ★. **Check it yourself** shows the commands to verify your work. **🔧 Fix it** tasks start with something broken on purpose
 5. **Explain**: write it in your own words; your local LLM grades it (Feynman technique)
 
-Apartments end with a **project** that combines the whole chapter. **Walk this apartment** tests recall object by object (also in reverse, from concept to object). Every tower can also be browsed as a classic **list** of chapters, topics and lessons.
+Apartments end with a **project** that combines the whole chapter. **Walk this apartment** tests recall object by object (also in reverse, from concept to object), and **Walk the tower** flies the 3D camera down the whole spiral, house by house. **Exam** gives you random tasks against the clock with no hints; **Stats** shows what you forget most and which commands you have never used. Every tower can also be browsed as a classic **list** of chapters, topics and lessons.
 
 The rules for building towers are in [`docs/LOCI-RULES.md`](docs/LOCI-RULES.md), and the format is in [`modules/SCHEMA.md`](modules/SCHEMA.md).
 
@@ -112,11 +112,13 @@ To switch models later: `./lab install --model qwen3:4b` (downloads it and saves
 
 | Tower | Levels | Apartments | Objects | Tasks |
 |---|---|---|---|---|
-| **Docker** | 3 (of 4 planned) | Gatehouse · Workshop, Bakery · Dining Hall, Telephone Exchange, Cellar Vaults | 54 | 39 + 6 projects |
+| **Docker** | 5 | Gatehouse · Workshop, Bakery · Dining Hall, Telephone Exchange, Cellar Vaults · Theatre (Compose), Post Office (registries), Watchtower (security), Lighthouse (operations) · Alchemist's Laboratory (BuildKit), Embassy (daemon, contexts), Railway Station (networking), Clocktower (internals), Beehive (Swarm) | 135 | 87 tasks (14 🔧 fix-it) + 15 projects |
 
-Level 4 of the Docker tower (Compose, registries, security, operations) comes next, then Git, Kubernetes and OpenShift towers.
+Next: Git, Kubernetes and OpenShift towers.
 
-Towers are JSON files in `modules/`; import more from the Library page. Progress lives in `data/progress.json`. Back up that file to keep your history.
+Every task of every tower is tested on a real Docker engine by GitHub Actions (`.github/workflows/towers.yml`): the checks must fail on a fresh sandbox, pass after the reference solution, and every "Check it yourself" command must work. Run the same test locally with `python3 tools/test_tasks.py docker` while the lab runs. Levels 4+ are written in `tools/levels/docker_level*.py` and merged with `python3 -m tools.levels.build_docker`.
+
+Towers are JSON files in `modules/`; import more from the Library page. Progress lives in `data/progress.json`. **Download backup** on the Library page saves progress, stars, exams and your own images and texts in one file; **Restore** brings it back.
 
 ## Make a place yours
 

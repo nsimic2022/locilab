@@ -4,7 +4,7 @@
  "title": "Docker",
  "tower": "The Docker Tower",
  "order": 1,
- "summary": "Docker from the official documentation, one concept per object: architecture, Dockerfiles, builds, containers, networks and storage.",
+ "summary": "Docker from the official documentation, one concept per object: architecture, Dockerfiles and builds, containers, networks, storage, Compose, registries, security, operations, BuildKit, internals and Swarm.",
  "sandbox": {
   "kind": "docker",
   "snapshot": "echo '## containers'; docker ps -a --format '{{.Names}}  {{.Image}}  {{.Status}}  {{.Ports}}'; echo '## images'; docker images --format '{{.Repository}}:{{.Tag}}'; echo '## volumes'; docker volume ls -q; echo '## networks'; docker network ls --format '{{.Name}}'"
@@ -2743,7 +2743,37 @@
            "a": "docker logs --tail 20 <container>"
           }
          ],
-         "source": "https://docs.docker.com/reference/cli/docker/container/logs/"
+         "source": "https://docs.docker.com/reference/cli/docker/container/logs/",
+         "task": {
+          "prompt": "Container `chatter` (nginx) dies right after it starts. Read **its logs** to find out why, fix `/workspace/chatter/default.conf`, and start `chatter` again.",
+          "hint": "docker logs chatter shows nginx's [emerg] line with the file and line number.",
+          "solution": "docker logs chatter\nsed -i 's/listen 80$/listen 80;/' /workspace/chatter/default.conf\ndocker start chatter",
+          "checks": [
+           {
+            "desc": "chatter is running",
+            "cmd": "sleep 1; docker inspect -f '{{.State.Running}}' chatter",
+            "expect": "^true$",
+            "verify": "docker ps --filter name=chatter",
+            "see": "chatter Up"
+           },
+           {
+            "desc": "It answers",
+            "cmd": "docker exec chatter wget -q -O- localhost",
+            "expect": "chatter ok",
+            "verify": "docker exec chatter wget -q -O- localhost",
+            "see": "chatter ok"
+           },
+           {
+            "desc": "You read the logs",
+            "cmd": "grep -c 'docker logs' /root/.bash_history",
+            "expect": "^[1-9]",
+            "verify": "history | grep logs",
+            "see": "your docker logs"
+           }
+          ],
+          "setup": "mkdir -p /workspace/chatter && printf 'server {\\n    listen 80\\n    location / { return 200 \"chatter ok\\\\n\"; }\\n}\\n' > /workspace/chatter/default.conf && docker run -d --name chatter -v /workspace/chatter/default.conf:/etc/nginx/conf.d/default.conf:ro nginx:alpine >/dev/null; sleep 2",
+          "kind": "fix"
+         }
         },
         {
          "id": "exec",
@@ -3028,7 +3058,30 @@
            "a": "No, only by IP address (or legacy --link)."
           }
          ],
-         "source": "https://docs.docker.com/engine/network/drivers/bridge/"
+         "source": "https://docs.docker.com/engine/network/drivers/bridge/",
+         "task": {
+          "prompt": "`client` cannot reach `db` by name: `docker exec client ping -c1 db` says **bad address**. Both run on the default bridge. Make `client` reach `db` **by name**, without re-creating either container.",
+          "hint": "Names only resolve on user-defined networks. Create one and connect both containers to it.",
+          "solution": "docker exec client ping -c1 db\ndocker network create kitchen\ndocker network connect kitchen db\ndocker network connect kitchen client\ndocker exec client ping -c1 db",
+          "checks": [
+           {
+            "desc": "client reaches db by name",
+            "cmd": "docker exec client ping -c1 -W2 db >/dev/null 2>&1 && echo reached",
+            "expect": "^reached$",
+            "verify": "docker exec client ping -c1 db",
+            "see": "1 packets received"
+           },
+           {
+            "desc": "Same containers as before",
+            "cmd": "docker inspect -f '{{.RestartCount}} {{.State.Running}}' client db | sort -u",
+            "expect": "^0 true$",
+            "verify": "docker ps --filter name=client --filter name=db",
+            "see": "both Up since before your fix"
+           }
+          ],
+          "setup": "docker run -d --name db redis:7-alpine >/dev/null; docker run -d --name client alpine:3.20 sleep 3600 >/dev/null",
+          "kind": "fix"
+         }
         },
         {
          "id": "user-bridge",
@@ -4201,7 +4254,30 @@
            "a": "Docker copies the image's existing files into it on first mount."
           }
          ],
-         "source": "https://docs.docker.com/engine/storage/volumes/#mounting-a-volume-over-existing-data"
+         "source": "https://docs.docker.com/engine/storage/volumes/#mounting-a-volume-over-existing-data",
+         "task": {
+          "prompt": "`shelf` on port **8085** answers **403 Forbidden** instead of nginx's welcome page. Find out why and re-create `shelf` (nginx:alpine on 8085) so it shows **Welcome to nginx**.",
+          "hint": "docker inspect shelf | jq '.[0].Mounts' — what is mounted over the web root, and what is in it?",
+          "solution": "docker inspect shelf | jq '.[0].Mounts'\nls -la /workspace/empty\ndocker rm -f shelf\ndocker run -d --name shelf -p 8085:80 nginx:alpine",
+          "checks": [
+           {
+            "desc": "8085 shows the welcome page",
+            "cmd": "sleep 1; curl -s localhost:8085",
+            "expect": "Welcome to nginx",
+            "verify": "curl -s localhost:8085 | grep title",
+            "see": "<title>Welcome to nginx!</title>"
+           },
+           {
+            "desc": "Nothing is mounted over the web root",
+            "cmd": "docker inspect -f '{{range .Mounts}}{{.Destination}} {{end}}' shelf",
+            "expect": "^(?!.*/usr/share/nginx/html).*$",
+            "verify": "docker inspect shelf | jq '.[0].Mounts'",
+            "see": "[]"
+           }
+          ],
+          "setup": "mkdir -p /workspace/empty && docker run -d --name shelf -p 8085:80 -v /workspace/empty:/usr/share/nginx/html nginx:alpine >/dev/null",
+          "kind": "fix"
+         }
         }
        ]
       },
@@ -7987,7 +8063,7 @@
            "desc": "Build an image that borrows a file."
           },
           {
-           "cmd": "docker run --rm bb:1 /bb echo borrowed",
+           "cmd": "docker run --rm bb:1 /opt/busybox echo borrowed",
            "desc": "Run the borrowed binary."
           }
          ],
@@ -8003,22 +8079,22 @@
          ],
          "source": "https://docs.docker.com/reference/dockerfile/#copy---from",
          "task": {
-          "prompt": "In `/workspace/bb`, write a Dockerfile `FROM alpine:3.20` that copies **`/bin/busybox` from the `busybox` image** to **`/bb`**. Build it as **`bb:1`**.",
-          "hint": "COPY --from=busybox /bin/busybox /bb",
-          "solution": "mkdir -p /workspace/bb && cd /workspace/bb\nprintf 'FROM alpine:3.20\\nCOPY --from=busybox /bin/busybox /bb\\n' > Dockerfile\ndocker build -t bb:1 .",
+          "prompt": "In `/workspace/bb`, write a Dockerfile `FROM alpine:3.20` that copies **`/bin/busybox` from the `busybox` image** to **`/opt/busybox`**. Build it as **`bb:1`**.",
+          "hint": "COPY --from=busybox /bin/busybox /opt/busybox",
+          "solution": "mkdir -p /workspace/bb && cd /workspace/bb\nprintf 'FROM alpine:3.20\\nCOPY --from=busybox /bin/busybox /opt/busybox\\n' > Dockerfile\ndocker build -t bb:1 .",
           "checks": [
            {
             "desc": "The Dockerfile copies from the busybox image",
             "cmd": "grep -cE 'COPY --from=busybox' /workspace/bb/Dockerfile",
             "expect": "^1$",
             "verify": "cat /workspace/bb/Dockerfile",
-            "see": "COPY --from=busybox /bin/busybox /bb"
+            "see": "COPY --from=busybox /bin/busybox /opt/busybox"
            },
            {
-            "desc": "/bb runs",
-            "cmd": "docker run --rm bb:1 /bb echo borrowed",
+            "desc": "/opt/busybox runs",
+            "cmd": "docker run --rm bb:1 /opt/busybox echo borrowed",
             "expect": "^borrowed$",
-            "verify": "docker run --rm bb:1 /bb echo borrowed",
+            "verify": "docker run --rm bb:1 /opt/busybox echo borrowed",
             "see": "borrowed"
            }
           ]
@@ -8366,7 +8442,7 @@
            },
            {
             "desc": "It has the description",
-            "cmd": "docker context inspect embassy --format '{{.Metadata.Description}}'",
+            "cmd": "docker context inspect embassy | jq -r '.[0].Metadata.Description'",
             "expect": "^local consulate$",
             "verify": "docker context inspect embassy",
             "see": "\"Description\": \"local consulate\""
@@ -9116,7 +9192,7 @@
            "desc": "Answer to the name kiosk too."
           },
           {
-           "cmd": "docker run --rm --network rail alpine nslookup kiosk",
+           "cmd": "docker run --rm --network rail python:3.12-alpine python -c \"import socket; print(socket.gethostbyname_ex('kiosk')[2])\"",
            "desc": "See every address behind the alias."
           }
          ],
@@ -9134,14 +9210,14 @@
          "task": {
           "prompt": "On a network **`concourse`**, run **two** `nginx:alpine` containers, `clerk1` and `clerk2`, both answering to the alias **`kiosk`**.",
           "hint": "--network concourse --network-alias kiosk, twice",
-          "solution": "docker network create concourse\ndocker run -d --name clerk1 --network concourse --network-alias kiosk nginx:alpine\ndocker run -d --name clerk2 --network concourse --network-alias kiosk nginx:alpine\ndocker run --rm --network concourse alpine nslookup kiosk",
+          "solution": "docker network create concourse\ndocker run -d --name clerk1 --network concourse --network-alias kiosk nginx:alpine\ndocker run -d --name clerk2 --network concourse --network-alias kiosk nginx:alpine\ndocker run --rm --network concourse python:3.12-alpine python -c \"import socket; print(socket.gethostbyname_ex('kiosk')[2])\"",
           "checks": [
            {
             "desc": "kiosk resolves to two addresses",
-            "cmd": "docker run --rm --network concourse alpine nslookup -type=a kiosk 2>/dev/null | grep -cE '^Address:\\s+[0-9.]+$'",
+            "cmd": "docker run --rm --network concourse python:3.12-alpine python -c \"import socket; print(len(set(socket.gethostbyname_ex('kiosk')[2])))\"",
             "expect": "^2$",
-            "verify": "docker run --rm --network concourse alpine nslookup kiosk",
-            "see": "two Address lines"
+            "verify": "docker run --rm --network concourse python:3.12-alpine python -c \"import socket; print(socket.gethostbyname_ex('kiosk')[2])\"",
+            "see": "a list with two IP addresses"
            }
           ]
          }
