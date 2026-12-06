@@ -92,40 +92,89 @@ def ensure_image(kind):
     return img
 
 
-def start_sandbox(kind, setup="", banner="", tag=None):
+SPARE = "loci-spare"
+SPARE_LOCK = threading.Lock()
+SPARE_STATE = {"kind": None, "ready": False}
+
+
+def create_container(name, kind, cfg):
+    """Start a sandbox container under `name` and wait until its inner daemon answers."""
+    img = ensure_image(kind)
+    docker("rm", "-fv", name, timeout=60)
+    args = ["run", "-d", "--name", name, "--hostname", "sandbox"]
+    if cfg.get("privileged"):
+        args.append("--privileged")
+    args.append(img)
+    if cfg.get("mirror") and ensure_mirror():
+        gw = bridge_gateway()
+        args += [f"--registry-mirror=http://{gw}:5001", f"--insecure-registry={gw}:5001"]
+    r = docker(*args, timeout=120)
+    if r["code"] != 0:
+        raise RuntimeError("starting the sandbox failed:\n" + r["stderr"][-2000:])
+    ready = cfg.get("ready")
+    if ready:
+        deadline = time.time() + int(cfg.get("readyTimeout", 60))
+        while time.time() < deadline:
+            if docker("exec", name, "sh", "-c", ready, timeout=15)["code"] == 0:
+                break
+            time.sleep(1)
+        else:
+            raise RuntimeError("the sandbox did not become ready in time")
+
+
+def warm_spare(kind):
+    """Background: keep one ready sandbox waiting, with common images already pulled."""
+    if not SPARE_LOCK.acquire(blocking=False):
+        return
+    try:
+        SPARE_STATE.update(kind=kind, ready=False)
+        cfg = load_config(kind)
+        create_container(SPARE, kind, cfg)
+        for image in cfg.get("preload", []):
+            docker("exec", SPARE, "docker", "pull", "-q", image, timeout=600)
+        SPARE_STATE.update(kind=kind, ready=True)
+        print(f"spare sandbox ready ({kind})", flush=True)
+    except Exception as e:  # noqa: BLE001
+        print(f"spare sandbox failed: {e}", flush=True)
+        SPARE_STATE.update(ready=False)
+    finally:
+        SPARE_LOCK.release()
+
+
+def spare_running():
+    r = docker("inspect", "-f", "{{.State.Running}}", SPARE, timeout=10)
+    return r["code"] == 0 and r["stdout"].strip() == "true"
+
+
+def start_sandbox(kind, setup="", banner="", tag=None, fresh=False):
+    """Reuse the running sandbox (wiped clean in a second or two) unless a fresh one is asked for."""
     cfg = load_config(kind)
     with LOCK:
         STATE.update(preparing=True, error=None)
         t0 = time.time()
         try:
-            img = ensure_image(kind)
-            docker("rm", "-f", SBX, timeout=60)
-            args = ["run", "-d", "--name", SBX, "--hostname", "sandbox"]
-            if cfg.get("privileged"):
-                args.append("--privileged")
-            args.append(img)
-            if cfg.get("mirror") and ensure_mirror():
-                gw = bridge_gateway()
-                args += [f"--registry-mirror=http://{gw}:5001", f"--insecure-registry={gw}:5001"]
-            r = docker(*args, timeout=120)
-            if r["code"] != 0:
-                raise RuntimeError("starting the sandbox failed:\n" + r["stderr"][-2000:])
-            ready = cfg.get("ready")
-            if ready:
-                deadline = time.time() + int(cfg.get("readyTimeout", 60))
-                while time.time() < deadline:
-                    if docker("exec", SBX, "sh", "-c", ready, timeout=15)["code"] == 0:
-                        break
-                    time.sleep(1)
-                else:
-                    raise RuntimeError("the sandbox did not become ready in time")
+            reused = False
+            if not fresh and STATE.get("kind") == kind and sandbox_running() and cfg.get("reset"):
+                r = docker("exec", SBX, "sh", "-c", cfg["reset"], timeout=180)
+                reused = r["code"] == 0
+            if reused:
+                pass
+            elif (docker("rm", "-fv", SBX, timeout=60) or True) and SPARE_STATE["ready"] and SPARE_STATE["kind"] == kind and spare_running():
+                # instant: the waiting spare becomes the sandbox
+                SPARE_STATE.update(ready=False)
+                if docker("rename", SPARE, SBX, timeout=20)["code"] != 0:
+                    create_container(SBX, kind, cfg)
+            else:
+                create_container(SBX, kind, cfg)
+            if not reused:
+                threading.Thread(target=warm_spare, args=(kind,), daemon=True).start()
             if banner:
                 docker("exec", "-i", SBX, "sh", "-c", "cat > /etc/lab-task", input_text=banner + "\n", timeout=15)
             setup_res = None
             if setup:
                 setup_res = docker("exec", "-w", "/workspace", SBX, "bash", "-c", setup, timeout=600)
             STATE.update(kind=kind, tag=tag, started=time.time(), banner=banner)
-            return {"ok": True, "seconds": round(time.time() - t0, 1), "setup": setup_res}
+            return {"ok": True, "reused": reused, "seconds": round(time.time() - t0, 1), "setup": setup_res}
         except Exception as e:  # noqa: BLE001
             STATE["error"] = str(e)
             raise
@@ -154,6 +203,8 @@ def prewarm():
             try:
                 ensure_image(kind)
                 print(f"sandbox image ready: {kind}", flush=True)
+                if kind == "docker":
+                    warm_spare(kind)
             except Exception as e:  # noqa: BLE001
                 print(f"sandbox image {kind} failed: {e}", flush=True)
 
@@ -182,6 +233,7 @@ class Handler(BaseHTTPRequestHandler):
                 "engine": v["stdout"].strip() if v["code"] == 0 else None,
                 "mirror": m["code"] == 0 and m["stdout"].strip() == "true",
                 "sandbox": {"running": sandbox_running(), **STATE},
+                "spare": SPARE_STATE,
             })
         elif self.path == "/sandbox":
             self._send(200, {"running": sandbox_running(), **STATE})
@@ -193,7 +245,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_DELETE(self):
         if self.path == "/sandbox":
-            docker("rm", "-f", SBX, timeout=60)
+            docker("rm", "-fv", SBX, timeout=60)
             STATE.update(kind=None, tag=None, started=None, banner="")
             self._send(200, {"ok": True})
         else:
@@ -207,7 +259,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             if self.path == "/sandbox":
-                self._send(200, start_sandbox(str(body.get("kind") or "docker"), body.get("setup") or "", body.get("banner") or "", body.get("tag")))
+                self._send(200, start_sandbox(str(body.get("kind") or "docker"), body.get("setup") or "", body.get("banner") or "", body.get("tag"), bool(body.get("fresh"))))
             elif self.path == "/exec":
                 cmd = str(body.get("cmd", "")).strip()
                 if not cmd:
@@ -215,7 +267,9 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 self._send(200, exec_in(body.get("target", "sandbox"), cmd, body.get("timeout", 60)))
             elif self.path == "/reset":
-                docker("rm", "-f", SBX, timeout=60)
+                docker("rm", "-fv", SBX, SPARE, timeout=60)
+                SPARE_STATE.update(ready=False)
+                docker("volume", "prune", "-f", timeout=120)
                 STATE.update(kind=None, tag=None, started=None, banner="")
                 if body.get("full"):
                     docker("image", "prune", "-af", timeout=300)

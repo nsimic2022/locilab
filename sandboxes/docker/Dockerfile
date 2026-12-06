@@ -6,6 +6,7 @@ RUN apk add --no-cache bash bash-completion curl jq git vim nano less tree procp
 
 ENV DOCKER_TLS_CERTDIR=""
 COPY seed/ /workspace/
+COPY seed/ /opt/seed/
 COPY bashrc /root/.bashrc
 COPY bashrc /root/.bash_profile
 WORKDIR /workspace

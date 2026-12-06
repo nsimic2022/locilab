@@ -4,5 +4,16 @@
   "mirror": true,
   "ready": "docker info >/dev/null 2>&1",
   "readyTimeout": 60,
-  "snapshot": "echo '## containers'; docker ps -a --format '{{.Names}}  {{.Image}}  {{.Status}}  {{.Ports}}'; echo '## images'; docker images --format '{{.Repository}}:{{.Tag}}'; echo '## volumes'; docker volume ls -q; echo '## networks'; docker network ls --format '{{.Name}}' | grep -vE '^(bridge|host|none)$'"
+  "snapshot": "echo '## containers'; docker ps -a --format '{{.Names}}  {{.Image}}  {{.Status}}  {{.Ports}}'; echo '## images'; docker images --format '{{.Repository}}:{{.Tag}}'; echo '## volumes'; docker volume ls -q; echo '## networks'; docker network ls --format '{{.Name}}' | grep -vE '^(bridge|host|none)$'",
+  "preload": [
+    "alpine:3.20",
+    "alpine",
+    "nginx:alpine",
+    "redis:7-alpine",
+    "python:3.12-alpine",
+    "busybox",
+    "hello-world",
+    "registry:2"
+  ],
+  "reset": "docker ps -aq | xargs -r docker rm -fv >/dev/null 2>&1; docker network prune -f >/dev/null 2>&1; docker volume prune -af >/dev/null 2>&1; docker builder prune -af >/dev/null 2>&1; rm -rf /workspace && cp -a /opt/seed /workspace && : > /root/.bash_history; echo reset"
 }

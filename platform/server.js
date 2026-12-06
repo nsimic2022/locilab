@@ -81,7 +81,7 @@ async function postJSON(url, body, timeoutMs) {
 
 const toolbox = {
   exec: (cmd, timeout = 60) => postJSON(`${TOOLBOX_URL}/exec`, { cmd, timeout, target: "sandbox" }, (timeout + 10) * 1000),
-  sandbox: (kind, setup, banner, tag) => postJSON(`${TOOLBOX_URL}/sandbox`, { kind, setup, banner, tag }, 1_500_000),
+  sandbox: (kind, setup, banner, tag, fresh) => postJSON(`${TOOLBOX_URL}/sandbox`, { kind, setup, banner, tag, fresh }, 1_500_000),
   status: () => fetch(`${TOOLBOX_URL}/sandbox`, { signal: AbortSignal.timeout(10000) }).then((r) => r.json()),
   history: () => fetch(`${TOOLBOX_URL}/history`, { signal: AbortSignal.timeout(15000) }).then((r) => r.json()),
   reset: (full) => postJSON(`${TOOLBOX_URL}/reset`, { full: !!full }, 330_000),
@@ -366,7 +366,7 @@ async function api(req, res, url) {
 
   if (head === "sandbox" && req.method === "POST") {
     // Fresh sandbox for a task (with its setup) or for free practice in a lesson.
-    const { moduleId, taskId, lessonId } = await readBody(req);
+    const { moduleId, taskId, lessonId, fresh } = await readBody(req);
     const m = await loadModule(moduleId);
     if (!m) return send(res, 404, { error: "Module not found" });
     const kind = m.sandbox?.kind || "docker";
@@ -381,7 +381,7 @@ async function api(req, res, url) {
       const x = findLesson(m, lessonId);
       banner = `\n  \x1b[1;31mPractice:\x1b[0m ${x ? x.lesson.concept : m.title}\n  A fresh sandbox, just for you. Break anything.\n`;
     }
-    const r = await toolbox.sandbox(kind, setup, banner, taskId || `lesson:${lessonId}`);
+    const r = await toolbox.sandbox(kind, setup, banner, taskId || `lesson:${lessonId}`, !!fresh);
     return send(res, 200, r);
   }
 

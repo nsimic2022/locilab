@@ -98,7 +98,8 @@
             "cmd": "docker ps -a --filter ancestor=hello-world -q | head -1 | grep -q . && echo yes",
             "expect": "^yes$"
            }
-          ]
+          ],
+          "setup": "docker rmi -f hello-world >/dev/null 2>&1; true"
          }
         },
         {
@@ -481,7 +482,8 @@
             "cmd": "docker image inspect alpine:3.20 --format ok",
             "expect": "^ok$"
            }
-          ]
+          ],
+          "setup": "docker rmi -f alpine:3.20 >/dev/null 2>&1; true"
          }
         },
         {
@@ -623,7 +625,8 @@
             "cmd": "docker image inspect busybox --format ok",
             "expect": "^ok$"
            }
-          ]
+          ],
+          "setup": "docker rmi -f busybox >/dev/null 2>&1; true"
          }
         }
        ]
@@ -651,7 +654,8 @@
        }
       ],
       "title": "Open the gate",
-      "intro": "Put the Gatehouse together: an image, a running container, and a web page answering."
+      "intro": "Put the Gatehouse together: an image, a running container, and a web page answering.",
+      "setup": "docker rmi -f nginx:alpine >/dev/null 2>&1; true"
      }
     }
    ]

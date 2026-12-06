@@ -515,11 +515,12 @@ function taskBlock(host, { m, p, id, taskId, task, title, onPass }) {
     `<div class="task">
       <div class="row" style="justify-content:space-between"><span class="prompt">${rich(task.prompt)}</span>
         <span data-state>${p.tasks[taskId] ? `<span class="badge ok"><span class="star">★</span> Passed</span>` : `<span class="badge idle">Not done</span>`}</span></div>
-      <ol class="small muted" style="margin:0;padding-left:18px"><li>Press <b>Start fresh sandbox</b>: a new container is built just for this task.</li>
+      <ol class="small muted" style="margin:0;padding-left:18px"><li>Press <b>Start task</b>: the sandbox is wiped clean and prepared for this task in a second or two.</li>
         <li>Type in the terminal on the right. The lab watches the sandbox and gives you a <b>★</b> the moment it is right.</li></ol>
       <div class="row">
-        <button class="btn red" data-act="start" type="button">Start fresh sandbox</button>
+        <button class="btn red" data-act="start" type="button">Start task</button>
         <button class="btn" data-act="check" type="button">Check now</button>
+        <button class="btn ghost small" data-act="fresh" type="button" title="Throw the sandbox away and start a brand-new container">Brand-new container</button>
         ${task.hint ? `<button class="btn ghost small" data-act="hint" type="button">Hint</button>` : ""}
         ${task.solution ? `<button class="btn ghost small" data-act="solution" type="button">Solution</button>` : ""}
         <span class="watching muted small" data-watch hidden><span class="dot busy"></span> watching your terminal…</span>
@@ -593,24 +594,24 @@ function taskBlock(host, { m, p, id, taskId, task, title, onPass }) {
         if (act === "hint") extra.innerHTML = `<div class="llm"><strong>Hint</strong><span>${rich(task.hint)}</span></div>`;
         if (act === "solution") extra.innerHTML = `<div class="llm"><strong>Solution</strong><pre>${esc(task.solution)}</pre><div><button class="btn ghost small" data-copy type="button">Copy</button></div></div>`;
         $("[data-copy]", extra)?.addEventListener("click", () => copy(task.solution));
-        if (act === "start") {
+        if (act === "start" || act === "fresh") {
           stopWatch();
           b.disabled = true;
           b.innerHTML = `<span class="spin"></span> Preparing sandbox`;
           $("#st-sbx").className = "dot busy";
-          $("#term-sub").textContent = "preparing a fresh sandbox… (the very first one builds its image, 1–3 min)";
+          $("#term-sub").textContent = "preparing the sandbox… (the very first one builds its image, 1–3 min)";
           if (split.classList.contains("term-hidden")) $("#term-toggle").click();
           try {
-            const r = await api("sandbox", { method: "POST", body: { moduleId: id, taskId } });
+            const r = await api("sandbox", { method: "POST", body: { moduleId: id, taskId, fresh: act === "fresh" } });
             reloadTerminal();
-            toast(`Fresh sandbox ready in ${r.seconds}s`);
+            toast(r.reused ? `Sandbox wiped and ready in ${r.seconds}s` : `New sandbox ready in ${r.seconds}s`);
             out.innerHTML = r.setup && r.setup.code !== 0 ? `<pre class="small"><span style="color:var(--bad)">Setup reported:\n${esc(r.setup.stderr || r.setup.stdout)}</span></pre>` : "";
             watch();
           } catch (e) {
             out.innerHTML = `<p class="errors">${esc(e.message)}</p>`;
           }
           b.disabled = false;
-          b.textContent = "Restart fresh sandbox";
+          b.textContent = act === "fresh" ? "Brand-new container" : "Restart task";
           refreshStatus();
         }
         if (act === "check") {
