@@ -3709,7 +3709,7 @@
        {
         "desc": "store is only on back",
         "cmd": "docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' store",
-        "expect": "^back $",
+        "expect": "^back\\s*$",
         "verify": "docker inspect store | jq '.[0].NetworkSettings.Networks | keys'",
         "see": "only \"back\""
        },
@@ -4488,6 +4488,2983 @@
       ],
       "title": "A database that survives",
       "intro": "Prove that data outlives containers, the way real databases are upgraded."
+     }
+    }
+   ]
+  },
+  {
+   "id": "level-4",
+   "name": "Running Systems",
+   "apartments": [
+    {
+     "id": "theatre",
+     "name": "The Theatre",
+     "entrance": "a velvet curtain that parts by itself",
+     "summary": "Docker Compose: a whole multi-container application described in one file and run with one command.",
+     "color": "#9d0208",
+     "rooms": [
+      {
+       "id": "stage",
+       "name": "Stage",
+       "size": 3,
+       "spots": [
+        {
+         "id": "compose-file",
+         "object": "Playbill nailed to the stage door",
+         "icon": "book",
+         "colors": [
+          "#ffba08",
+          "#370617"
+         ],
+         "concept": "compose.yaml describes a whole application: its services, networks and volumes in one file",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A huge yellow playbill listing every actor, set and prop"
+          },
+          {
+           "sense": "sound",
+           "text": "Paper crackles as the wind tugs at the nails"
+          },
+          {
+           "sense": "touch",
+           "text": "Thick glossy paper, nail heads cold under your thumb"
+          },
+          {
+           "sense": "smell",
+           "text": "Fresh printer's ink and greasepaint"
+          },
+          {
+           "sense": "weight",
+           "text": "So heavy it bends the door on its hinges"
+          },
+          {
+           "sense": "motion",
+           "text": "You read one sheet and know the entire show"
+          },
+          {
+           "sense": "scale",
+           "text": "It covers the whole door, top to bottom"
+          }
+         ],
+         "link": "One playbill lists the entire show, every actor and every set: compose.yaml lists every service, network and volume.",
+         "body": "A Compose file (`compose.yaml`) declares an application as **services** (each one a container configuration: image or build, ports, environment, volumes), plus the **networks** and **volumes** they use. `docker compose config` validates the file and prints the fully resolved version, so it is the first thing to run when Compose complains.",
+         "commands": [
+          {
+           "cmd": "docker compose config",
+           "desc": "Validate the file and print the resolved configuration."
+          },
+          {
+           "cmd": "docker compose config --services",
+           "desc": "List the service names."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What does a Compose file describe?",
+           "a": "A multi-container application: services, networks and volumes."
+          },
+          {
+           "q": "Which command validates a Compose file and shows the resolved result?",
+           "a": "docker compose config."
+          }
+         ],
+         "source": "https://docs.docker.com/compose/intro/compose-application-model/",
+         "task": {
+          "prompt": "`docker compose up -d` in `/workspace/broken` refuses to start. Find the mistake with `docker compose config`, fix `compose.yaml`, and bring the app up so it answers on http://localhost:8083.",
+          "hint": "Read the error from docker compose config: it names the key it does not know.",
+          "solution": "cd /workspace/broken\ndocker compose config\nsed -i 's/^    port:/    ports:/' compose.yaml\ndocker compose up -d",
+          "checks": [
+           {
+            "desc": "compose.yaml is valid",
+            "cmd": "cd /workspace/broken && docker compose config -q && echo valid",
+            "expect": "^valid$",
+            "verify": "cd /workspace/broken && docker compose config",
+            "see": "the resolved file, no error"
+           },
+           {
+            "desc": "broken-web-1 is running",
+            "cmd": "docker inspect -f '{{.State.Running}}' broken-web-1",
+            "expect": "^true$",
+            "verify": "docker compose -p broken ps",
+            "see": "web with STATUS Up"
+           },
+           {
+            "desc": "It answers on 8083",
+            "cmd": "sleep 1; curl -s -o /dev/null -w '%{http_code}' localhost:8083",
+            "expect": "^200$",
+            "verify": "curl -i localhost:8083",
+            "see": "HTTP/1.1 200 OK"
+           }
+          ],
+          "setup": "mkdir -p /workspace/broken && cat > /workspace/broken/compose.yaml <<'EOF'\nservices:\n  web:\n    image: nginx:alpine\n    port:\n      - \"8083:80\"\nEOF",
+          "kind": "fix"
+         }
+        },
+        {
+         "id": "compose-up",
+         "object": "Crimson umbrella that snaps open",
+         "icon": "umbrella",
+         "colors": [
+          "#d00000",
+          "#ffffff"
+         ],
+         "concept": "docker compose up -d creates and starts every service of the project in the background",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A crimson canopy bursting wide, every rib unfolding at once"
+          },
+          {
+           "sense": "sound",
+           "text": "A sharp WHUMP as it snaps open"
+          },
+          {
+           "sense": "touch",
+           "text": "The bone-white handle jolts in your fist"
+          },
+          {
+           "sense": "smell",
+           "text": "A gust of fresh rain air"
+          },
+          {
+           "sense": "motion",
+           "text": "One click and the whole canopy is up, all at once"
+          },
+          {
+           "sense": "scale",
+           "text": "It opens wide enough to shelter the entire cast"
+          },
+          {
+           "sense": "temperature",
+           "text": "Cool shade falls over you instantly"
+          }
+         ],
+         "link": "One click and every rib opens at once: one command and every service starts.",
+         "body": "`docker compose up` reads the Compose file, creates the project's network and volumes, pulls or builds images, and starts every service in dependency order. With `-d` it runs in the background and gives you the prompt back. Running it again only recreates services whose configuration changed.",
+         "commands": [
+          {
+           "cmd": "docker compose up -d",
+           "desc": "Create and start all services in the background."
+          },
+          {
+           "cmd": "docker compose up -d --build",
+           "desc": "Rebuild images before starting."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What does docker compose up -d do?",
+           "a": "Creates and starts all services of the project in the background."
+          },
+          {
+           "q": "What happens if you run compose up again without changes?",
+           "a": "Nothing is recreated: unchanged services keep running."
+          }
+         ],
+         "source": "https://docs.docker.com/reference/cli/docker/compose/up/",
+         "task": {
+          "prompt": "Start the application described in `/workspace/stack/compose.yaml` in the background.",
+          "hint": "Go into the folder, then compose up with the detach flag.",
+          "solution": "cd /workspace/stack\ndocker compose up -d",
+          "checks": [
+           {
+            "desc": "stack-web-1 is running",
+            "cmd": "docker inspect -f '{{.State.Running}}' stack-web-1",
+            "expect": "^true$",
+            "verify": "cd /workspace/stack && docker compose ps",
+            "see": "web and cache with STATUS Up"
+           },
+           {
+            "desc": "stack-cache-1 is running",
+            "cmd": "docker inspect -f '{{.State.Running}}' stack-cache-1",
+            "expect": "^true$",
+            "verify": "docker ps --filter label=com.docker.compose.project=stack",
+            "see": "two rows"
+           },
+           {
+            "desc": "The web service answers on 8081",
+            "cmd": "sleep 1; curl -s -o /dev/null -w '%{http_code}' localhost:8081",
+            "expect": "^200$",
+            "verify": "curl -i localhost:8081",
+            "see": "HTTP/1.1 200 OK"
+           }
+          ]
+         }
+        },
+        {
+         "id": "compose-down",
+         "object": "Black umbrella folding itself with a sigh",
+         "icon": "umbrella-closed",
+         "colors": [
+          "#212529",
+          "#adb5bd"
+         ],
+         "concept": "docker compose down stops and removes the project's containers and network; -v also removes its volumes",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A black umbrella collapsing ribs inward, all by itself"
+          },
+          {
+           "sense": "sound",
+           "text": "A long, tired sigh as the cloth folds"
+          },
+          {
+           "sense": "touch",
+           "text": "The fabric slides into a tight, cool roll"
+          },
+          {
+           "sense": "smell",
+           "text": "Damp cloth and the end of the rain"
+          },
+          {
+           "sense": "weight",
+           "text": "Suddenly light, a thin stick in your hand"
+          },
+          {
+           "sense": "motion",
+           "text": "It shrinks and rolls itself up and drops into its sleeve"
+          },
+          {
+           "sense": "scale",
+           "text": "From a canopy to a pencil-thin stick"
+          }
+         ],
+         "link": "The umbrella folds everything away by itself: down removes everything up created.",
+         "body": "`docker compose down` stops the services and removes their containers and the default network. Named volumes are **kept** so data survives, unless you add `-v`. Images stay too, unless you add `--rmi`. `docker compose stop` only stops containers without removing them.",
+         "commands": [
+          {
+           "cmd": "docker compose down",
+           "desc": "Remove the project's containers and network."
+          },
+          {
+           "cmd": "docker compose down -v",
+           "desc": "Also remove its named volumes."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Does docker compose down remove named volumes?",
+           "a": "No, only with -v."
+          },
+          {
+           "q": "What is the difference between compose stop and compose down?",
+           "a": "stop halts containers; down removes containers and the network."
+          }
+         ],
+         "source": "https://docs.docker.com/reference/cli/docker/compose/down/",
+         "task": {
+          "prompt": "The `stack` project is running. Take it down completely, **including its volumes**.",
+          "hint": "compose down, plus the flag for volumes.",
+          "solution": "cd /workspace/stack\ndocker compose down -v",
+          "checks": [
+           {
+            "desc": "No stack containers are left",
+            "cmd": "docker ps -aq --filter label=com.docker.compose.project=stack | wc -l",
+            "expect": "^\\s*0$",
+            "verify": "docker ps -a --filter label=com.docker.compose.project=stack",
+            "see": "no rows"
+           },
+           {
+            "desc": "The stack network is gone",
+            "cmd": "docker network ls -q --filter name=stack_default | wc -l",
+            "expect": "^\\s*0$",
+            "verify": "docker network ls",
+            "see": "no stack_default"
+           },
+           {
+            "desc": "Volume stack_cache-data is gone",
+            "cmd": "docker volume ls -q --filter name=stack_cache-data | wc -l",
+            "expect": "^\\s*0$",
+            "verify": "docker volume ls",
+            "see": "no stack_cache-data"
+           }
+          ],
+          "setup": "cd /workspace/stack && docker compose up -d >/dev/null 2>&1"
+         }
+        }
+       ]
+      },
+      {
+       "id": "orchestra-pit",
+       "name": "Orchestra pit",
+       "size": 3,
+       "spots": [
+        {
+         "id": "project-name",
+         "object": "Brass nameplate on the box door",
+         "icon": "key",
+         "colors": [
+          "#b08968",
+          "#3d2b1f"
+         ],
+         "concept": "The project name (the folder name, or -p) prefixes every container, network and volume Compose creates",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A polished brass plate engraved with the family name"
+          },
+          {
+           "sense": "sound",
+           "text": "It rings like a gong when you tap it"
+          },
+          {
+           "sense": "touch",
+           "text": "Engraved letters ridged under your fingertips"
+          },
+          {
+           "sense": "smell",
+           "text": "Brass polish and old velvet"
+          },
+          {
+           "sense": "weight",
+           "text": "Screwed so firmly it seems welded on"
+          },
+          {
+           "sense": "motion",
+           "text": "Every seat in the box gets the same name stamped on"
+          },
+          {
+           "sense": "scale",
+           "text": "Tiny plate, but it names everything inside"
+          }
+         ],
+         "link": "The family name stamped on every seat in the box: the project name stamped on every container, network and volume.",
+         "body": "Compose groups everything it creates into a **project**. The name defaults to the folder of the Compose file; `-p NAME` (or `name:` at the top of the file) overrides it. Containers are named `project-service-1`, the network `project_default`, volumes `project_volume`. Two copies of one app run side by side under different project names.",
+         "commands": [
+          {
+           "cmd": "docker compose -p demo up -d",
+           "desc": "Run the same file as a separate project named demo."
+          },
+          {
+           "cmd": "docker compose ls",
+           "desc": "List running Compose projects."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Where does the project name come from by default?",
+           "a": "The name of the folder that holds the Compose file."
+          },
+          {
+           "q": "How is the container of service web in project shop named?",
+           "a": "shop-web-1."
+          }
+         ],
+         "source": "https://docs.docker.com/compose/how-tos/project-name/",
+         "task": {
+          "prompt": "Run a **second copy** of `/workspace/stack` as a project named `rehearsal`, without editing any file. Its web port clashes with 8081, so start only the `cache` service.",
+          "hint": "compose -p NAME up -d SERVICE",
+          "solution": "cd /workspace/stack\ndocker compose -p rehearsal up -d cache",
+          "checks": [
+           {
+            "desc": "rehearsal-cache-1 is running",
+            "cmd": "docker inspect -f '{{.State.Running}}' rehearsal-cache-1",
+            "expect": "^true$",
+            "verify": "docker compose ls",
+            "see": "rehearsal listed as running"
+           },
+           {
+            "desc": "rehearsal has its own network",
+            "cmd": "docker network inspect rehearsal_default --format ok",
+            "expect": "^ok$",
+            "verify": "docker network ls --filter name=rehearsal",
+            "see": "rehearsal_default"
+           }
+          ]
+         }
+        },
+        {
+         "id": "profiles",
+         "object": "Understudy waiting in the wings",
+         "icon": "chair",
+         "colors": [
+          "#5f0f40",
+          "#fb8b24"
+         ],
+         "concept": "Services with profiles: start only when that profile is enabled with --profile",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "An actor in full costume, sitting in the dark wings"
+          },
+          {
+           "sense": "sound",
+           "text": "Silence, until someone calls his name"
+          },
+          {
+           "sense": "touch",
+           "text": "The folding chair creaks under him"
+          },
+          {
+           "sense": "smell",
+           "text": "Dust and old curtains"
+          },
+          {
+           "sense": "motion",
+           "text": "He stands up only when his name is called"
+          },
+          {
+           "sense": "scale",
+           "text": "One quiet figure behind a huge curtain"
+          }
+         ],
+         "link": "The understudy goes on only when called by name: a profiled service starts only when its profile is named.",
+         "body": "A service with `profiles: [debug]` is part of the file but is **not started** by a plain `docker compose up`. It starts only when the profile is enabled: `docker compose --profile debug up -d` (or `COMPOSE_PROFILES=debug`). Services without profiles always start. Typical uses: admin tools, debug shells, seeding jobs.",
+         "commands": [
+          {
+           "cmd": "docker compose --profile debug up -d",
+           "desc": "Also start services in the debug profile."
+          },
+          {
+           "cmd": "docker compose config --profiles",
+           "desc": "List the profiles a file defines."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Does docker compose up start a service that has profiles?",
+           "a": "No, only when one of its profiles is enabled."
+          },
+          {
+           "q": "How do you enable profile tools?",
+           "a": "docker compose --profile tools up, or COMPOSE_PROFILES=tools."
+          }
+         ],
+         "source": "https://docs.docker.com/compose/how-tos/profiles/",
+         "task": {
+          "prompt": "`/workspace/wings/compose.yaml` has a `web` service and an `adminer` service in profile **`tools`**. Start **both**.",
+          "hint": "Plain up skips profiled services; name the profile.",
+          "solution": "cd /workspace/wings\ndocker compose --profile tools up -d",
+          "checks": [
+           {
+            "desc": "wings-web-1 is running",
+            "cmd": "docker inspect -f '{{.State.Running}}' wings-web-1",
+            "expect": "^true$",
+            "verify": "cd /workspace/wings && docker compose --profile tools ps",
+            "see": "web and adminer Up"
+           },
+           {
+            "desc": "wings-adminer-1 is running",
+            "cmd": "docker inspect -f '{{.State.Running}}' wings-adminer-1",
+            "expect": "^true$",
+            "verify": "docker ps --filter name=wings",
+            "see": "two rows"
+           }
+          ],
+          "setup": "mkdir -p /workspace/wings && cat > /workspace/wings/compose.yaml <<'EOF'\nservices:\n  web:\n    image: nginx:alpine\n  adminer:\n    image: alpine:3.20\n    command: sleep 3600\n    profiles: [tools]\nEOF"
+         }
+        },
+        {
+         "id": "compose-network",
+         "object": "Speaking tubes between dressing rooms",
+         "icon": "anchor",
+         "colors": [
+          "#6c757d",
+          "#e9ecef"
+         ],
+         "concept": "Compose puts all services on one project network, where each service is reachable by its service name",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "Copper tubes snaking from every dressing room to every other"
+          },
+          {
+           "sense": "sound",
+           "text": "You shout 'cache!' and the cache room answers"
+          },
+          {
+           "sense": "touch",
+           "text": "The mouthpiece is cold, smooth metal"
+          },
+          {
+           "sense": "smell",
+           "text": "Verdigris and powder"
+          },
+          {
+           "sense": "motion",
+           "text": "Words fly through the pipes by name, not by room number"
+          },
+          {
+           "sense": "temperature",
+           "text": "A cold draught breathes out of each tube"
+          }
+         ],
+         "link": "Call a room by its name down the tube and it answers: services find each other by service name.",
+         "body": "Without any `networks:` section, Compose creates one network called `project_default` and attaches every service to it. Docker's DNS on that network resolves each **service name** to its container, so `web` reaches Redis simply as `cache:6379`. Never hard-code container IP addresses: they change on every recreate.",
+         "commands": [
+          {
+           "cmd": "docker compose exec web ping -c1 cache",
+           "desc": "Reach another service by its name."
+          },
+          {
+           "cmd": "docker network inspect stack_default",
+           "desc": "See which containers are on the project network."
+          }
+         ],
+         "cards": [
+          {
+           "q": "How does service web reach service cache in the same Compose project?",
+           "a": "By its service name, cache, through the project network's DNS."
+          },
+          {
+           "q": "What is the default network of project shop called?",
+           "a": "shop_default."
+          }
+         ],
+         "source": "https://docs.docker.com/compose/how-tos/networking/"
+        }
+       ]
+      },
+      {
+       "id": "dressing-room",
+       "name": "Dressing room",
+       "size": 2,
+       "spots": [
+        {
+         "id": "depends-on",
+         "object": "Conductor's raised baton",
+         "icon": "guitar",
+         "colors": [
+          "#2b2d42",
+          "#f8f9fa"
+         ],
+         "concept": "depends_on with condition: service_healthy starts a service only after another one reports healthy",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A white baton held high, the orchestra frozen"
+          },
+          {
+           "sense": "sound",
+           "text": "Total silence until the oboe hits its clean A"
+          },
+          {
+           "sense": "touch",
+           "text": "Thin, light wood, warm from the hand"
+          },
+          {
+           "sense": "smell",
+           "text": "Rosin dust in the air"
+          },
+          {
+           "sense": "motion",
+           "text": "The baton drops only when the first section is ready"
+          },
+          {
+           "sense": "scale",
+           "text": "One tiny stick holding back a hundred players"
+          }
+         ],
+         "link": "Nobody plays until the conductor sees the first section ready: a service waits until its dependency is healthy.",
+         "body": "`depends_on` controls start order. Plain `depends_on: [db]` only waits until the db **container started**, not until it is ready. With the long form `condition: service_healthy`, Compose waits until db's **healthcheck** passes, which needs a `healthcheck:` on db. That is how a web app avoids crashing on a database that is still starting.",
+         "commands": [
+          {
+           "cmd": "docker compose up -d --wait",
+           "desc": "Return only when services are running and healthy."
+          },
+          {
+           "cmd": "docker compose ps",
+           "desc": "The STATUS column shows (healthy)."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Does plain depends_on wait until a database is ready?",
+           "a": "No, only until its container started."
+          },
+          {
+           "q": "What does condition: service_healthy need on the other service?",
+           "a": "A healthcheck."
+          }
+         ],
+         "source": "https://docs.docker.com/compose/how-tos/startup-order/"
+        },
+        {
+         "id": "env-file",
+         "object": "Prompter's whisper box",
+         "icon": "radio",
+         "colors": [
+          "#588157",
+          "#dad7cd"
+         ],
+         "concept": "Compose fills ${VARIABLES} in compose.yaml from the shell environment and from a .env file beside it",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A little hooded box at the stage edge, a face inside"
+          },
+          {
+           "sense": "sound",
+           "text": "A hiss: 'eight-oh-eight-two!' and you say it"
+          },
+          {
+           "sense": "touch",
+           "text": "The box's wooden lip is worn smooth"
+          },
+          {
+           "sense": "smell",
+           "text": "Mint on the prompter's breath"
+          },
+          {
+           "sense": "motion",
+           "text": "You open your mouth and the right word arrives"
+          },
+          {
+           "sense": "scale",
+           "text": "Tiny box, yet it feeds the whole play its lines"
+          },
+          {
+           "sense": "temperature",
+           "text": "A warm breath on your ankle"
+          }
+         ],
+         "link": "The prompter whispers the missing line: .env whispers the missing ${VALUES} into the file.",
+         "body": "Compose substitutes `${NAME}` and `${NAME:-default}` anywhere in the file. Values come from your shell environment first, then from a `.env` file in the project folder. This keeps ports, tags and passwords out of compose.yaml. `docker compose config` shows the file after substitution, so you can check what Compose will really use.",
+         "commands": [
+          {
+           "cmd": "docker compose config",
+           "desc": "Show the file with every ${VAR} filled in."
+          },
+          {
+           "cmd": "docker compose --env-file prod.env up -d",
+           "desc": "Use a different env file."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Where does Compose look for variable values?",
+           "a": "In the shell environment, then in the .env file next to compose.yaml."
+          },
+          {
+           "q": "How do you give ${PORT} a default?",
+           "a": "${PORT:-8080}."
+          }
+         ],
+         "source": "https://docs.docker.com/compose/how-tos/environment-variables/variable-interpolation/",
+         "task": {
+          "prompt": "`/workspace/prompt/compose.yaml` publishes `${WEB_PORT}`. Without editing compose.yaml, make it come up on port **8082**.",
+          "hint": "Create a .env file in that folder.",
+          "solution": "cd /workspace/prompt\necho WEB_PORT=8082 > .env\ndocker compose up -d",
+          "checks": [
+           {
+            "desc": ".env sets WEB_PORT=8082",
+            "cmd": "grep -c '^WEB_PORT=8082' /workspace/prompt/.env",
+            "expect": "^1$",
+            "verify": "cat /workspace/prompt/.env",
+            "see": "WEB_PORT=8082"
+           },
+           {
+            "desc": "prompt-web-1 publishes 8082",
+            "cmd": "docker port prompt-web-1 80",
+            "expect": "8082",
+            "verify": "docker compose -p prompt ps",
+            "see": "0.0.0.0:8082->80/tcp"
+           },
+           {
+            "desc": "It answers on 8082",
+            "cmd": "sleep 1; curl -s -o /dev/null -w '%{http_code}' localhost:8082",
+            "expect": "^200$",
+            "verify": "curl -i localhost:8082",
+            "see": "HTTP/1.1 200 OK"
+           }
+          ],
+          "setup": "mkdir -p /workspace/prompt && cat > /workspace/prompt/compose.yaml <<'EOF'\nservices:\n  web:\n    image: nginx:alpine\n    ports:\n      - \"${WEB_PORT:-8099}:80\"\nEOF"
+         }
+        },
+        {
+         "id": "override",
+         "object": "Costume layered over costume",
+         "icon": "wardrobe",
+         "colors": [
+          "#7209b7",
+          "#f72585"
+         ],
+         "concept": "compose.override.yaml is merged on top of compose.yaml automatically; -f chooses files explicitly",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A purple gown with a sequinned jacket buttoned over it"
+          },
+          {
+           "sense": "sound",
+           "text": "Velcro rips as the top layer goes on"
+          },
+          {
+           "sense": "touch",
+           "text": "Two fabrics: smooth satin under scratchy sequins"
+          },
+          {
+           "sense": "smell",
+           "text": "Mothballs from the lower layer, perfume from the top"
+          },
+          {
+           "sense": "weight",
+           "text": "Twice as heavy with the second layer"
+          },
+          {
+           "sense": "motion",
+           "text": "The top costume changes only what it covers"
+          },
+          {
+           "sense": "temperature",
+           "text": "Hot under the stage lights in two layers"
+          }
+         ],
+         "link": "The top costume replaces only what it covers: the override file changes only the keys it sets.",
+         "body": "If `compose.override.yaml` exists next to `compose.yaml`, Compose merges it on top automatically: keys in the override win, everything else comes from the base. Typical use: development extras like bind mounts or debug ports. With `-f` you list files yourself (`-f compose.yaml -f prod.yaml`); later files override earlier ones.",
+         "commands": [
+          {
+           "cmd": "docker compose -f compose.yaml -f prod.yaml up -d",
+           "desc": "Merge chosen files, later ones win."
+          },
+          {
+           "cmd": "docker compose config",
+           "desc": "See the merged result."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Which file does Compose merge automatically on top of compose.yaml?",
+           "a": "compose.override.yaml."
+          },
+          {
+           "q": "With several -f files, which one wins on a conflict?",
+           "a": "The later one."
+          }
+         ],
+         "source": "https://docs.docker.com/compose/how-tos/multiple-compose-files/merge/"
+        }
+       ]
+      }
+     ],
+     "project": {
+      "title": "Opening night",
+      "intro": "Put a two-service show on stage that starts in the right order and keeps its data.",
+      "prompt": "In `/workspace/night`, write a `compose.yaml` with two services. **cache**: `redis:7-alpine`, a healthcheck running `redis-cli ping`, and a named volume `data` mounted at `/data`. **web**: `nginx:alpine` published on port **8084**, starting only after cache is **healthy**. Bring it up.",
+      "hint": "healthcheck: test: [\"CMD\", \"redis-cli\", \"ping\"]; depends_on: cache: condition: service_healthy; volumes: data: at the bottom.",
+      "solution": "mkdir -p /workspace/night && cd /workspace/night\ncat > compose.yaml <<'EOF'\nservices:\n  cache:\n    image: redis:7-alpine\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n      interval: 2s\n      retries: 10\n    volumes:\n      - data:/data\n  web:\n    image: nginx:alpine\n    ports:\n      - \"8084:80\"\n    depends_on:\n      cache:\n        condition: service_healthy\nvolumes:\n  data:\nEOF\ndocker compose up -d --wait",
+      "checks": [
+       {
+        "desc": "night-cache-1 is healthy",
+        "cmd": "docker inspect -f '{{.State.Health.Status}}' night-cache-1",
+        "expect": "^healthy$",
+        "verify": "cd /workspace/night && docker compose ps",
+        "see": "cache (healthy)"
+       },
+       {
+        "desc": "web waits for a healthy cache",
+        "cmd": "cd /workspace/night && docker compose config --format json | jq -r '.services.web.depends_on.cache.condition'",
+        "expect": "^service_healthy$",
+        "verify": "cd /workspace/night && docker compose config",
+        "see": "condition: service_healthy under web"
+       },
+       {
+        "desc": "Volume night_data is mounted at /data",
+        "cmd": "docker inspect -f '{{range .Mounts}}{{.Name}}:{{.Destination}} {{end}}' night-cache-1",
+        "expect": "night_data:/data",
+        "verify": "docker volume ls --filter name=night",
+        "see": "night_data"
+       },
+       {
+        "desc": "web answers on 8084",
+        "cmd": "sleep 1; curl -s -o /dev/null -w '%{http_code}' localhost:8084",
+        "expect": "^200$",
+        "verify": "curl -i localhost:8084",
+        "see": "HTTP/1.1 200 OK"
+       }
+      ]
+     }
+    },
+    {
+     "id": "post-office",
+     "name": "The Post Office",
+     "entrance": "a brass mail slot big enough to walk through",
+     "summary": "Registries: how images are named, pushed, pulled, pinned and moved between machines.",
+     "color": "#e85d04",
+     "rooms": [
+      {
+       "id": "counter",
+       "name": "Counter",
+       "size": 3,
+       "spots": [
+        {
+         "id": "image-ref",
+         "object": "Parcel label with a full address",
+         "icon": "boxes",
+         "colors": [
+          "#ddb892",
+          "#432818"
+         ],
+         "concept": "An image reference is registry/namespace/repository:tag; without a registry host Docker assumes Docker Hub",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A brown parcel, label crammed with country, city, street, door"
+          },
+          {
+           "sense": "sound",
+           "text": "The clerk reads it aloud in four rising parts"
+          },
+          {
+           "sense": "touch",
+           "text": "Rough twine cutting into your fingers"
+          },
+          {
+           "sense": "smell",
+           "text": "Kraft paper and sealing wax"
+          },
+          {
+           "sense": "weight",
+           "text": "Heavier than it looks, it's full of layers"
+          },
+          {
+           "sense": "motion",
+           "text": "Missing the country? It is sent to the Hub by default"
+          }
+         ],
+         "link": "Every part of the label narrows the address: host, namespace, repository, tag.",
+         "body": "A full image reference is `registry-host[:port]/namespace/repository:tag`. Parts can be left out: no host means Docker Hub (`docker.io`), no namespace on Hub means `library` (official images), no tag means `latest`. So `nginx` is really `docker.io/library/nginx:latest`, and `localhost:5000/shop/web:1.0` lives in a registry on your own machine.",
+         "commands": [
+          {
+           "cmd": "docker pull docker.io/library/alpine:3.20",
+           "desc": "The full name behind alpine:3.20."
+          },
+          {
+           "cmd": "docker image ls --format '{{.Repository}}:{{.Tag}}'",
+           "desc": "See the names your images carry."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What is the full reference behind nginx?",
+           "a": "docker.io/library/nginx:latest."
+          },
+          {
+           "q": "How does Docker know to push localhost:5000/web:1 to your own registry?",
+           "a": "The first part contains a host (and port), so that is the registry."
+          }
+         ],
+         "source": "https://docs.docker.com/get-started/docker-concepts/building-images/build-tag-and-publish-an-image/"
+        },
+        {
+         "id": "login",
+         "object": "PO box key on a long chain",
+         "icon": "key",
+         "colors": [
+          "#ffd166",
+          "#073b4c"
+         ],
+         "concept": "docker login stores credentials for a registry so pushes and private pulls are allowed",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A tiny golden key on a chain that never ends"
+          },
+          {
+           "sense": "sound",
+           "text": "The chain rattles as it unspools from your pocket"
+          },
+          {
+           "sense": "touch",
+           "text": "The key is warm from your body"
+          },
+          {
+           "sense": "taste",
+           "text": "Metal on your tongue as you hold it in your teeth"
+          },
+          {
+           "sense": "motion",
+           "text": "It unlocks only the box whose number it carries"
+          },
+          {
+           "sense": "scale",
+           "text": "Tiny key, yet it opens a whole registry"
+          }
+         ],
+         "link": "One key per box: one login per registry host.",
+         "body": "`docker login [HOST]` asks for a user and a password or access token and stores them (in a credential helper, or base64 in `~/.docker/config.json`). Logins are **per registry host**: Docker Hub, GitHub's `ghcr.io` and your company registry each need their own. Use access tokens instead of passwords, and `docker logout HOST` on shared machines.",
+         "commands": [
+          {
+           "cmd": "docker login ghcr.io",
+           "desc": "Log in to a specific registry."
+          },
+          {
+           "cmd": "docker logout",
+           "desc": "Forget the Docker Hub credentials."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Is one docker login valid for all registries?",
+           "a": "No, logins are per registry host."
+          },
+          {
+           "q": "Where are credentials kept without a credential helper?",
+           "a": "In ~/.docker/config.json, only base64-encoded."
+          }
+         ],
+         "source": "https://docs.docker.com/reference/cli/docker/login/"
+        },
+        {
+         "id": "private-registry",
+         "object": "Your own red mail cart",
+         "icon": "barrel",
+         "colors": [
+          "#c1121f",
+          "#fdf0d5"
+         ],
+         "concept": "The registry:2 image runs your own registry; tag images with its host:port to send them there",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A red hand cart with your own name painted on"
+          },
+          {
+           "sense": "sound",
+           "text": "Its wheels squeak on the cobbles"
+          },
+          {
+           "sense": "touch",
+           "text": "The wooden handles are rough and splintery"
+          },
+          {
+           "sense": "smell",
+           "text": "Fresh red paint"
+          },
+          {
+           "sense": "weight",
+           "text": "Light empty, heavy once loaded"
+          },
+          {
+           "sense": "motion",
+           "text": "You push it yourself, no post office queue"
+          },
+          {
+           "sense": "scale",
+           "text": "Small, but it carries any parcel you load"
+          }
+         ],
+         "link": "Your own cart instead of the national post: your own registry instead of Docker Hub.",
+         "body": "A registry is just a service; the open source one ships as the image `registry:2` and listens on port 5000. Run it with a volume for `/var/lib/registry` so images survive. To target it, tag images with its address, e.g. `localhost:5000/shop/web:1.0`. Docker trusts plain HTTP only for `localhost`; other hosts need TLS.",
+         "commands": [
+          {
+           "cmd": "docker run -d --name post -p 5000:5000 registry:2",
+           "desc": "Start a private registry."
+          },
+          {
+           "cmd": "curl localhost:5000/v2/_catalog",
+           "desc": "List the repositories it holds."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Which image runs your own registry?",
+           "a": "registry:2."
+          },
+          {
+           "q": "How do you make docker push go to your registry?",
+           "a": "Tag the image with the registry's host:port in front."
+          }
+         ],
+         "source": "https://docs.docker.com/registry/",
+         "task": {
+          "prompt": "Start your own registry: a container named `post` from `registry:2`, published on port **5000**.",
+          "hint": "run -d --name, -p 5000:5000",
+          "solution": "docker run -d --name post -p 5000:5000 registry:2",
+          "checks": [
+           {
+            "desc": "post is running",
+            "cmd": "docker inspect -f '{{.State.Running}}' post",
+            "expect": "^true$",
+            "verify": "docker ps --filter name=post",
+            "see": "post with STATUS Up"
+           },
+           {
+            "desc": "The registry API answers",
+            "cmd": "sleep 1; curl -s localhost:5000/v2/_catalog",
+            "expect": "repositories",
+            "verify": "curl localhost:5000/v2/_catalog",
+            "see": "{\"repositories\":[]}"
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "id": "sorting-room",
+       "name": "Sorting room",
+       "size": 3,
+       "spots": [
+        {
+         "id": "push",
+         "object": "Pneumatic tube that swallows parcels",
+         "icon": "flashlight",
+         "colors": [
+          "#adb5bd",
+          "#0077b6"
+         ],
+         "concept": "docker push uploads an image's layers to the registry named in its reference",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A glass tube, a parcel shooting up into the ceiling"
+          },
+          {
+           "sense": "sound",
+           "text": "A loud FWUMP and a rushing whistle"
+          },
+          {
+           "sense": "touch",
+           "text": "The suction tugs your sleeve toward the hole"
+          },
+          {
+           "sense": "smell",
+           "text": "Hot dust blown out of the pipe"
+          },
+          {
+           "sense": "motion",
+           "text": "Pieces of the parcel fly up one after another"
+          },
+          {
+           "sense": "temperature",
+           "text": "A cold draught pulls through the tube"
+          }
+         ],
+         "link": "The tube sucks the parcel up piece by piece: push uploads the image layer by layer.",
+         "body": "`docker push NAME:TAG` sends the image to the registry its name points to: layer by layer, then the manifest. Layers the registry already has are skipped (`Layer already exists`). To push to a different registry, first add a tag with that registry's address with `docker tag`.",
+         "commands": [
+          {
+           "cmd": "docker tag web:1.0 localhost:5000/shop/web:1.0",
+           "desc": "Give the image an address in your registry."
+          },
+          {
+           "cmd": "docker push localhost:5000/shop/web:1.0",
+           "desc": "Upload it."
+          }
+         ],
+         "cards": [
+          {
+           "q": "How does docker push know which registry to use?",
+           "a": "From the host part of the image name."
+          },
+          {
+           "q": "What does 'Layer already exists' mean during a push?",
+           "a": "The registry already has that layer, so it is skipped."
+          }
+         ],
+         "source": "https://docs.docker.com/reference/cli/docker/image/push/",
+         "task": {
+          "prompt": "A registry is running on `localhost:5000`. Push `alpine:3.20` into it as **`localhost:5000/tools/alpine:3.20`**.",
+          "hint": "tag first, then push the new name.",
+          "solution": "docker tag alpine:3.20 localhost:5000/tools/alpine:3.20\ndocker push localhost:5000/tools/alpine:3.20",
+          "checks": [
+           {
+            "desc": "The registry lists tools/alpine",
+            "cmd": "curl -s localhost:5000/v2/_catalog",
+            "expect": "tools/alpine",
+            "verify": "curl localhost:5000/v2/_catalog",
+            "see": "\"tools/alpine\""
+           },
+           {
+            "desc": "Tag 3.20 is there",
+            "cmd": "curl -s localhost:5000/v2/tools/alpine/tags/list",
+            "expect": "3\\.20",
+            "verify": "curl localhost:5000/v2/tools/alpine/tags/list",
+            "see": "\"tags\":[\"3.20\"]"
+           }
+          ],
+          "setup": "docker run -d --name post -p 5000:5000 registry:2 >/dev/null"
+         }
+        },
+        {
+         "id": "digest",
+         "object": "Wax seal pressed with a thumbprint",
+         "icon": "candle",
+         "colors": [
+          "#9d0208",
+          "#ffba08"
+         ],
+         "concept": "A digest (sha256:...) names exact image content; tags can be moved, digests never change",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A blob of dark red wax with a thumbprint in it"
+          },
+          {
+           "sense": "sound",
+           "text": "A soft hiss as hot wax meets paper"
+          },
+          {
+           "sense": "touch",
+           "text": "Hard, ridged, impossible to lift without breaking"
+          },
+          {
+           "sense": "smell",
+           "text": "Burnt candle and smoke"
+          },
+          {
+           "sense": "motion",
+           "text": "Any change to the parcel cracks the seal"
+          },
+          {
+           "sense": "temperature",
+           "text": "Still warm from the flame"
+          }
+         ],
+         "link": "A thumbprint in wax can't be faked or moved: a digest pins exactly one image.",
+         "body": "Every pushed image has a content **digest**, a sha256 of its manifest. A tag like `3.20` can be moved to a new build at any time; a digest cannot. Pin by digest (`alpine@sha256:...`) when you need exactly the same bits every time, for example in production Dockerfiles. `docker images --digests` and `RepoDigests` in `docker image inspect` show them.",
+         "commands": [
+          {
+           "cmd": "docker images --digests",
+           "desc": "Show the digests of your images."
+          },
+          {
+           "cmd": "docker pull alpine@sha256:<digest>",
+           "desc": "Pull exactly that content."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Can a tag point to different images over time?",
+           "a": "Yes; only a digest is fixed."
+          },
+          {
+           "q": "How do you pull one exact image regardless of tags?",
+           "a": "By digest: name@sha256:...."
+          }
+         ],
+         "source": "https://docs.docker.com/reference/cli/docker/image/pull/#pull-an-image-by-digest-immutable-identifier"
+        },
+        {
+         "id": "save-load",
+         "object": "Parcel wrapped in brown paper for the boat",
+         "icon": "chest",
+         "colors": [
+          "#a98467",
+          "#6c584c"
+         ],
+         "concept": "docker save writes images to a tar archive and docker load reads them back, no registry needed",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A bulky brown-paper bundle, tied with rope, going up a gangplank"
+          },
+          {
+           "sense": "sound",
+           "text": "Gulls screaming over the harbour"
+          },
+          {
+           "sense": "touch",
+           "text": "Coarse paper, salty and damp"
+          },
+          {
+           "sense": "smell",
+           "text": "Sea salt and tar"
+          },
+          {
+           "sense": "weight",
+           "text": "You stagger under it, every layer inside"
+          },
+          {
+           "sense": "motion",
+           "text": "Unwrapped on the far shore, everything is still in it"
+          }
+         ],
+         "link": "Wrap it, ship it, unwrap it: save to a tar, carry it, load it.",
+         "body": "`docker save -o file.tar IMAGE...` writes images with all layers, tags and history into one tar file. `docker load -i file.tar` restores them on another machine. Use it for air-gapped servers or to move images without a registry. Do not confuse it with `docker export`, which flattens a **container's** filesystem and loses the image history.",
+         "commands": [
+          {
+           "cmd": "docker save -o /workspace/alpine.tar alpine:3.20",
+           "desc": "Write the image to a tar file."
+          },
+          {
+           "cmd": "docker load -i /workspace/alpine.tar",
+           "desc": "Bring it back."
+          }
+         ],
+         "cards": [
+          {
+           "q": "How do you move an image to a machine with no registry access?",
+           "a": "docker save to a tar, copy it, docker load."
+          },
+          {
+           "q": "What is the difference between docker save and docker export?",
+           "a": "save keeps an image with layers and tags; export flattens a container's filesystem."
+          }
+         ],
+         "source": "https://docs.docker.com/reference/cli/docker/image/save/",
+         "task": {
+          "prompt": "Save `busybox` to **`/workspace/busybox.tar`**, delete the image, then load it back from the file.",
+          "hint": "save -o, rmi, load -i",
+          "solution": "docker save -o /workspace/busybox.tar busybox\ndocker rmi busybox\ndocker load -i /workspace/busybox.tar",
+          "checks": [
+           {
+            "desc": "/workspace/busybox.tar holds the image",
+            "cmd": "tar tf /workspace/busybox.tar 2>/dev/null | grep -c manifest.json",
+            "expect": "^1$",
+            "verify": "tar tf /workspace/busybox.tar | head",
+            "see": "manifest.json among the files"
+           },
+           {
+            "desc": "busybox is back",
+            "cmd": "docker image inspect busybox --format ok",
+            "expect": "^ok$",
+            "verify": "docker image ls busybox",
+            "see": "a row for busybox"
+           },
+           {
+            "desc": "It was really deleted and loaded",
+            "cmd": "grep -cE 'docker (rmi|image rm)' /root/.bash_history",
+            "expect": "^[1-9]",
+            "verify": "history | grep -E 'rmi|load'",
+            "see": "your rmi and load"
+           }
+          ],
+          "setup": "docker image inspect busybox >/dev/null 2>&1 || docker pull -q busybox >/dev/null"
+         }
+        }
+       ]
+      },
+      {
+       "id": "dead-letter-office",
+       "name": "Dead letter office",
+       "size": 2,
+       "spots": [
+        {
+         "id": "registry-down",
+         "object": "Mailbox with a CLOSED sign",
+         "icon": "mailbox",
+         "colors": [
+          "#495057",
+          "#ff006e"
+         ],
+         "concept": "connection refused on push means nothing is listening there: check the registry container first",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A grey mailbox, a pink CLOSED sign wired over the slot"
+          },
+          {
+           "sense": "sound",
+           "text": "Your letter bounces off with a flat clack"
+          },
+          {
+           "sense": "touch",
+           "text": "The slot flap is welded shut"
+          },
+          {
+           "sense": "smell",
+           "text": "Cold rain and rust"
+          },
+          {
+           "sense": "motion",
+           "text": "You push, it shoves the letter straight back at you"
+          },
+          {
+           "sense": "temperature",
+           "text": "Ice cold, nobody has opened it for days"
+          }
+         ],
+         "link": "The letter bounces off a closed box: connection refused means the registry is not running.",
+         "body": "When `docker push localhost:5000/...` fails with `connection refused`, nothing is listening on that address: the registry container is stopped, not published, or on another port. Check with `docker ps -a --filter name=...` and `curl localhost:5000/v2/`. An HTTP error (401, 404) instead means it **is** running and you have an auth or name problem.",
+         "commands": [
+          {
+           "cmd": "docker ps -a --filter ancestor=registry:2",
+           "desc": "Is the registry container running?"
+          },
+          {
+           "cmd": "curl -i localhost:5000/v2/",
+           "desc": "Does anything answer on that port?"
+          }
+         ],
+         "cards": [
+          {
+           "q": "Push fails with connection refused. What do you check first?",
+           "a": "Whether the registry container runs and is published on that port."
+          },
+          {
+           "q": "What does a 401 from a registry tell you?",
+           "a": "The registry runs, but you are not logged in or not allowed."
+          }
+         ],
+         "source": "https://docs.docker.com/registry/",
+         "task": {
+          "prompt": "`docker push localhost:5000/tools/alpine:3.20` fails with **connection refused**. Find out why and get the image into the registry.",
+          "hint": "Is anything listening on 5000? Look at all containers, not only the running ones.",
+          "solution": "docker ps -a --filter name=post\ndocker start post\ndocker push localhost:5000/tools/alpine:3.20",
+          "checks": [
+           {
+            "desc": "post is running again",
+            "cmd": "docker inspect -f '{{.State.Running}}' post",
+            "expect": "^true$",
+            "verify": "docker ps --filter name=post",
+            "see": "post with STATUS Up"
+           },
+           {
+            "desc": "The image reached the registry",
+            "cmd": "curl -s localhost:5000/v2/tools/alpine/tags/list",
+            "expect": "3\\.20",
+            "verify": "curl localhost:5000/v2/tools/alpine/tags/list",
+            "see": "\"3.20\" in tags"
+           }
+          ],
+          "setup": "docker run -d --name post -p 5000:5000 registry:2 >/dev/null && docker stop post >/dev/null && docker tag alpine:3.20 localhost:5000/tools/alpine:3.20",
+          "kind": "fix"
+         }
+        },
+        {
+         "id": "insecure-registry",
+         "object": "Envelope stamped NOT SECURE",
+         "icon": "mailbox",
+         "colors": [
+          "#ffbe0b",
+          "#3a0ca3"
+         ],
+         "concept": "Docker talks to registries over HTTPS only; plain HTTP is allowed for localhost or hosts listed as insecure-registries",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A yellow envelope with a huge purple NOT SECURE stamp"
+          },
+          {
+           "sense": "sound",
+           "text": "The clerk tuts and slides it back across the counter"
+          },
+          {
+           "sense": "touch",
+           "text": "The flap is open, no seal at all"
+          },
+          {
+           "sense": "smell",
+           "text": "Cheap glue that never stuck"
+          },
+          {
+           "sense": "motion",
+           "text": "Rejected at every counter except your own street"
+          },
+          {
+           "sense": "temperature",
+           "text": "Cold draught through the open flap"
+          }
+         ],
+         "link": "Unsealed mail is refused everywhere except on your own street: plain HTTP only for localhost.",
+         "body": "Pushing to `myserver:5000` fails with `http: server gave HTTP response to HTTPS client` because Docker insists on TLS. `localhost` (127.0.0.0/8) is the exception. For a test registry elsewhere, list it in the daemon's `daemon.json` under `insecure-registries` and restart dockerd; for anything real, give the registry a TLS certificate instead.",
+         "commands": [
+          {
+           "cmd": "docker info --format '{{json .RegistryConfig.InsecureRegistryCIDRs}}'",
+           "desc": "Networks the daemon trusts without TLS."
+          },
+          {
+           "cmd": "docker info | grep -A3 'Insecure Registries'",
+           "desc": "The insecure-registries list."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Why does pushing to myserver:5000 fail with 'HTTP response to HTTPS client'?",
+           "a": "Docker requires HTTPS for registries except localhost."
+          },
+          {
+           "q": "Where do you allow a plain-HTTP registry?",
+           "a": "insecure-registries in the daemon's daemon.json, then restart dockerd."
+          }
+         ],
+         "source": "https://docs.docker.com/registry/insecure/"
+        },
+        {
+         "id": "multi-arch",
+         "object": "Parcel labelled in six languages",
+         "icon": "map",
+         "colors": [
+          "#2a9d8f",
+          "#e9c46a"
+         ],
+         "concept": "One tag can point to a manifest list with an image per platform; Docker pulls the one for your CPU",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "One label printed in six alphabets, all saying the same thing"
+          },
+          {
+           "sense": "sound",
+           "text": "Six clerks reading it aloud in six accents"
+          },
+          {
+           "sense": "touch",
+           "text": "Layers of stickers peel at the corners"
+          },
+          {
+           "sense": "smell",
+           "text": "Spices from six countries"
+          },
+          {
+           "sense": "motion",
+           "text": "Each country's clerk tears off only their own sticker"
+          },
+          {
+           "sense": "scale",
+           "text": "One parcel, one variant for every country on earth"
+          }
+         ],
+         "link": "Each country reads only its own language: each CPU gets only its own image.",
+         "body": "Official images are **multi-platform**: the tag points to a manifest list (an index) with separate images for `linux/amd64`, `linux/arm64` and more. `docker pull` picks the one matching your machine. `docker buildx imagetools inspect` shows the list, `--platform linux/arm64` asks for another one.",
+         "commands": [
+          {
+           "cmd": "docker buildx imagetools inspect alpine:3.20",
+           "desc": "Show every platform behind one tag."
+          },
+          {
+           "cmd": "docker image inspect -f '{{.Architecture}}' alpine:3.20",
+           "desc": "Which variant you actually have."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Why does docker pull nginx work on both Intel and ARM machines?",
+           "a": "The tag points to a manifest list with an image per platform."
+          },
+          {
+           "q": "How do you pull an image for a different CPU?",
+           "a": "docker pull --platform linux/arm64 IMAGE."
+          }
+         ],
+         "source": "https://docs.docker.com/build/building/multi-platform/"
+        }
+       ]
+      }
+     ],
+     "project": {
+      "title": "Your own post office",
+      "intro": "Run a registry that keeps its mail, and send an image there and back.",
+      "prompt": "Run a registry named `post` from `registry:2` on port **5000** with a named volume **`mail`** at `/var/lib/registry`. Build `/workspace/web` as `localhost:5000/shop/web:1.0` and push it. Then delete the local copy and pull it back from your registry.",
+      "hint": "-v mail:/var/lib/registry; build -t with the full registry name; push; rmi; pull.",
+      "solution": "docker run -d --name post -p 5000:5000 -v mail:/var/lib/registry registry:2\ndocker build -t localhost:5000/shop/web:1.0 /workspace/web\ndocker push localhost:5000/shop/web:1.0\ndocker rmi localhost:5000/shop/web:1.0\ndocker pull localhost:5000/shop/web:1.0",
+      "checks": [
+       {
+        "desc": "post keeps data in volume mail",
+        "cmd": "docker inspect -f '{{range .Mounts}}{{.Name}}:{{.Destination}} {{end}}' post",
+        "expect": "mail:/var/lib/registry",
+        "verify": "docker inspect post | jq '.[0].Mounts'",
+        "see": "\"Name\": \"mail\""
+       },
+       {
+        "desc": "The registry holds shop/web",
+        "cmd": "curl -s localhost:5000/v2/_catalog",
+        "expect": "shop/web",
+        "verify": "curl localhost:5000/v2/_catalog",
+        "see": "\"shop/web\""
+       },
+       {
+        "desc": "The image is back locally, pulled from the registry",
+        "cmd": "docker image inspect localhost:5000/shop/web:1.0 --format '{{len .RepoDigests}}'",
+        "expect": "^[1-9]",
+        "verify": "docker images --digests localhost:5000/shop/web",
+        "see": "a DIGEST, so it came from the registry"
+       },
+       {
+        "desc": "It was really removed first",
+        "cmd": "grep -cE 'docker (rmi|image rm)' /root/.bash_history",
+        "expect": "^[1-9]",
+        "verify": "history | grep rmi",
+        "see": "your rmi"
+       }
+      ]
+     }
+    },
+    {
+     "id": "watchtower",
+     "name": "The Watchtower",
+     "entrance": "a drawbridge that lowers only when you knock twice",
+     "summary": "Container security: least privilege, read-only filesystems, limits and keeping secrets out of images.",
+     "color": "#3a5a40",
+     "rooms": [
+      {
+       "id": "armoury",
+       "name": "Armoury",
+       "size": 3,
+       "spots": [
+        {
+         "id": "non-root",
+         "object": "Recruit's plain grey tunic",
+         "icon": "coatrack",
+         "colors": [
+          "#adb5bd",
+          "#343a40"
+         ],
+         "concept": "Run the container's process as a non-root user with USER in the Dockerfile or --user at run time",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A plain grey tunic, no stripes, no medals"
+          },
+          {
+           "sense": "sound",
+           "text": "No one salutes when you walk past in it"
+          },
+          {
+           "sense": "touch",
+           "text": "Scratchy, thin wool"
+          },
+          {
+           "sense": "smell",
+           "text": "Cheap soap and barracks"
+          },
+          {
+           "sense": "weight",
+           "text": "Feather light, no armour plates"
+          },
+          {
+           "sense": "motion",
+           "text": "Doors to the officers' rooms stay locked as you pass"
+          }
+         ],
+         "link": "The recruit's tunic opens no officer's door: a non-root user cannot do root's damage.",
+         "body": "By default the process in a container runs as **root** (UID 0). If it is broken into, the attacker is root inside, a short step from the host. Set `USER 1000` (or a named user) in the Dockerfile, or override at run time with `--user 1000:1000`. Many official images ship an unprivileged variant or user for exactly this.",
+         "commands": [
+          {
+           "cmd": "docker run --rm --user 1000:1000 alpine:3.20 id",
+           "desc": "Run as UID 1000."
+          },
+          {
+           "cmd": "docker exec CONTAINER id",
+           "desc": "Check who the process runs as."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Which user does a container run as by default?",
+           "a": "root (UID 0)."
+          },
+          {
+           "q": "Two ways to run as a non-root user?",
+           "a": "USER in the Dockerfile, or --user at docker run."
+          }
+         ],
+         "source": "https://docs.docker.com/engine/security/",
+         "task": {
+          "prompt": "Run a container named `recruit` from `alpine:3.20` running `sleep 3600` in the background, as **UID 1000, GID 1000**.",
+          "hint": "--user UID:GID",
+          "solution": "docker run -d --name recruit --user 1000:1000 alpine:3.20 sleep 3600",
+          "checks": [
+           {
+            "desc": "recruit is running",
+            "cmd": "docker inspect -f '{{.State.Running}}' recruit",
+            "expect": "^true$",
+            "verify": "docker ps --filter name=recruit",
+            "see": "recruit Up"
+           },
+           {
+            "desc": "Its process is UID 1000",
+            "cmd": "docker exec recruit id -u",
+            "expect": "^1000$",
+            "verify": "docker exec recruit id",
+            "see": "uid=1000 gid=1000"
+           }
+          ]
+         }
+        },
+        {
+         "id": "capabilities",
+         "object": "Key ring with most keys sawn off",
+         "icon": "key",
+         "colors": [
+          "#6c757d",
+          "#ffd60a"
+         ],
+         "concept": "Root in a container holds a limited set of capabilities; --cap-drop ALL and --cap-add give only what is needed",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A big iron ring, stubs where dozens of keys were cut off"
+          },
+          {
+           "sense": "sound",
+           "text": "A single key clinks lonely against the ring"
+          },
+          {
+           "sense": "touch",
+           "text": "Sharp sawn stubs scratch your palm"
+          },
+          {
+           "sense": "smell",
+           "text": "Iron filings"
+          },
+          {
+           "sense": "weight",
+           "text": "Surprisingly light now"
+          },
+          {
+           "sense": "motion",
+           "text": "You try door after door; only one opens"
+          }
+         ],
+         "link": "Saw off every key you don't need: drop every capability you don't need.",
+         "body": "Linux splits root's power into **capabilities** like `CHOWN`, `NET_BIND_SERVICE`, `NET_RAW`. Docker already gives containers a reduced default set. `--cap-drop ALL` removes all of them and `--cap-add NAME` adds back the ones the app really needs, so even root inside can do very little.",
+         "commands": [
+          {
+           "cmd": "docker run --rm --cap-drop ALL alpine:3.20 chown nobody /tmp",
+           "desc": "Fails: no CHOWN capability."
+          },
+          {
+           "cmd": "docker inspect -f '{{.HostConfig.CapDrop}}' CONTAINER",
+           "desc": "Which capabilities were dropped."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What does --cap-drop ALL do?",
+           "a": "Removes every Linux capability from the container's processes."
+          },
+          {
+           "q": "How do you give back just the right to bind ports below 1024?",
+           "a": "--cap-add NET_BIND_SERVICE."
+          }
+         ],
+         "source": "https://docs.docker.com/engine/containers/run/#runtime-privilege-and-linux-capabilities",
+         "task": {
+          "prompt": "Run `keyring` from `alpine:3.20` (`sleep 3600`, in the background) with **all capabilities dropped**.",
+          "hint": "--cap-drop ALL",
+          "solution": "docker run -d --name keyring --cap-drop ALL alpine:3.20 sleep 3600",
+          "checks": [
+           {
+            "desc": "keyring is running",
+            "cmd": "docker inspect -f '{{.State.Running}}' keyring",
+            "expect": "^true$",
+            "verify": "docker ps --filter name=keyring",
+            "see": "keyring Up"
+           },
+           {
+            "desc": "All capabilities are dropped",
+            "cmd": "docker inspect -f '{{.HostConfig.CapDrop}}' keyring",
+            "expect": "ALL",
+            "verify": "docker inspect keyring | jq '.[0].HostConfig.CapDrop'",
+            "see": "\"ALL\""
+           },
+           {
+            "desc": "Even root cannot chown",
+            "cmd": "docker exec keyring chown nobody /tmp 2>&1 || true",
+            "expect": "Operation not permitted",
+            "verify": "docker exec keyring chown nobody /tmp",
+            "see": "Operation not permitted"
+           }
+          ]
+         }
+        },
+        {
+         "id": "privileged",
+         "object": "Master key to the whole city",
+         "icon": "lock",
+         "colors": [
+          "#ffd700",
+          "#7f5539"
+         ],
+         "concept": "--privileged gives a container every capability and the host's devices: almost no isolation is left",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A huge golden key, as long as your arm"
+          },
+          {
+           "sense": "sound",
+           "text": "Every lock in the city clicks open at once"
+          },
+          {
+           "sense": "touch",
+           "text": "Heavy, cold, too big to hold in one hand"
+          },
+          {
+           "sense": "taste",
+           "text": "Brass and danger"
+          },
+          {
+           "sense": "weight",
+           "text": "So heavy you can barely lift it"
+          },
+          {
+           "sense": "scale",
+           "text": "It fits every door, gate and vault in town"
+          }
+         ],
+         "link": "One key that opens the whole city: --privileged opens the whole host.",
+         "body": "`--privileged` turns off most protections: all capabilities, all host devices, no seccomp or AppArmor limits. Code that escapes such a container owns the host. It is needed only for special cases like Docker-in-Docker (Loci Lab's own sandbox uses it). For anything else, add the one capability or device you need instead.",
+         "commands": [
+          {
+           "cmd": "docker inspect -f '{{.HostConfig.Privileged}}' CONTAINER",
+           "desc": "Is a container privileged?"
+          },
+          {
+           "cmd": "docker run --device /dev/fuse ...",
+           "desc": "Give one device instead of all."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What does --privileged give a container?",
+           "a": "All capabilities and access to the host's devices, with most security limits off."
+          },
+          {
+           "q": "What should you use instead of --privileged?",
+           "a": "--cap-add or --device for exactly what is needed."
+          }
+         ],
+         "source": "https://docs.docker.com/engine/containers/run/#runtime-privilege-and-linux-capabilities"
+        }
+       ]
+      },
+      {
+       "id": "guard-room",
+       "name": "Guard room",
+       "size": 3,
+       "spots": [
+        {
+         "id": "read-only-root",
+         "object": "Bronze statue you cannot scratch",
+         "icon": "trophy",
+         "colors": [
+          "#cd7f32",
+          "#3d2c1e"
+         ],
+         "concept": "--read-only makes the container's root filesystem read-only; add --tmpfs for the few paths that must be writable",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A bronze guard, polished, flawless"
+          },
+          {
+           "sense": "sound",
+           "text": "Your knife skids off with a metal screech"
+          },
+          {
+           "sense": "touch",
+           "text": "Ice-smooth and harder than anything"
+          },
+          {
+           "sense": "smell",
+           "text": "Metal polish"
+          },
+          {
+           "sense": "motion",
+           "text": "Whatever you carve, the surface stays untouched"
+          },
+          {
+           "sense": "temperature",
+           "text": "Cold as a winter morning"
+          }
+         ],
+         "link": "You cannot carve into bronze: nothing can write to a read-only root filesystem.",
+         "body": "With `--read-only` nobody can change files in the container: no planted scripts, no modified binaries. Apps that need scratch space get a `--tmpfs /tmp` (in memory) or a volume for data. Read-only containers are also a check that your image does not secretly write where it should not.",
+         "commands": [
+          {
+           "cmd": "docker run --rm --read-only --tmpfs /tmp alpine:3.20 touch /tmp/ok",
+           "desc": "Works: /tmp is writable."
+          },
+          {
+           "cmd": "docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' CONTAINER",
+           "desc": "Is the root filesystem read-only?"
+          }
+         ],
+         "cards": [
+          {
+           "q": "What does --read-only do?",
+           "a": "Mounts the container's root filesystem read-only."
+          },
+          {
+           "q": "How does a read-only container still get scratch space?",
+           "a": "With --tmpfs /tmp or a volume."
+          }
+         ],
+         "source": "https://docs.docker.com/reference/cli/docker/container/run/#read-only",
+         "task": {
+          "prompt": "Run `statue` from `alpine:3.20` (`sleep 3600`, background) with a **read-only root filesystem** and a writable **tmpfs at /tmp**.",
+          "hint": "--read-only --tmpfs /tmp",
+          "solution": "docker run -d --name statue --read-only --tmpfs /tmp alpine:3.20 sleep 3600",
+          "checks": [
+           {
+            "desc": "The root filesystem is read-only",
+            "cmd": "docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' statue",
+            "expect": "^true$",
+            "verify": "docker exec statue touch /x",
+            "see": "Read-only file system"
+           },
+           {
+            "desc": "/tmp is writable",
+            "cmd": "docker exec statue sh -c 'touch /tmp/ok && echo ok'",
+            "expect": "^ok$",
+            "verify": "docker exec statue touch /tmp/ok && echo ok",
+            "see": "ok"
+           }
+          ]
+         }
+        },
+        {
+         "id": "no-new-privileges",
+         "object": "Ladder with its top rungs sawn off",
+         "icon": "ladder",
+         "colors": [
+          "#bc6c25",
+          "#283618"
+         ],
+         "concept": "--security-opt no-new-privileges stops processes from gaining more rights through setuid programs",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A tall ladder ending in raw stumps halfway up"
+          },
+          {
+           "sense": "sound",
+           "text": "Your hand grabs air where a rung should be"
+          },
+          {
+           "sense": "touch",
+           "text": "Splintered wood at the cut"
+          },
+          {
+           "sense": "smell",
+           "text": "Fresh sawdust"
+          },
+          {
+           "sense": "motion",
+           "text": "You climb and climb but never get higher"
+          },
+          {
+           "sense": "scale",
+           "text": "Tall ladder, short climb"
+          }
+         ],
+         "link": "No rungs above you: no way to climb to more privileges.",
+         "body": "Programs with the setuid bit (like `su` or `ping` on some systems) run with more rights than the user who starts them. `--security-opt no-new-privileges` tells the kernel that no process in the container may ever gain privileges this way. It costs nothing for normal apps and closes a whole class of escalation tricks.",
+         "commands": [
+          {
+           "cmd": "docker run --rm --security-opt no-new-privileges alpine:3.20 grep NoNewPrivs /proc/self/status",
+           "desc": "Shows NoNewPrivs: 1."
+          },
+          {
+           "cmd": "docker inspect -f '{{.HostConfig.SecurityOpt}}' CONTAINER",
+           "desc": "Which security options are set."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What does no-new-privileges block?",
+           "a": "Gaining extra privileges through setuid or setgid binaries."
+          },
+          {
+           "q": "How do you enable it for a container?",
+           "a": "--security-opt no-new-privileges."
+          }
+         ],
+         "source": "https://docs.docker.com/reference/cli/docker/container/run/#security-opt"
+        },
+        {
+         "id": "resource-limits",
+         "object": "Belt with a steel buckle",
+         "icon": "lock",
+         "colors": [
+          "#6f1d1b",
+          "#ffe6a7"
+         ],
+         "concept": "--memory, --cpus and --pids-limit cap what one container may take from the host",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A thick leather belt, a steel buckle notched tight"
+          },
+          {
+           "sense": "sound",
+           "text": "The buckle clacks into the last hole"
+          },
+          {
+           "sense": "touch",
+           "text": "It squeezes your waist, no room to grow"
+          },
+          {
+           "sense": "smell",
+           "text": "Saddle leather"
+          },
+          {
+           "sense": "weight",
+           "text": "Heavy steel buckle dragging the belt down"
+          },
+          {
+           "sense": "motion",
+           "text": "Eat one bite too many and it snaps you off the table"
+          }
+         ],
+         "link": "The belt stops you at a fixed size: limits stop a container at a fixed share of the host.",
+         "body": "Without limits one container can eat all memory or fork without end and take the host down. `--memory 256m` kills the container's process when it goes over (exit code 137, `OOMKilled`), `--cpus 0.5` caps CPU time, `--pids-limit 100` stops fork bombs. `docker stats` shows usage against the limit.",
+         "commands": [
+          {
+           "cmd": "docker run -d --memory 128m --cpus 0.5 --pids-limit 100 nginx:alpine",
+           "desc": "A container with limits."
+          },
+          {
+           "cmd": "docker stats --no-stream",
+           "desc": "Usage against MEM LIMIT."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What happens when a container exceeds --memory?",
+           "a": "The kernel kills its process: exit code 137, OOMKilled true."
+          },
+          {
+           "q": "Which flag stops a fork bomb?",
+           "a": "--pids-limit."
+          }
+         ],
+         "source": "https://docs.docker.com/engine/containers/resource_constraints/",
+         "task": {
+          "prompt": "Run `belted` from `alpine:3.20` (`sleep 3600`, background) limited to **64 MB of memory** and **50 processes**.",
+          "hint": "--memory 64m --pids-limit 50",
+          "solution": "docker run -d --name belted --memory 64m --pids-limit 50 alpine:3.20 sleep 3600",
+          "checks": [
+           {
+            "desc": "Memory limit is 64 MB",
+            "cmd": "docker inspect -f '{{.HostConfig.Memory}}' belted",
+            "expect": "^67108864$",
+            "verify": "docker stats --no-stream belted",
+            "see": "MEM LIMIT 64MiB"
+           },
+           {
+            "desc": "PID limit is 50",
+            "cmd": "docker inspect -f '{{.HostConfig.PidsLimit}}' belted",
+            "expect": "^50$",
+            "verify": "docker inspect belted | jq '.[0].HostConfig.PidsLimit'",
+            "see": "50"
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "id": "secret-passage",
+       "name": "Secret passage",
+       "size": 2,
+       "spots": [
+        {
+         "id": "env-leak",
+         "object": "Postcard with the PIN written on it",
+         "icon": "mailbox",
+         "colors": [
+          "#ff006e",
+          "#ffffff"
+         ],
+         "concept": "Values passed with ENV or -e are visible to anyone who can run docker inspect: never put secrets there",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A bright pink postcard, PIN in fat black marker"
+          },
+          {
+           "sense": "sound",
+           "text": "The postman reads it aloud as he walks"
+          },
+          {
+           "sense": "touch",
+           "text": "Glossy card, no envelope at all"
+          },
+          {
+           "sense": "smell",
+           "text": "Cheap perfume sprayed on it"
+          },
+          {
+           "sense": "motion",
+           "text": "It passes through a dozen hands on the way"
+          },
+          {
+           "sense": "scale",
+           "text": "Letters so big they're readable from across the street"
+          }
+         ],
+         "link": "Everyone who handles a postcard reads it: everyone who can inspect a container reads its env.",
+         "body": "Environment variables are stored in the container's configuration: `docker inspect` prints them, `docker history` shows ENV lines baked into images, and child processes and crash logs inherit them. For passwords and keys use files instead: a read-only bind mount, or Compose/Swarm **secrets** mounted under `/run/secrets/`.",
+         "commands": [
+          {
+           "cmd": "docker inspect -f '{{.Config.Env}}' CONTAINER",
+           "desc": "Anyone with Docker access sees these."
+          },
+          {
+           "cmd": "docker history --no-trunc IMAGE",
+           "desc": "ENV lines baked into the image."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Why are -e variables a bad place for passwords?",
+           "a": "docker inspect, docker history and logs can reveal them."
+          },
+          {
+           "q": "Where should a container read a secret from instead?",
+           "a": "A file, e.g. a secret mounted under /run/secrets/."
+          }
+         ],
+         "source": "https://docs.docker.com/compose/how-tos/use-secrets/",
+         "task": {
+          "prompt": "Container `leaky` was started with its database password in an environment variable. Replace it: a new container **`leaky`** (same image `alpine:3.20`, `sleep 3600`) **without** that variable, reading the password from a file mounted **read-only at `/run/secrets/db_password`**. The password is already in `/workspace/db_password.txt`.",
+          "hint": "docker rm -f leaky, then -v /workspace/db_password.txt:/run/secrets/db_password:ro",
+          "solution": "docker inspect -f '{{.Config.Env}}' leaky\ndocker rm -f leaky\ndocker run -d --name leaky -v /workspace/db_password.txt:/run/secrets/db_password:ro alpine:3.20 sleep 3600",
+          "checks": [
+           {
+            "desc": "No password in the environment",
+            "cmd": "docker inspect -f '{{.Config.Env}}' leaky",
+            "expect": "^\\[(?!.*DB_PASSWORD).*\\]$",
+            "verify": "docker inspect -f '{{.Config.Env}}' leaky",
+            "see": "no DB_PASSWORD"
+           },
+           {
+            "desc": "The secret file is mounted",
+            "cmd": "docker exec leaky cat /run/secrets/db_password",
+            "expect": "^hunter2$",
+            "verify": "docker exec leaky cat /run/secrets/db_password",
+            "see": "hunter2"
+           },
+           {
+            "desc": "It is read-only",
+            "cmd": "docker exec leaky sh -c 'echo x >> /run/secrets/db_password 2>/dev/null && echo writable || echo ro'",
+            "expect": "^ro$",
+            "verify": "docker inspect leaky | jq '.[0].Mounts'",
+            "see": "\"RW\": false"
+           }
+          ],
+          "setup": "echo hunter2 > /workspace/db_password.txt && docker run -d --name leaky -e DB_PASSWORD=hunter2 alpine:3.20 sleep 3600 >/dev/null",
+          "kind": "fix"
+         }
+        },
+        {
+         "id": "compose-secrets",
+         "object": "Sealed envelope handed over in the dark",
+         "icon": "book",
+         "colors": [
+          "#22223b",
+          "#c9ada7"
+         ],
+         "concept": "Compose secrets: declare a secret from a file and grant it to a service, which reads it at /run/secrets/NAME",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A black envelope with a red seal, passed hand to hand"
+          },
+          {
+           "sense": "sound",
+           "text": "Only a whisper of paper in the dark"
+          },
+          {
+           "sense": "touch",
+           "text": "Thick, sealed, warm from the courier's coat"
+          },
+          {
+           "sense": "smell",
+           "text": "Candle smoke and old stone"
+          },
+          {
+           "sense": "motion",
+           "text": "It goes only to the one guard whose name is on it"
+          },
+          {
+           "sense": "temperature",
+           "text": "Cool, damp passage air"
+          }
+         ],
+         "link": "The envelope goes only to the named guard: a secret goes only to the services granted it.",
+         "body": "In compose.yaml, a top-level `secrets:` block defines a secret (e.g. `file: ./db_password.txt`), and a service lists it under its own `secrets:`. Compose mounts it read-only at `/run/secrets/<name>` in that service only. Nothing appears in `docker inspect` env. Images such as postgres read `*_FILE` variables pointing at those paths.",
+         "commands": [
+          {
+           "cmd": "docker compose exec app cat /run/secrets/db_password",
+           "desc": "The service reads its secret file."
+          },
+          {
+           "cmd": "docker compose config",
+           "desc": "Shows which services get which secrets."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Where does a Compose secret appear inside the container?",
+           "a": "At /run/secrets/<secret name>, read-only."
+          },
+          {
+           "q": "Do services without the secret listed see it?",
+           "a": "No, only services that list it."
+          }
+         ],
+         "source": "https://docs.docker.com/compose/how-tos/use-secrets/",
+         "task": {
+          "prompt": "In `/workspace/vault`, write a compose.yaml where service **app** (`alpine:3.20`, command `sleep 3600`) gets a secret **`db_password`** from the file `./db_password.txt`. Bring it up.",
+          "hint": "Top-level secrets: db_password: file: ./db_password.txt, and secrets: [db_password] under app.",
+          "solution": "cd /workspace/vault\ncat > compose.yaml <<'EOF'\nservices:\n  app:\n    image: alpine:3.20\n    command: sleep 3600\n    secrets:\n      - db_password\nsecrets:\n  db_password:\n    file: ./db_password.txt\nEOF\ndocker compose up -d",
+          "checks": [
+           {
+            "desc": "app reads the secret",
+            "cmd": "docker exec vault-app-1 cat /run/secrets/db_password",
+            "expect": "^s3cret$",
+            "verify": "cd /workspace/vault && docker compose exec app cat /run/secrets/db_password",
+            "see": "s3cret"
+           },
+           {
+            "desc": "Not in the environment",
+            "cmd": "docker inspect -f '{{.Config.Env}}' vault-app-1",
+            "expect": "^\\[(?!.*s3cret).*\\]$",
+            "verify": "docker inspect -f '{{.Config.Env}}' vault-app-1",
+            "see": "no s3cret"
+           }
+          ],
+          "setup": "mkdir -p /workspace/vault && echo s3cret > /workspace/vault/db_password.txt"
+         }
+        },
+        {
+         "id": "scan",
+         "object": "Royal food taster",
+         "icon": "teapot",
+         "colors": [
+          "#606c38",
+          "#fefae0"
+         ],
+         "concept": "Use small official base images, pin them, and scan images for known vulnerabilities before you ship",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A thin man in velvet sipping from every cup first"
+          },
+          {
+           "sense": "sound",
+           "text": "He smacks his lips and waits, everyone holding breath"
+          },
+          {
+           "sense": "smell",
+           "text": "Every dish sniffed twice"
+          },
+          {
+           "sense": "taste",
+           "text": "Bitter almond? He spits it out"
+          },
+          {
+           "sense": "motion",
+           "text": "Nothing reaches the king that he hasn't tried"
+          },
+          {
+           "sense": "scale",
+           "text": "One small man guarding the whole court"
+          }
+         ],
+         "link": "Taste before the king eats: scan before the image ships.",
+         "body": "Most vulnerabilities come from the base image and installed packages. Start from small, official or verified images (alpine, distroless, slim), pin tags or digests, rebuild often to get fixes, and scan: `docker scout cves IMAGE` (needs a Docker login) or tools like Trivy list known CVEs per package. Fewer packages mean fewer CVEs.",
+         "commands": [
+          {
+           "cmd": "docker scout quickview IMAGE",
+           "desc": "Summary of known vulnerabilities."
+          },
+          {
+           "cmd": "docker scout cves IMAGE",
+           "desc": "Every CVE by package."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Where do most image vulnerabilities come from?",
+           "a": "The base image and installed packages."
+          },
+          {
+           "q": "Which Docker command lists known CVEs in an image?",
+           "a": "docker scout cves."
+          }
+         ],
+         "source": "https://docs.docker.com/scout/"
+        }
+       ]
+      }
+     ],
+     "project": {
+      "title": "Harden the shop",
+      "intro": "Run one service with every protection from the Watchtower at once.",
+      "prompt": "Run **`fortress`** from `python:3.12-alpine` serving files with `python -m http.server 8000`, published on host port **8086**, as **UID 1000**, with a **read-only** root filesystem and a tmpfs at `/tmp`, **all capabilities dropped**, **no-new-privileges**, and at most **128 MB** memory.",
+      "hint": "Combine --user, --read-only, --tmpfs, --cap-drop, --security-opt and --memory in one docker run -d.",
+      "solution": "docker run -d --name fortress -p 8086:8000 --user 1000:1000 --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --memory 128m python:3.12-alpine python -m http.server 8000",
+      "checks": [
+       {
+        "desc": "It answers on 8086",
+        "cmd": "sleep 2; curl -s -o /dev/null -w '%{http_code}' localhost:8086",
+        "expect": "^200$",
+        "verify": "curl -i localhost:8086",
+        "see": "HTTP/1.0 200 OK"
+       },
+       {
+        "desc": "Runs as UID 1000",
+        "cmd": "docker exec fortress id -u",
+        "expect": "^1000$",
+        "verify": "docker exec fortress id",
+        "see": "uid=1000"
+       },
+       {
+        "desc": "Read-only root, all caps dropped",
+        "cmd": "docker inspect -f '{{.HostConfig.ReadonlyRootfs}} {{.HostConfig.CapDrop}}' fortress",
+        "expect": "^true \\[ALL\\]$",
+        "verify": "docker inspect fortress | jq '.[0].HostConfig | {ReadonlyRootfs, CapDrop}'",
+        "see": "true and [\"ALL\"]"
+       },
+       {
+        "desc": "no-new-privileges and 128 MB",
+        "cmd": "docker inspect -f '{{.HostConfig.SecurityOpt}} {{.HostConfig.Memory}}' fortress",
+        "expect": "no-new-privileges.* 134217728$",
+        "verify": "docker inspect fortress | jq '.[0].HostConfig | {SecurityOpt, Memory}'",
+        "see": "no-new-privileges and 134217728"
+       }
+      ]
+     }
+    },
+    {
+     "id": "lighthouse",
+     "name": "The Lighthouse",
+     "entrance": "an iron door crusted with salt, its bell clanging in the wind",
+     "summary": "Running containers day to day: health, logs, limits, events, stopping cleanly and keeping the disk clean.",
+     "color": "#1d3557",
+     "rooms": [
+      {
+       "id": "lamp-room",
+       "name": "Lamp room",
+       "size": 3,
+       "spots": [
+        {
+         "id": "healthcheck",
+         "object": "Keeper's pocket watch that checks your pulse",
+         "icon": "clock",
+         "colors": [
+          "#e9c46a",
+          "#264653"
+         ],
+         "concept": "A healthcheck runs a command inside the container at intervals and marks it healthy or unhealthy",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A gold watch with a second hand that is a tiny heart"
+          },
+          {
+           "sense": "sound",
+           "text": "Tick-tick, then a pause while it listens"
+          },
+          {
+           "sense": "touch",
+           "text": "It presses cold against your wrist every few seconds"
+          },
+          {
+           "sense": "smell",
+           "text": "Lamp oil and brass"
+          },
+          {
+           "sense": "motion",
+           "text": "Every interval it pokes you: still alive?"
+          },
+          {
+           "sense": "scale",
+           "text": "Tiny watch keeping the whole tower's lamp alive"
+          }
+         ],
+         "link": "It checks your pulse every few seconds: a healthcheck probes the app every interval.",
+         "body": "A running container is not necessarily a **working** app. A healthcheck (`HEALTHCHECK` in the Dockerfile, `--health-cmd` at run time, `healthcheck:` in Compose) runs a command inside the container at an interval. Exit 0 means healthy; after `retries` failures the status becomes **unhealthy**. `docker ps` shows `(healthy)` next to STATUS.",
+         "commands": [
+          {
+           "cmd": "docker run -d --health-cmd 'wget -q -O- localhost' --health-interval 5s nginx:alpine",
+           "desc": "Give a container a healthcheck."
+          },
+          {
+           "cmd": "docker inspect -f '{{.State.Health.Status}}' CONTAINER",
+           "desc": "starting, healthy or unhealthy."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What decides whether a healthcheck passes?",
+           "a": "The exit code of its command: 0 is healthy."
+          },
+          {
+           "q": "Where do you see the health status quickly?",
+           "a": "In docker ps, as (healthy) or (unhealthy) in STATUS."
+          }
+         ],
+         "source": "https://docs.docker.com/reference/dockerfile/#healthcheck",
+         "task": {
+          "prompt": "Run **`beacon`** from `nginx:alpine` in the background with a healthcheck `wget -q -O- localhost` every **2 seconds**, and wait until it is healthy.",
+          "hint": "--health-cmd '...' --health-interval 2s",
+          "solution": "docker run -d --name beacon --health-cmd 'wget -q -O- localhost' --health-interval 2s nginx:alpine\nsleep 5\ndocker ps --filter name=beacon",
+          "checks": [
+           {
+            "desc": "beacon is healthy",
+            "cmd": "docker inspect -f '{{.State.Health.Status}}' beacon",
+            "expect": "^healthy$",
+            "verify": "docker ps --filter name=beacon",
+            "see": "Up ... (healthy)"
+           },
+           {
+            "desc": "The probe runs every 2 s",
+            "cmd": "docker inspect -f '{{.Config.Healthcheck.Interval}}' beacon",
+            "expect": "^(2s|2000000000)$",
+            "verify": "docker inspect beacon | jq '.[0].Config.Healthcheck'",
+            "see": "\"Interval\": 2000000000"
+           }
+          ]
+         }
+        },
+        {
+         "id": "health-log",
+         "object": "Foghorn that keeps sounding",
+         "icon": "bell",
+         "colors": [
+          "#ef233c",
+          "#2b2d42"
+         ],
+         "concept": "docker inspect's .State.Health.Log keeps the last probe results and their output: it tells you why a container is unhealthy",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A red foghorn, its mouth wide open"
+          },
+          {
+           "sense": "sound",
+           "text": "BWAAAH every ten seconds, never stopping"
+          },
+          {
+           "sense": "touch",
+           "text": "The horn vibrates so hard your teeth buzz"
+          },
+          {
+           "sense": "smell",
+           "text": "Diesel and sea fog"
+          },
+          {
+           "sense": "motion",
+           "text": "Each blast prints a line on a paper strip below"
+          },
+          {
+           "sense": "temperature",
+           "text": "Cold, wet fog clinging to it"
+          }
+         ],
+         "link": "Every blast leaves a line on the paper strip: every failed probe leaves its output in the health log.",
+         "body": "When a container shows `(unhealthy)`, don't guess. `docker inspect` keeps the last five probe results under `.State.Health.Log`, each with its exit code and **output**: a wrong port, a missing tool (no `curl` in the image), or a slow start. Fix the probe or the app, then recreate the container.",
+         "commands": [
+          {
+           "cmd": "docker inspect -f '{{json .State.Health.Log}}' CONTAINER | jq",
+           "desc": "The last probes with exit codes and output."
+          },
+          {
+           "cmd": "docker ps --filter health=unhealthy",
+           "desc": "Find every unhealthy container."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Where do you read why a healthcheck fails?",
+           "a": "In .State.Health.Log from docker inspect."
+          },
+          {
+           "q": "Name a common cause of an unhealthy container with a working app.",
+           "a": "The probe uses a wrong port or a tool missing from the image."
+          }
+         ],
+         "source": "https://docs.docker.com/reference/cli/docker/inspect/",
+         "task": {
+          "prompt": "`foghorn` (nginx:alpine) shows **(unhealthy)** although nginx works. Find out why, and replace it with a container named **`foghorn`** that is healthy.",
+          "hint": "Read .State.Health.Log. Which port does the probe ask, and which port does nginx listen on?",
+          "solution": "docker inspect -f '{{json .State.Health.Log}}' foghorn | jq\ndocker rm -f foghorn\ndocker run -d --name foghorn --health-cmd 'wget -q -O- localhost:80' --health-interval 2s nginx:alpine\nsleep 5",
+          "checks": [
+           {
+            "desc": "foghorn is healthy now",
+            "cmd": "docker inspect -f '{{.State.Health.Status}}' foghorn",
+            "expect": "^healthy$",
+            "verify": "docker ps --filter name=foghorn",
+            "see": "(healthy)"
+           },
+           {
+            "desc": "You read the health log",
+            "cmd": "grep -c 'Health' /root/.bash_history",
+            "expect": "^[1-9]",
+            "verify": "history | grep Health",
+            "see": "your inspect command"
+           }
+          ],
+          "setup": "docker run -d --name foghorn --health-cmd 'wget -q -T1 -O- localhost:8080' --health-interval 2s --health-retries 1 nginx:alpine >/dev/null; sleep 6",
+          "kind": "fix"
+         }
+        },
+        {
+         "id": "stop-grace",
+         "object": "Sand timer before the cannon",
+         "icon": "hourglass",
+         "colors": [
+          "#d4a373",
+          "#6b705c"
+         ],
+         "concept": "docker stop sends SIGTERM, waits a grace period (default 10 s), then kills with SIGKILL",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A sand timer on the cannon, fuse lit beside it"
+          },
+          {
+           "sense": "sound",
+           "text": "A polite bell first, then BOOM"
+          },
+          {
+           "sense": "touch",
+           "text": "Warm sand trickling through your fingers"
+          },
+          {
+           "sense": "smell",
+           "text": "Gunpowder smoke"
+          },
+          {
+           "sense": "motion",
+           "text": "Ten seconds to pack up, then the cannon fires anyway"
+          },
+          {
+           "sense": "temperature",
+           "text": "Heat from the burning fuse"
+          }
+         ],
+         "link": "A polite bell, ten seconds of sand, then the cannon: SIGTERM, grace period, SIGKILL.",
+         "body": "`docker stop` first sends **SIGTERM** so the app can finish requests and close files. If it is still running after the grace period (`-t`, default 10 seconds) Docker sends **SIGKILL**. An exit code of **143** means it stopped on SIGTERM, **137** means it was killed. Apps that ignore SIGTERM (often because a shell script is PID 1) always take the full 10 seconds.",
+         "commands": [
+          {
+           "cmd": "docker stop -t 30 CONTAINER",
+           "desc": "Give it 30 seconds to shut down cleanly."
+          },
+          {
+           "cmd": "docker kill CONTAINER",
+           "desc": "SIGKILL right away, no grace period."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What does docker stop send first?",
+           "a": "SIGTERM, then SIGKILL after the grace period."
+          },
+          {
+           "q": "Exit code 137 vs 143?",
+           "a": "137 = killed with SIGKILL (or out of memory); 143 = stopped by SIGTERM."
+          }
+         ],
+         "source": "https://docs.docker.com/reference/cli/docker/container/stop/"
+        }
+       ]
+      },
+      {
+       "id": "keepers-quarters",
+       "name": "Keeper's quarters",
+       "size": 3,
+       "spots": [
+        {
+         "id": "logging-driver",
+         "object": "Ship's log with tear-off pages",
+         "icon": "book",
+         "colors": [
+          "#7f5539",
+          "#ede0d4"
+         ],
+         "concept": "Logs go through a logging driver; with json-file, --log-opt max-size and max-file rotate them",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A thick leather log book, old pages torn off and burning"
+          },
+          {
+           "sense": "sound",
+           "text": "Rrrrip, the oldest page comes off"
+          },
+          {
+           "sense": "touch",
+           "text": "Brittle old paper, crisp new paper"
+          },
+          {
+           "sense": "smell",
+           "text": "Burning paper in the stove"
+          },
+          {
+           "sense": "weight",
+           "text": "Always the same weight, no matter how long the voyage"
+          },
+          {
+           "sense": "motion",
+           "text": "The book never grows past three chapters"
+          }
+         ],
+         "link": "The log book tears off its oldest pages: log rotation keeps logs from filling the disk.",
+         "body": "Everything a container writes to stdout and stderr goes to its **logging driver**. The default `json-file` keeps it in a file that grows forever, a classic way to fill a disk. Limit it per container with `--log-opt max-size=10m --log-opt max-file=3`, or for all containers in the daemon's `daemon.json`. Other drivers (`local`, `syslog`, `journald`) send logs elsewhere.",
+         "commands": [
+          {
+           "cmd": "docker run -d --log-opt max-size=10m --log-opt max-file=3 nginx:alpine",
+           "desc": "Rotate at 10 MB, keep 3 files."
+          },
+          {
+           "cmd": "docker inspect -f '{{.HostConfig.LogConfig}}' CONTAINER",
+           "desc": "Driver and options in use."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What is the default logging driver?",
+           "a": "json-file."
+          },
+          {
+           "q": "Which options stop json-file logs from filling the disk?",
+           "a": "max-size and max-file."
+          }
+         ],
+         "source": "https://docs.docker.com/engine/logging/drivers/json-file/",
+         "task": {
+          "prompt": "Run **`logbook`** from `nginx:alpine` in the background with logs rotated at **1 MB**, keeping **3** files.",
+          "hint": "--log-opt max-size=1m --log-opt max-file=3",
+          "solution": "docker run -d --name logbook --log-opt max-size=1m --log-opt max-file=3 nginx:alpine",
+          "checks": [
+           {
+            "desc": "max-size is 1m",
+            "cmd": "docker inspect -f '{{index .HostConfig.LogConfig.Config \"max-size\"}}' logbook",
+            "expect": "^1m$",
+            "verify": "docker inspect logbook | jq '.[0].HostConfig.LogConfig'",
+            "see": "\"max-size\": \"1m\""
+           },
+           {
+            "desc": "max-file is 3",
+            "cmd": "docker inspect -f '{{index .HostConfig.LogConfig.Config \"max-file\"}}' logbook",
+            "expect": "^3$",
+            "verify": "docker inspect logbook | jq '.[0].HostConfig.LogConfig'",
+            "see": "\"max-file\": \"3\""
+           }
+          ]
+         }
+        },
+        {
+         "id": "stats",
+         "object": "Barometer with a twitching needle",
+         "icon": "compass",
+         "colors": [
+          "#264653",
+          "#e76f51"
+         ],
+         "concept": "docker stats shows live CPU, memory, network and disk I/O for each running container",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A brass barometer, its needle jittering left and right"
+          },
+          {
+           "sense": "sound",
+           "text": "A faint tick as the needle jumps"
+          },
+          {
+           "sense": "touch",
+           "text": "You tap the glass and it swings"
+          },
+          {
+           "sense": "smell",
+           "text": "Polished wood and storm air"
+          },
+          {
+           "sense": "motion",
+           "text": "The needle never stops moving"
+          },
+          {
+           "sense": "temperature",
+           "text": "The glass fogs as the weather turns"
+          }
+         ],
+         "link": "The needle shows the pressure right now: stats shows each container's load right now.",
+         "body": "`docker stats` streams one line per running container: CPU %, memory used against the limit, network and block I/O, and PIDs. `--no-stream` prints a single snapshot, handy in scripts, and `--format` picks columns. It is the quickest answer to 'which container is eating the machine?'.",
+         "commands": [
+          {
+           "cmd": "docker stats",
+           "desc": "Live usage, Ctrl+C to quit."
+          },
+          {
+           "cmd": "docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}'",
+           "desc": "One snapshot, chosen columns."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Which command shows live CPU and memory per container?",
+           "a": "docker stats."
+          },
+          {
+           "q": "How do you get a single snapshot instead of a live view?",
+           "a": "docker stats --no-stream."
+          }
+         ],
+         "source": "https://docs.docker.com/reference/cli/docker/container/stats/"
+        },
+        {
+         "id": "update",
+         "object": "Oil valve you turn while the lamp burns",
+         "icon": "kettle",
+         "colors": [
+          "#bb3e03",
+          "#94d2bd"
+         ],
+         "concept": "docker update changes limits and the restart policy of a running container without recreating it",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A brass valve wheel on a hissing oil pipe"
+          },
+          {
+           "sense": "sound",
+           "text": "Squeak as you turn it, the flame roars higher"
+          },
+          {
+           "sense": "touch",
+           "text": "Greasy wheel, warm from the pipe"
+          },
+          {
+           "sense": "smell",
+           "text": "Hot lamp oil"
+          },
+          {
+           "sense": "motion",
+           "text": "The lamp never goes out while you adjust it"
+          },
+          {
+           "sense": "temperature",
+           "text": "Heat rising from the flame"
+          }
+         ],
+         "link": "Turn the valve while the lamp burns: update limits while the container runs.",
+         "body": "Most settings are fixed when a container is created, but resources are not. `docker update` changes `--memory`, `--cpus`, `--pids-limit` and the `--restart` policy of a running container on the fly. Ports, volumes, networks and environment still need a new container.",
+         "commands": [
+          {
+           "cmd": "docker update --memory 256m --memory-swap 256m CONTAINER",
+           "desc": "Raise the memory limit live."
+          },
+          {
+           "cmd": "docker update --restart unless-stopped CONTAINER",
+           "desc": "Change the restart policy."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Can you change a running container's memory limit?",
+           "a": "Yes, with docker update."
+          },
+          {
+           "q": "Can docker update change published ports?",
+           "a": "No, ports need a new container."
+          }
+         ],
+         "source": "https://docs.docker.com/reference/cli/docker/container/update/",
+         "task": {
+          "prompt": "`lamp` is running with no limits. **Without recreating it**, give it a memory limit of **256 MB** (swap 256 MB too) and restart policy **always**.",
+          "hint": "docker update with --memory, --memory-swap and --restart",
+          "solution": "docker update --memory 256m --memory-swap 256m --restart always lamp",
+          "checks": [
+           {
+            "desc": "Memory limit is 256 MB",
+            "cmd": "docker inspect -f '{{.HostConfig.Memory}}' lamp",
+            "expect": "^268435456$",
+            "verify": "docker stats --no-stream lamp",
+            "see": "MEM LIMIT 256MiB"
+           },
+           {
+            "desc": "Restart policy is always",
+            "cmd": "docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' lamp",
+            "expect": "^always$",
+            "verify": "docker inspect lamp | jq '.[0].HostConfig.RestartPolicy'",
+            "see": "\"Name\": \"always\""
+           },
+           {
+            "desc": "It is the same container",
+            "cmd": "[ \"$(docker inspect -f '{{.Id}}' lamp)\" = \"$(cat /tmp/lamp.id)\" ] && echo same",
+            "expect": "^same$",
+            "verify": "docker ps --filter name=lamp",
+            "see": "Up for longer than your update"
+           }
+          ],
+          "setup": "docker run -d --name lamp nginx:alpine >/dev/null; docker inspect -f '{{.Id}}' lamp > /tmp/lamp.id"
+         }
+        }
+       ]
+      },
+      {
+       "id": "log-room",
+       "name": "Log room",
+       "size": 2,
+       "spots": [
+        {
+         "id": "oom",
+         "object": "Diver's suit that bursts at depth",
+         "icon": "anchor",
+         "colors": [
+          "#023e8a",
+          "#ffb703"
+         ],
+         "concept": "Exit code 137 with OOMKilled true means the container hit its memory limit and the kernel killed it",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A brass diving suit, seams split open, bubbles pouring out"
+          },
+          {
+           "sense": "sound",
+           "text": "A deep CRACK and a roar of bubbles"
+          },
+          {
+           "sense": "touch",
+           "text": "Freezing water rushing in at your knees"
+          },
+          {
+           "sense": "taste",
+           "text": "Salt water in your mouth"
+          },
+          {
+           "sense": "weight",
+           "text": "Crushing pressure from every side"
+          },
+          {
+           "sense": "motion",
+           "text": "Deeper, deeper, then the suit gives way all at once"
+          }
+         ],
+         "link": "Past its depth the suit bursts: past its memory limit the container is killed.",
+         "body": "When a container's processes use more memory than `--memory` allows, the kernel's OOM killer ends them. The container exits with code **137** and `docker inspect` shows `\"OOMKilled\": true`. Restarting won't help: raise the limit (or fix the leak). `docker ps -a` shows `Exited (137)`.",
+         "commands": [
+          {
+           "cmd": "docker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}}' CONTAINER",
+           "desc": "137 true = out of memory."
+          },
+          {
+           "cmd": "docker ps -a --filter exited=137",
+           "desc": "Containers that were killed."
+          }
+         ],
+         "cards": [
+          {
+           "q": "A container exited with 137 and OOMKilled true. What happened?",
+           "a": "It used more memory than its limit and the kernel killed it."
+          },
+          {
+           "q": "How do you fix it?",
+           "a": "Raise the memory limit or reduce the app's memory use."
+          }
+         ],
+         "source": "https://docs.docker.com/engine/containers/resource_constraints/#understand-the-risks-of-running-out-of-memory",
+         "task": {
+          "prompt": "`diver` keeps dying right after it starts. Find out **why**, then run it again as **`diver`** (same image and command) so that it stays up.",
+          "hint": "docker ps -a shows the exit code, docker inspect shows OOMKilled and HostConfig.Memory. Give it more room, e.g. 256m.",
+          "solution": "docker ps -a --filter name=diver\ndocker inspect -f '{{.State.ExitCode}} {{.State.OOMKilled}} {{.HostConfig.Memory}}' diver\ndocker rm diver\ndocker run -d --name diver --memory 256m --memory-swap 256m alpine:3.20 sh -c 'x=$(head -c 60000000 /dev/zero | tr \"\\\\0\" a); sleep 3600'",
+          "checks": [
+           {
+            "desc": "diver stays up",
+            "cmd": "sleep 3; docker inspect -f '{{.State.Running}}' diver",
+            "expect": "^true$",
+            "verify": "docker ps --filter name=diver",
+            "see": "diver Up"
+           },
+           {
+            "desc": "It has more room now",
+            "cmd": "docker inspect -f '{{.HostConfig.Memory}}' diver | awk '{print ($1 == 0 || $1 > 67108864) ? \"roomy\" : \"tight\"}'",
+            "expect": "^roomy$",
+            "verify": "docker stats --no-stream diver",
+            "see": "a MEM LIMIT above 64MiB"
+           },
+           {
+            "desc": "You looked at why",
+            "cmd": "grep -cE 'OOMKilled|ExitCode|ps -a' /root/.bash_history",
+            "expect": "^[1-9]",
+            "verify": "history | grep -E 'OOM|ps -a'",
+            "see": "your inspect or ps -a"
+           }
+          ],
+          "setup": "docker run -d --name diver --memory 24m --memory-swap 24m alpine:3.20 sh -c 'x=$(head -c 60000000 /dev/zero | tr \"\\\\0\" a); sleep 3600' >/dev/null; sleep 4",
+          "kind": "fix"
+         }
+        },
+        {
+         "id": "disk-cleanup",
+         "object": "Tide gauge flooding over its top mark",
+         "icon": "bucket",
+         "colors": [
+          "#0096c7",
+          "#caf0f8"
+         ],
+         "concept": "docker system df shows what takes space; prune commands remove only what nothing uses",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A tall striped pole, water lapping over the red line"
+          },
+          {
+           "sense": "sound",
+           "text": "Waves slapping louder and louder"
+          },
+          {
+           "sense": "touch",
+           "text": "Cold water already over your boots"
+          },
+          {
+           "sense": "smell",
+           "text": "Seaweed and wet stone"
+          },
+          {
+           "sense": "motion",
+           "text": "You pull the plug and only the dead water drains away"
+          },
+          {
+           "sense": "scale",
+           "text": "The tide fills the whole cellar"
+          }
+         ],
+         "link": "Read the gauge, then drain only the dead water: df first, then prune the unused.",
+         "body": "`docker system df` shows space used by images, containers, local volumes and build cache, and how much is **reclaimable**. Prune what nothing uses: `docker container prune` (stopped containers), `docker image prune` (dangling images; `-a` all unused ones), `docker builder prune`, `docker volume prune`. Running containers and their images are never touched.",
+         "commands": [
+          {
+           "cmd": "docker system df",
+           "desc": "Where the space went."
+          },
+          {
+           "cmd": "docker container prune -f && docker image prune -f",
+           "desc": "Remove stopped containers and dangling images."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Which command shows how much space Docker uses and what is reclaimable?",
+           "a": "docker system df."
+          },
+          {
+           "q": "Does docker image prune remove images used by running containers?",
+           "a": "No, never."
+          }
+         ],
+         "source": "https://docs.docker.com/engine/manage-resources/pruning/",
+         "task": {
+          "prompt": "The disk is filling up with leftovers. Remove **all stopped containers** and **all dangling images**, but keep the running `keeper` container.",
+          "hint": "docker system df, then container prune and image prune.",
+          "solution": "docker system df\ndocker container prune -f\ndocker image prune -f",
+          "checks": [
+           {
+            "desc": "No stopped containers",
+            "cmd": "docker ps -aq --filter status=exited | wc -l",
+            "expect": "^\\s*0$",
+            "verify": "docker ps -a --filter status=exited",
+            "see": "no rows"
+           },
+           {
+            "desc": "No dangling images",
+            "cmd": "docker images -q --filter dangling=true | wc -l",
+            "expect": "^\\s*0$",
+            "verify": "docker images --filter dangling=true",
+            "see": "no rows"
+           },
+           {
+            "desc": "keeper still runs",
+            "cmd": "docker inspect -f '{{.State.Running}}' keeper",
+            "expect": "^true$",
+            "verify": "docker ps --filter name=keeper",
+            "see": "keeper Up"
+           }
+          ],
+          "setup": "docker run -d --name keeper nginx:alpine >/dev/null; for i in 1 2 3 4; do docker run alpine:3.20 true >/dev/null; done; for i in 1 2; do printf 'FROM alpine:3.20\\nRUN echo %s > /v\\n' $i | docker build -q -t junk - >/dev/null; done",
+          "kind": "fix"
+         }
+        },
+        {
+         "id": "events",
+         "object": "Signal flags snapping on the mast",
+         "icon": "map",
+         "colors": [
+          "#d62828",
+          "#fcbf49"
+         ],
+         "concept": "docker events streams everything the daemon does: create, start, die, health changes, pulls",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A string of bright flags running up the mast"
+          },
+          {
+           "sense": "sound",
+           "text": "Flags snapping hard in the wind"
+          },
+          {
+           "sense": "touch",
+           "text": "Rough rope burning through your hands"
+          },
+          {
+           "sense": "smell",
+           "text": "Salt spray"
+          },
+          {
+           "sense": "motion",
+           "text": "A new flag goes up for every ship that moves"
+          },
+          {
+           "sense": "scale",
+           "text": "Visible from every ship on the horizon"
+          }
+         ],
+         "link": "A flag goes up for every move in the harbour: an event appears for every action of the daemon.",
+         "body": "`docker events` prints a live stream of what happens: containers created, started, killed, dying with an exit code, health status changes, images pulled, networks connected. Filter with `--filter container=NAME` or `--filter event=die`, and look back with `--since 1h`. It is how you catch a container that restarts in a loop.",
+         "commands": [
+          {
+           "cmd": "docker events --filter event=die --since 1h",
+           "desc": "Every container death in the last hour."
+          },
+          {
+           "cmd": "docker events --filter container=web",
+           "desc": "Live events for one container."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Which command shows a live stream of what the daemon does?",
+           "a": "docker events."
+          },
+          {
+           "q": "How do you see only container deaths from the past hour?",
+           "a": "docker events --filter event=die --since 1h."
+          }
+         ],
+         "source": "https://docs.docker.com/reference/cli/docker/system/events/"
+        }
+       ]
+      }
+     ],
+     "project": {
+      "title": "Keep the light on",
+      "intro": "Run a service the way you would in production: self-healing, observable, bounded.",
+      "prompt": "Run **`light`** from `nginx:alpine` on host port **8087** that restarts **unless stopped**, has a healthcheck (`wget -q -O- localhost`, every **5 s**), logs rotated at **5 MB × 3 files**, and a **128 MB** memory limit.",
+      "hint": "--restart, --health-cmd/--health-interval, --log-opt ×2, --memory, -p, all in one run.",
+      "solution": "docker run -d --name light -p 8087:80 --restart unless-stopped --health-cmd 'wget -q -O- localhost' --health-interval 5s --log-opt max-size=5m --log-opt max-file=3 --memory 128m nginx:alpine\nsleep 8",
+      "checks": [
+       {
+        "desc": "It answers on 8087",
+        "cmd": "curl -s -o /dev/null -w '%{http_code}' localhost:8087",
+        "expect": "^200$",
+        "verify": "curl -i localhost:8087",
+        "see": "HTTP/1.1 200 OK"
+       },
+       {
+        "desc": "Healthy",
+        "cmd": "docker inspect -f '{{.State.Health.Status}}' light",
+        "expect": "^healthy$",
+        "verify": "docker ps --filter name=light",
+        "see": "(healthy)"
+       },
+       {
+        "desc": "Restarts unless stopped",
+        "cmd": "docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' light",
+        "expect": "^unless-stopped$",
+        "verify": "docker inspect light | jq '.[0].HostConfig.RestartPolicy'",
+        "see": "unless-stopped"
+       },
+       {
+        "desc": "Logs rotate at 5m x 3, memory 128 MB",
+        "cmd": "docker inspect -f '{{index .HostConfig.LogConfig.Config \"max-size\"}} {{index .HostConfig.LogConfig.Config \"max-file\"}} {{.HostConfig.Memory}}' light",
+        "expect": "^5m 3 134217728$",
+        "verify": "docker inspect light | jq '.[0].HostConfig | {LogConfig, Memory}'",
+        "see": "max-size 5m, max-file 3, Memory 134217728"
+       }
+      ]
      }
     }
    ]

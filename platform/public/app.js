@@ -555,7 +555,7 @@ function taskBlock(host, { m, p, id, taskId, task, title, onPass }) {
   host.insertAdjacentHTML(
     "beforeend",
     `<div class="task">
-      <div class="row" style="justify-content:space-between"><span class="prompt">${rich(task.prompt)}</span>
+      <div class="row" style="justify-content:space-between"><span class="prompt">${task.kind === "fix" ? `<span class="badge fix" title="Something is broken on purpose: find out what, then repair it">🔧 Fix it</span> ` : ""}${rich(task.prompt)}</span>
         <span data-state>${p.tasks[taskId] ? `<span class="badge ok"><span class="star">★</span> Passed</span>` : `<span class="badge idle">Not done</span>`}</span></div>
       <ol class="small muted" style="margin:0;padding-left:18px"><li>Press <b>Start task</b>: the sandbox is wiped clean and prepared for this task in a second or two.</li>
         <li>Type in the terminal on the right. The lab watches the sandbox and gives you a <b>★</b> the moment it is right.</li></ol>

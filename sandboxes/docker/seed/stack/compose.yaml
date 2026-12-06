@@ -8,3 +8,8 @@ services:
       - cache
   cache:
     image: redis:7-alpine
+    volumes:
+      - cache-data:/data
+
+volumes:
+  cache-data:

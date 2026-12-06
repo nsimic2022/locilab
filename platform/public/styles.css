@@ -309,3 +309,4 @@ kbd { font-family: var(--mono); font-size: 12px; padding: 1px 6px; border: 1px s
 .ref-verify code { font-size: 13px; }
 .vcmd .row.tight, .ref-usage .row.tight { flex-shrink: 0; }
 .vcmd code { min-width: 0; }
+.badge.fix { background: #fff3cd; color: #7a4b00; border-color: #e0a800; margin-right: 4px; }
