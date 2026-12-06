@@ -1,0 +1,2229 @@
+{
+ "schema": 2,
+ "id": "kubernetes",
+ "title": "Kubernetes",
+ "tower": "The Kubernetes Tower",
+ "order": 3,
+ "summary": "Kubernetes from the official documentation, one concept per object, practised on a real one-node cluster: architecture and kubectl, Pods and workloads, Services and networking, configuration and storage, scheduling, security, troubleshooting and packaging.",
+ "sandbox": {
+  "kind": "kubernetes",
+  "snapshot": "kubectl get ns --no-headers 2>/dev/null | grep -vE '^kube-' ; echo '## workloads'; kubectl get deploy,sts,ds,job,cronjob,pods -A --no-headers 2>/dev/null | grep -v kube-system | head -40; echo '## network and config'; kubectl get svc,ing,netpol,cm,secret,pvc -A --no-headers 2>/dev/null | grep -vE 'kube-system|kube-root-ca|kubernetes ' | head -30; echo '## context namespace'; kubectl config view --minify -o jsonpath='{..namespace}'"
+ },
+ "levels": [
+  {
+   "id": "level-1",
+   "name": "The Control Tower",
+   "apartments": [
+    {
+     "id": "control-tower",
+     "name": "The Control Tower",
+     "entrance": "a glass door at the foot of a tower whose top is all radar dishes",
+     "summary": "What a cluster is and how you talk to it: control plane, nodes, kubectl, namespaces, declarative manifests, get and describe, kubeconfig contexts.",
+     "color": "#326ce5",
+     "rooms": [
+      {
+       "id": "radar-room",
+       "name": "Radar room",
+       "size": 3,
+       "spots": [
+        {
+         "id": "cluster",
+         "object": "Airport seen from the control tower",
+         "icon": "map",
+         "colors": [
+          "#326ce5",
+          "#ffffff"
+         ],
+         "concept": "A Kubernetes cluster is a control plane that decides plus worker nodes that run your containers",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "Runways and gates spread out below the tower windows"
+          },
+          {
+           "sense": "sound",
+           "text": "Engines rumbling, radio chatter in your headset"
+          },
+          {
+           "sense": "touch",
+           "text": "Cold glass under your palms"
+          },
+          {
+           "sense": "smell",
+           "text": "Jet fuel and coffee"
+          },
+          {
+           "sense": "motion",
+           "text": "The tower decides; planes on the ground do the flying"
+          },
+          {
+           "sense": "scale",
+           "text": "One tower, dozens of gates"
+          }
+         ],
+         "link": "The tower decides, the gates do the work: the control plane decides, the nodes run containers.",
+         "body": "A **cluster** has a **control plane** (the brains: API server, etcd, scheduler, controller manager) and **worker nodes** (machines that run your Pods). You never start containers by hand: you tell the API server what you want, and the cluster makes it so on some node. This sandbox is a one-node k3s cluster where the node is both control plane and worker.",
+         "commands": [
+          {
+           "cmd": "kubectl cluster-info",
+           "desc": "Where the control plane answers."
+          },
+          {
+           "cmd": "kubectl get nodes -o wide",
+           "desc": "The machines in the cluster."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Name the two halves of a cluster.",
+           "a": "The control plane and the worker nodes."
+          },
+          {
+           "q": "Do you start containers on nodes yourself?",
+           "a": "No, you declare what you want and the cluster schedules it."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/overview/components/"
+        },
+        {
+         "id": "control-plane",
+         "object": "Air-traffic controllers around one radar screen",
+         "icon": "tv",
+         "colors": [
+          "#1d3557",
+          "#a8dadc"
+         ],
+         "concept": "The control plane: kube-apiserver (front door), etcd (state), scheduler (placement), controller manager (reconcile)",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "Four controllers hunched over one glowing green screen"
+          },
+          {
+           "sense": "sound",
+           "text": "Clipped voices: 'cleared', 'hold', 'gate seven'"
+          },
+          {
+           "sense": "touch",
+           "text": "The warm plastic of the desk"
+          },
+          {
+           "sense": "smell",
+           "text": "Burnt coffee"
+          },
+          {
+           "sense": "motion",
+           "text": "One records, one assigns gates, one checks, one answers the radio"
+          },
+          {
+           "sense": "temperature",
+           "text": "Hot electronics, cold air conditioning"
+          }
+         ],
+         "link": "Four controllers, four jobs, one screen: apiserver, etcd, scheduler, controllers.",
+         "body": "**kube-apiserver** is the only door: kubectl and every component talk to it. **etcd** stores the cluster's state. The **scheduler** picks a node for each new Pod. The **controller manager** runs control loops that compare desired with actual state and fix the difference (e.g. start a missing replica). In k3s they run inside one `k3s server` process.",
+         "commands": [
+          {
+           "cmd": "kubectl get --raw /readyz?verbose",
+           "desc": "Health checks of the API server."
+          },
+          {
+           "cmd": "kubectl get events -A --sort-by=.lastTimestamp",
+           "desc": "What the control plane has been doing."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Which component stores the cluster state?",
+           "a": "etcd."
+          },
+          {
+           "q": "Which component chooses the node for a Pod?",
+           "a": "The scheduler."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/overview/components/#control-plane-components"
+        },
+        {
+         "id": "node",
+         "object": "Ground crew at a gate, one per plane",
+         "icon": "toolbox",
+         "colors": [
+          "#f4a261",
+          "#264653"
+         ],
+         "concept": "Each node runs the kubelet (starts Pods via the container runtime) and kube-proxy (Service networking)",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "Crews in orange vests waving batons at each gate"
+          },
+          {
+           "sense": "sound",
+           "text": "Whining tugs and shouted checklists"
+          },
+          {
+           "sense": "touch",
+           "text": "Vibrating tarmac under your boots"
+          },
+          {
+           "sense": "smell",
+           "text": "Exhaust and rubber"
+          },
+          {
+           "sense": "motion",
+           "text": "They do exactly what the tower radios down, then report back"
+          },
+          {
+           "sense": "scale",
+           "text": "A crew at every single gate"
+          }
+         ],
+         "link": "The gate crew does what the tower radios and reports back: the kubelet runs Pods and reports status.",
+         "body": "A **node** is a machine (VM or physical) in the cluster. Its **kubelet** watches the API server for Pods assigned to it, asks the **container runtime** (containerd) to start them, runs probes and reports status back. **kube-proxy** (or its replacement) programs Service routing. `kubectl get nodes` shows whether each kubelet is Ready.",
+         "commands": [
+          {
+           "cmd": "kubectl get nodes",
+           "desc": "Ready or NotReady per node."
+          },
+          {
+           "cmd": "kubectl describe node sandbox",
+           "desc": "Capacity, conditions, Pods on it."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Which agent on every node starts the Pods?",
+           "a": "The kubelet."
+          },
+          {
+           "q": "Which runtime does the kubelet use here?",
+           "a": "containerd."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/architecture/nodes/",
+         "task": {
+          "prompt": "Write the **name of the cluster's node** into **`/workspace/node.txt`**.",
+          "hint": "kubectl get nodes -o name, or -o jsonpath",
+          "solution": "kubectl get nodes\nkubectl get nodes -o jsonpath='{.items[0].metadata.name}' > /workspace/node.txt",
+          "checks": [
+           {
+            "desc": "node.txt names the node",
+            "cmd": "cat /workspace/node.txt",
+            "expect": "^sandbox$",
+            "verify": "kubectl get nodes",
+            "see": "NAME sandbox, STATUS Ready"
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "id": "briefing-room",
+       "name": "Briefing room",
+       "size": 3,
+       "spots": [
+        {
+         "id": "kubectl",
+         "object": "Headset microphone to the tower",
+         "icon": "radio",
+         "colors": [
+          "#212529",
+          "#4cc9f0"
+         ],
+         "concept": "kubectl sends your requests to the API server: kubectl VERB RESOURCE [NAME] [flags]",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A headset with a boom mic and a red talk button"
+          },
+          {
+           "sense": "sound",
+           "text": "A click, a hiss, then 'tower, go ahead'"
+          },
+          {
+           "sense": "touch",
+           "text": "Foam earpads warm on your ears"
+          },
+          {
+           "sense": "smell",
+           "text": "Plastic and stale breath"
+          },
+          {
+           "sense": "motion",
+           "text": "Press, speak, release, wait for the answer"
+          },
+          {
+           "sense": "scale",
+           "text": "One small button reaches the whole airport"
+          }
+         ],
+         "link": "Press the button and the tower answers: kubectl talks to the API server.",
+         "body": "Every kubectl command is an HTTP call to the API server: `kubectl get pods`, `kubectl describe deployment web`, `kubectl delete svc api`. The pattern is **verb, resource type, optional name, flags** (`-n NAMESPACE`, `-o yaml`, `-l app=web`). `-v=6` shows the HTTP requests. Here `k` is an alias for kubectl, with tab completion.",
+         "commands": [
+          {
+           "cmd": "kubectl get pods -A",
+           "desc": "Pods in every namespace."
+          },
+          {
+           "cmd": "kubectl get pods -v=6",
+           "desc": "See the API calls kubectl makes."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What does kubectl talk to?",
+           "a": "The kube-apiserver."
+          },
+          {
+           "q": "What is the general shape of a kubectl command?",
+           "a": "kubectl VERB RESOURCE [NAME] [flags]."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/reference/kubectl/"
+        },
+        {
+         "id": "namespace",
+         "object": "Colour-coded terminals in the airport",
+         "icon": "map",
+         "colors": [
+          "#e76f51",
+          "#2a9d8f"
+         ],
+         "concept": "Namespaces divide one cluster into named groups of resources; names only need to be unique within one",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "Terminal A in red, terminal B in green, signs everywhere"
+          },
+          {
+           "sense": "sound",
+           "text": "Announcements only for your terminal"
+          },
+          {
+           "sense": "touch",
+           "text": "Coloured lines on the floor under your feet"
+          },
+          {
+           "sense": "smell",
+           "text": "Each terminal's own café"
+          },
+          {
+           "sense": "motion",
+           "text": "Gate 7 exists in both terminals, no confusion"
+          },
+          {
+           "sense": "scale",
+           "text": "One airport, many terminals"
+          }
+         ],
+         "link": "Gate 7 in terminal A and gate 7 in terminal B: the same name in two namespaces.",
+         "body": "A **namespace** scopes names, permissions and quotas: `web` in `shop` and `web` in `blog` are different objects. Commands work in `default` unless you pass `-n NAME` (or `-A` for all). System components live in `kube-system`. Nodes, PersistentVolumes and namespaces themselves are cluster-wide, not namespaced. Deleting a namespace deletes everything inside it.",
+         "commands": [
+          {
+           "cmd": "kubectl create namespace tower",
+           "desc": "Make a namespace."
+          },
+          {
+           "cmd": "kubectl get pods -n kube-system",
+           "desc": "Look into another namespace."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Can two Pods share a name?",
+           "a": "Yes, if they are in different namespaces."
+          },
+          {
+           "q": "What happens to resources when you delete their namespace?",
+           "a": "They are deleted too."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/overview/working-with-objects/namespaces/",
+         "task": {
+          "prompt": "Create a namespace called **`tower`**.",
+          "hint": "kubectl create namespace",
+          "solution": "kubectl create namespace tower\nkubectl get ns",
+          "checks": [
+           {
+            "desc": "Namespace tower exists",
+            "cmd": "kubectl get ns/tower -o jsonpath='{.status.phase}'",
+            "expect": "^Active$",
+            "verify": "kubectl get ns tower",
+            "see": "tower   Active"
+           }
+          ]
+         }
+        },
+        {
+         "id": "api-resources",
+         "object": "Wall chart of every aircraft type",
+         "icon": "painting",
+         "colors": [
+          "#8d99ae",
+          "#2b2d42"
+         ],
+         "concept": "kubectl api-resources lists every kind the cluster knows; kubectl explain documents each field",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A poster of silhouettes: jets, props, helicopters, gliders"
+          },
+          {
+           "sense": "sound",
+           "text": "You tap each silhouette and a voice reads its specs"
+          },
+          {
+           "sense": "touch",
+           "text": "Laminated plastic, slightly sticky"
+          },
+          {
+           "sense": "smell",
+           "text": "Printer toner"
+          },
+          {
+           "sense": "motion",
+           "text": "Your finger slides from type to wingspan to fuel load"
+          },
+          {
+           "sense": "scale",
+           "text": "Dozens of types, hundreds of fields"
+          }
+         ],
+         "link": "Every aircraft type on one chart, specs on demand: api-resources and explain.",
+         "body": "`kubectl api-resources` lists every resource type with its short name (`po`, `deploy`, `svc`), API group and whether it is namespaced. `kubectl explain deployment.spec.strategy` prints the documentation for any field, straight from the cluster, so you can write YAML without leaving the terminal. `--recursive` shows the whole tree.",
+         "commands": [
+          {
+           "cmd": "kubectl api-resources --namespaced=false",
+           "desc": "Cluster-wide kinds."
+          },
+          {
+           "cmd": "kubectl explain pod.spec.containers.ports",
+           "desc": "Documentation for one field."
+          }
+         ],
+         "cards": [
+          {
+           "q": "How do you find the short name for deployments?",
+           "a": "kubectl api-resources (it's deploy)."
+          },
+          {
+           "q": "How do you read the docs for a field offline?",
+           "a": "kubectl explain RESOURCE.field."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_explain/",
+         "task": {
+          "prompt": "Using `kubectl api-resources`, write the **short name of `persistentvolumeclaims`** into **`/workspace/short.txt`**.",
+          "hint": "kubectl api-resources | grep persistentvolumeclaims",
+          "solution": "kubectl api-resources | grep persistentvolumeclaims\necho pvc > /workspace/short.txt",
+          "checks": [
+           {
+            "desc": "short.txt says pvc",
+            "cmd": "cat /workspace/short.txt",
+            "expect": "^pvc$",
+            "verify": "kubectl api-resources | grep claims",
+            "see": "persistentvolumeclaims  pvc"
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "id": "logbook-room",
+       "name": "Logbook room",
+       "size": 3,
+       "spots": [
+        {
+         "id": "apply",
+         "object": "Flight plan filed with the tower",
+         "icon": "book",
+         "colors": [
+          "#ffd166",
+          "#073b4c"
+         ],
+         "concept": "kubectl apply -f sends a YAML manifest of desired state; Kubernetes creates or updates objects to match",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A typed flight plan slid under the glass"
+          },
+          {
+           "sense": "sound",
+           "text": "A rubber stamp: FILED"
+          },
+          {
+           "sense": "touch",
+           "text": "Carbon paper, slightly greasy"
+          },
+          {
+           "sense": "smell",
+           "text": "Typewriter ribbon"
+          },
+          {
+           "sense": "weight",
+           "text": "One sheet, binding for the whole flight"
+          },
+          {
+           "sense": "motion",
+           "text": "File it again with changes and the plan is updated, not duplicated"
+          }
+         ],
+         "link": "File the plan and the tower makes it happen: apply a manifest and the cluster makes it so.",
+         "body": "A **manifest** is YAML with `apiVersion`, `kind`, `metadata` (name, labels) and `spec` (what you want). `kubectl apply -f file.yaml` creates the object or updates it to match; apply the same file again and nothing changes. This **declarative** style (write desired state, keep it in Git) is how real clusters are run. `kubectl diff -f` previews changes, `kubectl delete -f` removes what a file created.",
+         "commands": [
+          {
+           "cmd": "kubectl apply -f /workspace/radar.yaml",
+           "desc": "Create or update from a file."
+          },
+          {
+           "cmd": "kubectl diff -f /workspace/radar.yaml",
+           "desc": "What apply would change."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What four top-level fields does a manifest have?",
+           "a": "apiVersion, kind, metadata, spec."
+          },
+          {
+           "q": "What happens if you apply an unchanged file twice?",
+           "a": "Nothing: the object already matches."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/overview/working-with-objects/object-management/",
+         "task": {
+          "prompt": "`/workspace/radar.yaml` describes a Pod. **Create it with `kubectl apply`** and wait until it runs.",
+          "hint": "kubectl apply -f FILE; kubectl wait --for=condition=Ready pod/radar",
+          "solution": "kubectl apply -f /workspace/radar.yaml\nkubectl wait --for=condition=Ready pod/radar --timeout=90s",
+          "checks": [
+           {
+            "desc": "Pod radar is Running",
+            "cmd": "kubectl get pod/radar -o jsonpath='{.status.phase}'",
+            "expect": "^Running$",
+            "verify": "kubectl get pod radar",
+            "see": "radar 1/1 Running"
+           },
+           {
+            "desc": "It was applied (last-applied annotation)",
+            "cmd": "kubectl get pod radar -o jsonpath='{.metadata.annotations}'",
+            "expect": "last-applied-configuration",
+            "verify": "kubectl get pod radar -o yaml | head -12",
+            "see": "kubectl.kubernetes.io/last-applied-configuration"
+           }
+          ],
+          "setup": "mkdir -p $(dirname /workspace/radar.yaml) && cat > /workspace/radar.yaml <<'YAML'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: radar\n  labels:\n    app: radar\nspec:\n  containers:\n    - name: web\n      image: nginx:alpine\n      ports:\n        - containerPort: 80\nYAML"
+         }
+        },
+        {
+         "id": "get-describe",
+         "object": "Arrivals board and the detailed flight card",
+         "icon": "tv",
+         "colors": [
+          "#003049",
+          "#fcbf49"
+         ],
+         "concept": "kubectl get lists objects (-o wide, -o yaml, -o jsonpath); kubectl describe shows details and recent events",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A flickering board of rows, a printed card for each flight"
+          },
+          {
+           "sense": "sound",
+           "text": "Split-flap letters clattering"
+          },
+          {
+           "sense": "touch",
+           "text": "The card's glossy surface"
+          },
+          {
+           "sense": "smell",
+           "text": "Warm electronics"
+          },
+          {
+           "sense": "motion",
+           "text": "Glance at the board; pull the card when something's odd"
+          },
+          {
+           "sense": "scale",
+           "text": "The board shows hundreds, the card shows one in full"
+          }
+         ],
+         "link": "The board for the overview, the card for the details: get, then describe.",
+         "body": "`kubectl get pods` gives one line per object; `-o wide` adds IP and node, `-o yaml` the full object, `-o jsonpath='{.status.podIP}'` a single field, `-w` watches for changes. `kubectl describe pod NAME` is human-oriented: containers, conditions, mounted volumes and, at the bottom, **Events**, usually the first place to look when something is wrong.",
+         "commands": [
+          {
+           "cmd": "kubectl get pod radar -o wide",
+           "desc": "IP and node too."
+          },
+          {
+           "cmd": "kubectl describe pod radar",
+           "desc": "Details and Events."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Where do you look first when a Pod misbehaves?",
+           "a": "The Events at the bottom of kubectl describe."
+          },
+          {
+           "q": "How do you print one field?",
+           "a": "-o jsonpath='{.path}'."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/reference/kubectl/quick-reference/#viewing-and-finding-resources",
+         "task": {
+          "prompt": "Pod `radar` is running. Write its **Pod IP address** into **`/workspace/ip.txt`**.",
+          "hint": "kubectl get pod radar -o wide, or -o jsonpath='{.status.podIP}'",
+          "solution": "kubectl get pod radar -o wide\nkubectl get pod radar -o jsonpath='{.status.podIP}' > /workspace/ip.txt",
+          "checks": [
+           {
+            "desc": "ip.txt holds radar's IP",
+            "cmd": "[ \"$(cat /workspace/ip.txt 2>/dev/null)\" = \"$(kubectl get pod radar -o jsonpath='{.status.podIP}')\" ] && echo match",
+            "expect": "^match$",
+            "verify": "kubectl get pod radar -o wide",
+            "see": "the IP column"
+           }
+          ],
+          "setup": "mkdir -p $(dirname /workspace/radar.yaml) && cat > /workspace/radar.yaml <<'YAML'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: radar\n  labels:\n    app: radar\nspec:\n  containers:\n    - name: web\n      image: nginx:alpine\n      ports:\n        - containerPort: 80\nYAML && kubectl apply -f /workspace/radar.yaml >/dev/null && kubectl wait --for=condition=Ready pod/radar --timeout=120s >/dev/null"
+         }
+        },
+        {
+         "id": "kubeconfig",
+         "object": "Radio frequency card clipped to the dashboard",
+         "icon": "radio",
+         "colors": [
+          "#ef476f",
+          "#118ab2"
+         ],
+         "concept": "kubeconfig holds clusters, users and contexts; a context picks a cluster, a user and a default namespace",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A laminated card listing frequencies per airport"
+          },
+          {
+           "sense": "sound",
+           "text": "The dial clicks to a new channel"
+          },
+          {
+           "sense": "touch",
+           "text": "A knurled metal tuning knob"
+          },
+          {
+           "sense": "smell",
+           "text": "Old cockpit leather"
+          },
+          {
+           "sense": "motion",
+           "text": "Turn the dial and you're talking to another tower"
+          },
+          {
+           "sense": "scale",
+           "text": "Every airport you'll ever call, on one card"
+          }
+         ],
+         "link": "Turn the dial to another tower: switch the context.",
+         "body": "kubectl reads `~/.kube/config` (or `$KUBECONFIG`). It lists **clusters** (API server address, CA), **users** (credentials) and **contexts** that combine a cluster, a user and a default **namespace**. `kubectl config get-contexts` lists them, `use-context` switches, and `kubectl config set-context --current --namespace=tower` makes `-n tower` the default.",
+         "commands": [
+          {
+           "cmd": "kubectl config get-contexts",
+           "desc": "Contexts; the current one has a *."
+          },
+          {
+           "cmd": "kubectl config set-context --current --namespace=tower",
+           "desc": "Default to namespace tower."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What three things does a context combine?",
+           "a": "A cluster, a user and a default namespace."
+          },
+          {
+           "q": "How do you change the default namespace?",
+           "a": "kubectl config set-context --current --namespace=NAME."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/configuration/organize-cluster-access-kubeconfig/",
+         "task": {
+          "prompt": "Namespace `tower` exists. Make it the **default namespace** of your current context, so `kubectl get pods` looks there.",
+          "hint": "kubectl config set-context --current --namespace=...",
+          "solution": "kubectl config set-context --current --namespace=tower\nkubectl config get-contexts",
+          "checks": [
+           {
+            "desc": "The current context uses namespace tower",
+            "cmd": "kubectl config view --minify -o jsonpath='{..namespace}'",
+            "expect": "^tower$",
+            "verify": "kubectl config get-contexts",
+            "see": "* default ... tower"
+           }
+          ],
+          "setup": "kubectl create namespace tower >/dev/null"
+         }
+        }
+       ]
+      }
+     ],
+     "project": {
+      "title": "First flight",
+      "intro": "A namespace, a manifest you write yourself, and a context that points at it.",
+      "prompt": "Create namespace **`flight`**. Write **`/workspace/beacon.yaml`**: a Pod **`beacon`** in namespace `flight`, label **`app=beacon`**, one container `nginx:alpine` exposing port 80. Apply it, wait until it's Running, and make `flight` your **default namespace**.",
+      "hint": "kubectl run beacon --image=nginx:alpine -n flight --labels=app=beacon --port=80 --dry-run=client -o yaml > /workspace/beacon.yaml gives you a start.",
+      "solution": "kubectl create namespace flight\nkubectl run beacon --image=nginx:alpine -n flight --labels=app=beacon --port=80 --dry-run=client -o yaml > /workspace/beacon.yaml\nkubectl apply -f /workspace/beacon.yaml\nkubectl wait -n flight --for=condition=Ready pod/beacon --timeout=90s\nkubectl config set-context --current --namespace=flight",
+      "checks": [
+       {
+        "desc": "beacon.yaml describes the Pod",
+        "cmd": "grep -c 'kind: Pod' /workspace/beacon.yaml",
+        "expect": "^[1-9]",
+        "verify": "cat /workspace/beacon.yaml",
+        "see": "kind: Pod, name: beacon, namespace: flight"
+       },
+       {
+        "desc": "beacon runs in flight with app=beacon",
+        "cmd": "kubectl get pod/beacon -n flight -o jsonpath='{.status.phase} {.metadata.labels.app}'",
+        "expect": "^Running beacon$",
+        "verify": "kubectl get pods -n flight --show-labels",
+        "see": "beacon 1/1 Running app=beacon"
+       },
+       {
+        "desc": "flight is the default namespace",
+        "cmd": "kubectl config view --minify -o jsonpath='{..namespace}'",
+        "expect": "^flight$",
+        "verify": "kubectl config get-contexts",
+        "see": "flight in the NAMESPACE column"
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "id": "level-2",
+   "name": "Pods and Workloads",
+   "apartments": [
+    {
+     "id": "greenhouse",
+     "name": "The Greenhouse",
+     "entrance": "a misted glass door that swings open in a puff of warm air",
+     "summary": "Pods: the smallest unit; imperative run, manifests from --dry-run, labels and selectors, multi-container Pods, init containers, the Pod lifecycle, logs, exec and deletion.",
+     "color": "#52b788",
+     "rooms": [
+      {
+       "id": "seedbed",
+       "name": "Seedbed",
+       "size": 3,
+       "spots": [
+        {
+         "id": "pod",
+         "object": "Seed pod with several seeds sharing one shell",
+         "icon": "jar",
+         "colors": [
+          "#2d6a4f",
+          "#d8f3dc"
+         ],
+         "concept": "A Pod is the smallest deployable unit: one or more containers sharing a network namespace (IP, localhost) and volumes",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A green pod split open, seeds pressed side by side"
+          },
+          {
+           "sense": "sound",
+           "text": "A soft pop as the pod splits"
+          },
+          {
+           "sense": "touch",
+           "text": "Smooth seeds, damp inside the shell"
+          },
+          {
+           "sense": "smell",
+           "text": "Fresh green peas"
+          },
+          {
+           "sense": "motion",
+           "text": "Planted together, they sprout together"
+          },
+          {
+           "sense": "scale",
+           "text": "Tiny, the smallest thing you can plant"
+          }
+         ],
+         "link": "Seeds sharing one shell: containers sharing one Pod.",
+         "body": "Kubernetes never runs bare containers: it runs **Pods**. All containers in a Pod share one IP address (they talk over `localhost`), can share volumes, and are always scheduled together on the same node. Most Pods have one container. Pods are disposable: if one dies it is not repaired but replaced, usually by a controller such as a Deployment.",
+         "commands": [
+          {
+           "cmd": "kubectl run seed --image=nginx:alpine",
+           "desc": "Start a single Pod."
+          },
+          {
+           "cmd": "kubectl get pods -o wide",
+           "desc": "Each Pod's IP and node."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What do containers in one Pod share?",
+           "a": "The network namespace (IP, localhost) and volumes."
+          },
+          {
+           "q": "Are failed Pods repaired?",
+           "a": "No, they're replaced (by a controller)."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/workloads/pods/",
+         "task": {
+          "prompt": "Start a Pod **`seed`** from image **`nginx:alpine`** and wait until it is Running.",
+          "hint": "kubectl run NAME --image=IMAGE",
+          "solution": "kubectl run seed --image=nginx:alpine\nkubectl wait --for=condition=Ready pod/seed --timeout=90s",
+          "checks": [
+           {
+            "desc": "seed is Running",
+            "cmd": "kubectl get pod/seed -o jsonpath='{.status.phase}'",
+            "expect": "^Running$",
+            "verify": "kubectl get pod seed",
+            "see": "seed 1/1 Running"
+           },
+           {
+            "desc": "It runs nginx:alpine",
+            "cmd": "kubectl get pod/seed -o jsonpath='{.spec.containers[0].image}'",
+            "expect": "^nginx:alpine$",
+            "verify": "kubectl describe pod seed | grep Image:",
+            "see": "Image: nginx:alpine"
+           }
+          ]
+         }
+        },
+        {
+         "id": "dry-run",
+         "object": "Seed packet with the planting chart printed on it",
+         "icon": "book",
+         "colors": [
+          "#95d5b2",
+          "#1b4332"
+         ],
+         "concept": "kubectl ... --dry-run=client -o yaml prints a manifest without creating anything: the fastest way to start YAML",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A paper packet, a planting diagram printed on the back"
+          },
+          {
+           "sense": "sound",
+           "text": "Seeds rattling inside, unopened"
+          },
+          {
+           "sense": "touch",
+           "text": "Crisp paper, sealed flap"
+          },
+          {
+           "sense": "smell",
+           "text": "Dry paper and earth"
+          },
+          {
+           "sense": "motion",
+           "text": "You copy the chart, adjust it, then plant"
+          },
+          {
+           "sense": "scale",
+           "text": "Small packet, a whole bed's plan"
+          }
+         ],
+         "link": "Read the planting chart before opening the packet: --dry-run prints the YAML before creating anything.",
+         "body": "Typing YAML from memory is slow and error-prone. `kubectl run`, `kubectl create deployment`, `create service`, `create configmap`... all accept `--dry-run=client -o yaml`: they print the manifest they *would* send. Redirect it to a file, edit what you need, then `kubectl apply -f`. This is the standard exam and daily-work trick.",
+         "commands": [
+          {
+           "cmd": "kubectl run seed --image=nginx:alpine --dry-run=client -o yaml > pod.yaml",
+           "desc": "Generate a Pod manifest."
+          },
+          {
+           "cmd": "kubectl create deployment web --image=nginx:alpine --dry-run=client -o yaml",
+           "desc": "Generate a Deployment."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What does --dry-run=client -o yaml do?",
+           "a": "Prints the manifest without creating the object."
+          },
+          {
+           "q": "Why use it?",
+           "a": "To start YAML quickly and correctly, then edit and apply."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/reference/kubectl/conventions/#generators",
+         "task": {
+          "prompt": "**Without creating anything**, generate a manifest for a Pod **`sprout`** (`busybox:1.36`, command `sleep 3600`) into **`/workspace/sprout.yaml`**. Then apply it.",
+          "hint": "kubectl run sprout --image=busybox:1.36 --dry-run=client -o yaml -- sleep 3600 > FILE",
+          "solution": "kubectl run sprout --image=busybox:1.36 --dry-run=client -o yaml -- sleep 3600 > /workspace/sprout.yaml\nkubectl apply -f /workspace/sprout.yaml\nkubectl wait --for=condition=Ready pod/sprout --timeout=90s",
+          "checks": [
+           {
+            "desc": "sprout.yaml is a Pod manifest",
+            "cmd": "grep -cE '^kind: Pod$|name: sprout' /workspace/sprout.yaml",
+            "expect": "^[2-9]",
+            "verify": "cat /workspace/sprout.yaml",
+            "see": "kind: Pod, name: sprout, image: busybox:1.36"
+           },
+           {
+            "desc": "sprout is Running",
+            "cmd": "kubectl get pod/sprout -o jsonpath='{.status.phase}'",
+            "expect": "^Running$",
+            "verify": "kubectl get pod sprout",
+            "see": "sprout 1/1 Running"
+           },
+           {
+            "desc": "It runs sleep 3600",
+            "cmd": "kubectl get pod/sprout -o jsonpath='{.spec.containers[0].args[*]}'",
+            "expect": "sleep 3600",
+            "verify": "kubectl get pod sprout -o yaml | grep -A3 args",
+            "see": "- sleep, - \"3600\""
+           }
+          ]
+         }
+        },
+        {
+         "id": "labels",
+         "object": "Coloured plant labels stuck in the soil",
+         "icon": "plant",
+         "colors": [
+          "#ffb703",
+          "#2a9d8f"
+         ],
+         "concept": "Labels are key=value tags on objects; selectors (-l) pick objects by label, and controllers and Services rely on them",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "Rows of plastic labels: yellow tomato, red pepper"
+          },
+          {
+           "sense": "sound",
+           "text": "Labels squeaking into wet soil"
+          },
+          {
+           "sense": "touch",
+           "text": "Smooth plastic, soil-crusted tip"
+          },
+          {
+           "sense": "smell",
+           "text": "Wet compost"
+          },
+          {
+           "sense": "motion",
+           "text": "Water every yellow-labelled pot, skip the rest"
+          },
+          {
+           "sense": "scale",
+           "text": "Hundreds of pots, sorted by a word"
+          }
+         ],
+         "link": "Water every pot with a yellow label: act on every object matching a label.",
+         "body": "Labels (`app=web`, `tier=frontend`, `env=prod`) are how Kubernetes groups things. `kubectl get pods -l app=web` selects them, `kubectl label pod seed tier=front` adds one (`--overwrite` to change, `tier-` to remove). Deployments find their Pods and Services find their endpoints **only** through label selectors, so a typo in a label silently disconnects them.",
+         "commands": [
+          {
+           "cmd": "kubectl label pod seed tier=front",
+           "desc": "Add a label."
+          },
+          {
+           "cmd": "kubectl get pods -l tier=front --show-labels",
+           "desc": "Select by label."
+          }
+         ],
+         "cards": [
+          {
+           "q": "How do Services find their Pods?",
+           "a": "By label selector."
+          },
+          {
+           "q": "How do you remove label tier from a Pod?",
+           "a": "kubectl label pod NAME tier-."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/",
+         "task": {
+          "prompt": "Pods `tomato`, `pepper` and `weed` are running. Add the label **`bed=south`** to **tomato and pepper** only, then delete every Pod **without** that label.",
+          "hint": "kubectl label pod tomato pepper bed=south; kubectl delete pods -l '!bed'",
+          "solution": "kubectl label pod tomato pepper bed=south\nkubectl get pods --show-labels\nkubectl delete pods -l '!bed' --grace-period=1",
+          "checks": [
+           {
+            "desc": "tomato and pepper have bed=south",
+            "cmd": "kubectl get pods -l bed=south -o jsonpath='{.items[*].metadata.name}'",
+            "expect": "^pepper tomato$",
+            "verify": "kubectl get pods --show-labels",
+            "see": "bed=south on pepper and tomato"
+           },
+           {
+            "desc": "weed is gone",
+            "cmd": "kubectl get pod weed -o name 2>&1 | grep -c NotFound",
+            "expect": "^1$",
+            "verify": "kubectl get pods",
+            "see": "no weed"
+           }
+          ],
+          "setup": "for p in tomato pepper weed; do kubectl run $p --image=busybox:1.36 -- sleep 3600 >/dev/null; done; kubectl wait --for=condition=Ready pod --all --timeout=90s >/dev/null"
+         }
+        }
+       ]
+      },
+      {
+       "id": "potting-shed",
+       "name": "Potting shed",
+       "size": 3,
+       "spots": [
+        {
+         "id": "sidecar",
+         "object": "Two plants sharing one pot and one water tray",
+         "icon": "vase",
+         "colors": [
+          "#606c38",
+          "#fefae0"
+         ],
+         "concept": "Multi-container Pods: a helper (sidecar) shares the Pod's volumes and localhost with the main container",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A tomato and a basil plant in one big pot"
+          },
+          {
+           "sense": "sound",
+           "text": "Water trickling into the shared tray"
+          },
+          {
+           "sense": "touch",
+           "text": "Their roots tangled in the same soil"
+          },
+          {
+           "sense": "smell",
+           "text": "Tomato leaves and basil"
+          },
+          {
+           "sense": "motion",
+           "text": "One drinks, the other feels it"
+          },
+          {
+           "sense": "scale",
+           "text": "One pot, two lives"
+          }
+         ],
+         "link": "Two plants, one pot, one tray: two containers, one Pod, shared volume.",
+         "body": "A Pod may hold several containers that cooperate: a log shipper reading the app's log files, a proxy, a file syncer. They share an `emptyDir` volume for files and `localhost` for network calls, start together and die with the Pod. Each container still has its own image, logs (`kubectl logs POD -c NAME`) and resource limits.",
+         "commands": [
+          {
+           "cmd": "kubectl logs garden -c reader",
+           "desc": "Logs of one container in a Pod."
+          },
+          {
+           "cmd": "kubectl exec garden -c writer -- ls /shared",
+           "desc": "Run a command in one container."
+          }
+         ],
+         "cards": [
+          {
+           "q": "How do containers in one Pod share files?",
+           "a": "Through a shared volume such as emptyDir."
+          },
+          {
+           "q": "How do you read one container's logs?",
+           "a": "kubectl logs POD -c CONTAINER."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/workloads/pods/sidecar-containers/",
+         "task": {
+          "prompt": "Create a Pod **`garden`** with **two containers** sharing an **`emptyDir`** volume at `/shared`: **`writer`** (`busybox:1.36`) runs `sh -c 'while true; do date >> /shared/log; sleep 2; done'` and **`reader`** (`busybox:1.36`) runs `tail -f /shared/log`.",
+          "hint": "Write a Pod YAML with volumes: [{name: shared, emptyDir: {}}] and volumeMounts in both containers.",
+          "solution": "cat > /workspace/garden.yaml <<'YAML'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: garden\nspec:\n  volumes:\n    - name: shared\n      emptyDir: {}\n  containers:\n    - name: writer\n      image: busybox:1.36\n      command: [\"sh\", \"-c\", \"while true; do date >> /shared/log; sleep 2; done\"]\n      volumeMounts: [{name: shared, mountPath: /shared}]\n    - name: reader\n      image: busybox:1.36\n      command: [\"tail\", \"-f\", \"/shared/log\"]\n      volumeMounts: [{name: shared, mountPath: /shared}]\nYAML\nkubectl apply -f /workspace/garden.yaml\nkubectl wait --for=condition=Ready pod/garden --timeout=90s\nsleep 5\nkubectl logs garden -c reader",
+          "checks": [
+           {
+            "desc": "garden has writer and reader",
+            "cmd": "kubectl get pod/garden -o jsonpath='{.spec.containers[*].name}'",
+            "expect": "^writer reader$|^reader writer$",
+            "verify": "kubectl get pod garden",
+            "see": "garden 2/2 Running"
+           },
+           {
+            "desc": "Both are ready",
+            "cmd": "kubectl get pod/garden -o jsonpath='{.status.containerStatuses[*].ready}'",
+            "expect": "^true true$",
+            "verify": "kubectl get pod garden",
+            "see": "2/2"
+           },
+           {
+            "desc": "reader sees what writer writes",
+            "cmd": "kubectl logs garden -c reader --tail=1",
+            "expect": "\\d{2}:\\d{2}:\\d{2}",
+            "verify": "kubectl logs garden -c reader",
+            "see": "a date line every 2 seconds"
+           }
+          ]
+         }
+        },
+        {
+         "id": "init-container",
+         "object": "Gardener who prepares the soil before planting",
+         "icon": "bucket",
+         "colors": [
+          "#7f5539",
+          "#ede0d4"
+         ],
+         "concept": "Init containers run to completion, in order, before the app containers start: setup, waiting, fetching files",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A gardener turning compost into an empty bed"
+          },
+          {
+           "sense": "sound",
+           "text": "The fork crunching into soil"
+          },
+          {
+           "sense": "touch",
+           "text": "Warm, crumbly earth"
+          },
+          {
+           "sense": "smell",
+           "text": "Rich compost"
+          },
+          {
+           "sense": "motion",
+           "text": "Only when he's finished are the seedlings planted"
+          },
+          {
+           "sense": "temperature",
+           "text": "Steam rising from the compost"
+          }
+         ],
+         "link": "The soil is prepared before anything is planted: init containers finish before the app starts.",
+         "body": "`initContainers` run one after another and must each **exit successfully** before the main containers start; if one fails, the Pod restarts it. Use them to wait for a dependency (`until nslookup db; do sleep 1; done`), render config, or download files into a shared volume. While they run, `kubectl get pod` shows `Init:0/1`.",
+         "commands": [
+          {
+           "cmd": "kubectl get pod web",
+           "desc": "Init:0/1 while init containers run."
+          },
+          {
+           "cmd": "kubectl logs web -c prepare",
+           "desc": "Logs of an init container."
+          }
+         ],
+         "cards": [
+          {
+           "q": "When do app containers start?",
+           "a": "After every init container exited successfully."
+          },
+          {
+           "q": "What does Init:0/1 mean?",
+           "a": "The first of one init container hasn't finished yet."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/workloads/pods/init-containers/",
+         "task": {
+          "prompt": "Create Pod **`bed`**: an **init container** `prepare` (`busybox:1.36`) writes `<h1>soil ready</h1>` into `/data/index.html`; the main container **`web`** (`nginx:alpine`) serves `/data` as `/usr/share/nginx/html`. Use an `emptyDir` volume.",
+          "hint": "volumes: data emptyDir; initContainers[prepare] mounts /data; containers[web] mounts the same volume at /usr/share/nginx/html.",
+          "solution": "cat > /workspace/bed.yaml <<'YAML'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: bed\nspec:\n  volumes:\n    - name: data\n      emptyDir: {}\n  initContainers:\n    - name: prepare\n      image: busybox:1.36\n      command: [\"sh\", \"-c\", \"echo '<h1>soil ready</h1>' > /data/index.html\"]\n      volumeMounts: [{name: data, mountPath: /data}]\n  containers:\n    - name: web\n      image: nginx:alpine\n      volumeMounts: [{name: data, mountPath: /usr/share/nginx/html}]\nYAML\nkubectl apply -f /workspace/bed.yaml\nkubectl wait --for=condition=Ready pod/bed --timeout=90s",
+          "checks": [
+           {
+            "desc": "bed has init container prepare",
+            "cmd": "kubectl get pod/bed -o jsonpath='{.spec.initContainers[0].name}'",
+            "expect": "^prepare$",
+            "verify": "kubectl describe pod bed | grep -A2 'Init Containers'",
+            "see": "prepare"
+           },
+           {
+            "desc": "bed is Running",
+            "cmd": "kubectl get pod/bed -o jsonpath='{.status.phase}'",
+            "expect": "^Running$",
+            "verify": "kubectl get pod bed",
+            "see": "bed 1/1 Running"
+           },
+           {
+            "desc": "nginx serves 'soil ready'",
+            "cmd": "kubectl exec bed -c web -- wget -qO- 127.0.0.1",
+            "expect": "soil ready",
+            "verify": "kubectl exec bed -- wget -qO- 127.0.0.1",
+            "see": "<h1>soil ready</h1>"
+           }
+          ]
+         }
+        },
+        {
+         "id": "pod-lifecycle",
+         "object": "Plant passing from seed to bloom to compost",
+         "icon": "plant",
+         "colors": [
+          "#bc4749",
+          "#a7c957"
+         ],
+         "concept": "Pod phases: Pending, Running, Succeeded, Failed (Unknown); restartPolicy decides whether failed containers restart",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "Five pots in a row: seed, sprout, bloom, seedpod, brown stalk"
+          },
+          {
+           "sense": "sound",
+           "text": "Dry leaves rustling on the last one"
+          },
+          {
+           "sense": "touch",
+           "text": "Soft petals, then brittle stems"
+          },
+          {
+           "sense": "smell",
+           "text": "Flowers, then rot"
+          },
+          {
+           "sense": "motion",
+           "text": "Each pot moves one step right each week"
+          },
+          {
+           "sense": "scale",
+           "text": "A whole life in five pots"
+          }
+         ],
+         "link": "Seed, growing, bloomed or dead: Pending, Running, Succeeded or Failed.",
+         "body": "**Pending**: accepted but not running yet (scheduling, pulling images). **Running**: bound to a node, at least one container running. **Succeeded** / **Failed**: all containers ended, with exit 0 / non-zero. `restartPolicy` (`Always` default, `OnFailure`, `Never`) decides whether the kubelet restarts containers; repeated crashes show as `CrashLoopBackOff` with growing back-off delays.",
+         "commands": [
+          {
+           "cmd": "kubectl get pod NAME -o jsonpath='{.status.phase}'",
+           "desc": "The phase."
+          },
+          {
+           "cmd": "kubectl get pods -w",
+           "desc": "Watch phases change."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What does Pending usually mean?",
+           "a": "Not scheduled yet or still pulling images."
+          },
+          {
+           "q": "Which restartPolicy is the default?",
+           "a": "Always."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/"
+        }
+       ]
+      },
+      {
+       "id": "glasshouse",
+       "name": "Glasshouse",
+       "size": 3,
+       "spots": [
+        {
+         "id": "logs",
+         "object": "Rain gauge diary pinned by the door",
+         "icon": "book",
+         "colors": [
+          "#0077b6",
+          "#caf0f8"
+         ],
+         "concept": "kubectl logs shows a container's stdout/stderr: -f follows, --previous shows the crashed instance, -c picks a container",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A damp notebook, a line for every rainfall"
+          },
+          {
+           "sense": "sound",
+           "text": "A pencil scratching after each shower"
+          },
+          {
+           "sense": "touch",
+           "text": "Wavy pages, swollen with moisture"
+          },
+          {
+           "sense": "smell",
+           "text": "Wet paper and earth"
+          },
+          {
+           "sense": "motion",
+           "text": "New lines appear as you watch"
+          },
+          {
+           "sense": "scale",
+           "text": "A season of weather in one book"
+          }
+         ],
+         "link": "Every shower written in the diary: every line the app prints is in kubectl logs.",
+         "body": "`kubectl logs POD` prints what the container wrote to stdout and stderr. `-f` follows, `--tail=20` limits, `--since=5m` filters by time, `-c` picks a container, and **`--previous`** shows the output of the **last crashed** container instance, essential for CrashLoopBackOff. `kubectl logs deploy/web` picks a Pod of a Deployment for you.",
+         "commands": [
+          {
+           "cmd": "kubectl logs counter --tail=5",
+           "desc": "The last five lines."
+          },
+          {
+           "cmd": "kubectl logs counter --previous",
+           "desc": "Output of the crashed instance."
+          }
+         ],
+         "cards": [
+          {
+           "q": "How do you see why a container crashed if it already restarted?",
+           "a": "kubectl logs POD --previous."
+          },
+          {
+           "q": "What do logs contain?",
+           "a": "The container's stdout and stderr."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+         "task": {
+          "prompt": "Pod `counter` prints a line every second. Save its **last 3 lines** of output into **`/workspace/last3.txt`**.",
+          "hint": "kubectl logs counter --tail=3 > FILE",
+          "solution": "kubectl logs counter --tail=3 > /workspace/last3.txt\ncat /workspace/last3.txt",
+          "checks": [
+           {
+            "desc": "last3.txt has 3 tick lines",
+            "cmd": "grep -c '^tick [0-9]' /workspace/last3.txt",
+            "expect": "^3$",
+            "verify": "cat /workspace/last3.txt",
+            "see": "three lines: tick N"
+           },
+           {
+            "desc": "They came from counter's logs",
+            "cmd": "kubectl logs counter | grep -cxF \"$(head -1 /workspace/last3.txt)\"",
+            "expect": "^1$",
+            "verify": "kubectl logs counter --tail=5",
+            "see": "the same tick lines"
+           }
+          ],
+          "setup": "kubectl run counter --image=busybox:1.36 -- sh -c 'i=0; while true; do i=$((i+1)); echo \"tick $i\"; sleep 1; done' >/dev/null && kubectl wait --for=condition=Ready pod/counter --timeout=90s >/dev/null && sleep 4"
+         }
+        },
+        {
+         "id": "exec",
+         "object": "Hand pushed through the glasshouse vent",
+         "icon": "toolbox",
+         "colors": [
+          "#e9c46a",
+          "#264653"
+         ],
+         "concept": "kubectl exec runs a command inside a running container; -it gives an interactive shell",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "Your arm through a small vent, fingers in the soil"
+          },
+          {
+           "sense": "sound",
+           "text": "The vent hinge squeaks"
+          },
+          {
+           "sense": "touch",
+           "text": "Humid heat on your arm"
+          },
+          {
+           "sense": "smell",
+           "text": "Tropical, wet air"
+          },
+          {
+           "sense": "motion",
+           "text": "You feel around inside without opening the door"
+          },
+          {
+           "sense": "temperature",
+           "text": "Hot and steamy inside, cool outside"
+          }
+         ],
+         "link": "Reach through the vent without opening the door: exec runs commands inside the container.",
+         "body": "`kubectl exec POD -- COMMAND` runs a one-off command (note the `--`). `kubectl exec -it POD -- sh` opens a shell; `-c` chooses the container. Great for checking files, environment or connectivity from inside. Changes you make there vanish when the Pod is replaced, so fix things in the manifest, not by exec.",
+         "commands": [
+          {
+           "cmd": "kubectl exec seed -- nginx -v",
+           "desc": "One command."
+          },
+          {
+           "cmd": "kubectl exec -it seed -- sh",
+           "desc": "An interactive shell."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What separates kubectl's flags from the command in exec?",
+           "a": "--."
+          },
+          {
+           "q": "Do changes made via exec survive Pod replacement?",
+           "a": "No."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_exec/",
+         "task": {
+          "prompt": "Pod `seed` runs nginx. Find out the **nginx version** inside it (`nginx -v`) and save that output into **`/workspace/nginx-version.txt`**.",
+          "hint": "nginx -v prints to stderr: kubectl exec seed -- nginx -v 2> FILE",
+          "solution": "kubectl exec seed -- nginx -v 2> /workspace/nginx-version.txt\ncat /workspace/nginx-version.txt",
+          "checks": [
+           {
+            "desc": "The version is saved",
+            "cmd": "cat /workspace/nginx-version.txt",
+            "expect": "^nginx version: nginx/\\d",
+            "verify": "kubectl exec seed -- nginx -v",
+            "see": "nginx version: nginx/1.x"
+           }
+          ],
+          "setup": "kubectl run seed --image=nginx:alpine >/dev/null && kubectl wait --for=condition=Ready pod/seed --timeout=90s >/dev/null"
+         }
+        },
+        {
+         "id": "delete",
+         "object": "Weeding hook with a slow and a quick pull",
+         "icon": "toolbox",
+         "colors": [
+          "#6a994e",
+          "#bc4749"
+         ],
+         "concept": "kubectl delete removes objects; Pods get a grace period (SIGTERM, default 30 s) before being killed",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A curved weeding hook, rust on the tip"
+          },
+          {
+           "sense": "sound",
+           "text": "Roots tearing slowly out of the ground"
+          },
+          {
+           "sense": "touch",
+           "text": "The hook catches, you feel the tug"
+          },
+          {
+           "sense": "smell",
+           "text": "Torn green stems"
+          },
+          {
+           "sense": "motion",
+           "text": "Pull slowly and the weed comes out whole"
+          },
+          {
+           "sense": "temperature",
+           "text": "Sun-warmed soil on your knuckles"
+          }
+         ],
+         "link": "A slow pull or a quick yank: delete with a grace period or with --grace-period=0 --force.",
+         "body": "`kubectl delete pod NAME` asks the kubelet to stop it: SIGTERM, then SIGKILL after `terminationGracePeriodSeconds` (30 s by default). `--grace-period=1` shortens it; `--force --grace-period=0` removes it from the API immediately (use with care). `kubectl delete -f file.yaml` and `-l app=web` delete by file or label. A Pod owned by a Deployment comes straight back: delete the Deployment instead.",
+         "commands": [
+          {
+           "cmd": "kubectl delete pod weed --grace-period=1",
+           "desc": "Quick but clean."
+          },
+          {
+           "cmd": "kubectl delete pods -l app=old",
+           "desc": "Delete by label."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What is the default grace period?",
+           "a": "30 seconds."
+          },
+          {
+           "q": "Why does a deleted Pod sometimes come back?",
+           "a": "A controller (Deployment, ReplicaSet) replaces it."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/#pod-termination"
+        }
+       ]
+      }
+     ],
+     "project": {
+      "title": "Plant a bed",
+      "intro": "One Pod with an init container, a shared volume and labels.",
+      "prompt": "Create Pod **`orchid`** with labels **`app=orchid`** and **`tier=web`**. An init container **`seed`** (`busybox:1.36`) writes `<h1>orchid</h1>` to `index.html` in an `emptyDir` volume; container **`web`** (`nginx:alpine`) serves it from `/usr/share/nginx/html`. Wait until it's Running.",
+      "hint": "Start from the 'bed' manifest, add both labels.",
+      "solution": "cat > /workspace/orchid.yaml <<'YAML'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: orchid\n  labels:\n    app: orchid\n    tier: web\nspec:\n  volumes:\n    - name: html\n      emptyDir: {}\n  initContainers:\n    - name: seed\n      image: busybox:1.36\n      command: [\"sh\", \"-c\", \"echo '<h1>orchid</h1>' > /html/index.html\"]\n      volumeMounts: [{name: html, mountPath: /html}]\n  containers:\n    - name: web\n      image: nginx:alpine\n      volumeMounts: [{name: html, mountPath: /usr/share/nginx/html}]\nYAML\nkubectl apply -f /workspace/orchid.yaml\nkubectl wait --for=condition=Ready pod/orchid --timeout=90s",
+      "checks": [
+       {
+        "desc": "orchid has both labels",
+        "cmd": "kubectl get pods -l app=orchid,tier=web -o name",
+        "expect": "^pod/orchid$",
+        "verify": "kubectl get pod orchid --show-labels",
+        "see": "app=orchid,tier=web"
+       },
+       {
+        "desc": "Init container seed ran",
+        "cmd": "kubectl get pod/orchid -o jsonpath='{.status.initContainerStatuses[0].state.terminated.reason}'",
+        "expect": "^Completed$",
+        "verify": "kubectl describe pod orchid | grep -A6 'Init Containers'",
+        "see": "State: Terminated, Reason: Completed"
+       },
+       {
+        "desc": "It serves 'orchid'",
+        "cmd": "kubectl exec orchid -c web -- wget -qO- 127.0.0.1",
+        "expect": "<h1>orchid</h1>",
+        "verify": "kubectl exec orchid -- wget -qO- 127.0.0.1",
+        "see": "<h1>orchid</h1>"
+       }
+      ]
+     }
+    },
+    {
+     "id": "factory",
+     "name": "The Factory",
+     "entrance": "a sliding steel door with a time clock beside it",
+     "summary": "Workload controllers: Deployments and ReplicaSets, scaling, rolling updates and rollbacks, DaemonSets, StatefulSets, Jobs and CronJobs.",
+     "color": "#e85d04",
+     "rooms": [
+      {
+       "id": "assembly-line",
+       "name": "Assembly line",
+       "size": 3,
+       "spots": [
+        {
+         "id": "deployment",
+         "object": "Foreman with a clipboard of target numbers",
+         "icon": "book",
+         "colors": [
+          "#f48c06",
+          "#370617"
+         ],
+         "concept": "A Deployment declares an app (Pod template + replicas) and manages ReplicaSets to keep it running and update it",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A foreman, clipboard reading 'PRESSES: 3'"
+          },
+          {
+           "sense": "sound",
+           "text": "His whistle when a station goes quiet"
+          },
+          {
+           "sense": "touch",
+           "text": "Steel clipboard, cold and dented"
+          },
+          {
+           "sense": "smell",
+           "text": "Machine oil and cigars"
+          },
+          {
+           "sense": "motion",
+           "text": "A press stops; within seconds he starts another"
+          },
+          {
+           "sense": "scale",
+           "text": "One man, the whole line"
+          }
+         ],
+         "link": "The foreman keeps the number on his clipboard true: a Deployment keeps its replicas running.",
+         "body": "You rarely create Pods directly. A **Deployment** holds a Pod template and a replica count; it creates a **ReplicaSet**, which creates the Pods, and replaces any that die or whose node fails. Changing the template (image, env) triggers a rolling update. `kubectl create deployment web --image=nginx:alpine --replicas=3` or `apply` a YAML.",
+         "commands": [
+          {
+           "cmd": "kubectl create deployment press --image=nginx:alpine --replicas=3",
+           "desc": "Run three replicas."
+          },
+          {
+           "cmd": "kubectl get deploy,rs,pods -l app=press",
+           "desc": "The three layers."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What does a Deployment create to run Pods?",
+           "a": "A ReplicaSet."
+          },
+          {
+           "q": "What happens if one of its Pods is deleted?",
+           "a": "A new one is created to restore the count."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/",
+         "task": {
+          "prompt": "Create a Deployment **`press`** running **3 replicas** of `nginx:alpine`, and wait until all are ready.",
+          "hint": "kubectl create deployment ... --replicas=3; kubectl rollout status",
+          "solution": "kubectl create deployment press --image=nginx:alpine --replicas=3\nkubectl rollout status deploy/press --timeout=120s",
+          "checks": [
+           {
+            "desc": "press has 3 ready replicas",
+            "cmd": "kubectl get deploy/press -o jsonpath='{.status.readyReplicas}'",
+            "expect": "^3$",
+            "verify": "kubectl get deploy press",
+            "see": "press 3/3"
+           },
+           {
+            "desc": "It runs nginx:alpine",
+            "cmd": "kubectl get deploy/press -o jsonpath='{.spec.template.spec.containers[0].image}'",
+            "expect": "^nginx:alpine$",
+            "verify": "kubectl describe deploy press | grep Image",
+            "see": "Image: nginx:alpine"
+           }
+          ]
+         }
+        },
+        {
+         "id": "replicaset",
+         "object": "Conveyor counter clicking up to the target",
+         "icon": "clock",
+         "colors": [
+          "#dc2f02",
+          "#ffba08"
+         ],
+         "concept": "A ReplicaSet keeps a set number of Pods matching its selector; Deployments create and switch ReplicaSets",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A mechanical counter above the belt: 3"
+          },
+          {
+           "sense": "sound",
+           "text": "Click, click, as parts roll past"
+          },
+          {
+           "sense": "touch",
+           "text": "The counter's brass wheels"
+          },
+          {
+           "sense": "smell",
+           "text": "Hot rubber belt"
+          },
+          {
+           "sense": "motion",
+           "text": "One part falls off; the counter drops; a new one is made"
+          },
+          {
+           "sense": "scale",
+           "text": "One number governing the whole belt"
+          }
+         ],
+         "link": "The counter never lets the number drop: a ReplicaSet keeps exactly N Pods.",
+         "body": "A **ReplicaSet** watches Pods matching its label selector and creates or deletes Pods until the count equals `replicas`. Each Deployment revision has its own ReplicaSet (with a `pod-template-hash` label); a rollout scales the new one up and the old one down. You normally manage the Deployment, not ReplicaSets directly.",
+         "commands": [
+          {
+           "cmd": "kubectl get rs",
+           "desc": "Current and old ReplicaSets."
+          },
+          {
+           "cmd": "kubectl delete pod -l app=press",
+           "desc": "Watch them be recreated at once."
+          }
+         ],
+         "cards": [
+          {
+           "q": "How does a ReplicaSet know which Pods are its own?",
+           "a": "By its label selector (and owner references)."
+          },
+          {
+           "q": "Why do Deployments keep old ReplicaSets?",
+           "a": "For rollbacks: each revision has one."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/workloads/controllers/replicaset/"
+        },
+        {
+         "id": "scale",
+         "object": "Lever that adds or removes presses on the line",
+         "icon": "toolbox",
+         "colors": [
+          "#e85d04",
+          "#03071e"
+         ],
+         "concept": "kubectl scale (or editing replicas) changes how many Pods a Deployment runs; the HPA can do it automatically",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A big red lever beside a gauge marked 1 to 10"
+          },
+          {
+           "sense": "sound",
+           "text": "A heavy clunk, then new machines whirring up"
+          },
+          {
+           "sense": "touch",
+           "text": "The lever's rubber grip"
+          },
+          {
+           "sense": "smell",
+           "text": "Ozone from starting motors"
+          },
+          {
+           "sense": "weight",
+           "text": "Stiff, it takes your whole arm"
+          },
+          {
+           "sense": "motion",
+           "text": "Push it up: more presses; pull it down: fewer"
+          }
+         ],
+         "link": "Push the lever and more presses start: scale up the replicas.",
+         "body": "`kubectl scale deploy/press --replicas=5` changes the desired count; the ReplicaSet adds or removes Pods. In YAML-managed setups change `replicas` and apply instead. A **HorizontalPodAutoscaler** (`kubectl autoscale deploy press --min=2 --max=10 --cpu-percent=70`) adjusts replicas from metrics.",
+         "commands": [
+          {
+           "cmd": "kubectl scale deploy/press --replicas=5",
+           "desc": "Five replicas."
+          },
+          {
+           "cmd": "kubectl autoscale deploy press --min=2 --max=10 --cpu-percent=70",
+           "desc": "Let an HPA decide."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Which command changes a Deployment's replica count?",
+           "a": "kubectl scale deploy/NAME --replicas=N."
+          },
+          {
+           "q": "What adjusts replicas automatically from CPU usage?",
+           "a": "A HorizontalPodAutoscaler."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#scaling-a-deployment",
+         "task": {
+          "prompt": "Deployment `press` runs 2 replicas. **Scale it to 5** and wait until all are ready.",
+          "hint": "kubectl scale ... --replicas=5",
+          "solution": "kubectl scale deploy/press --replicas=5\nkubectl rollout status deploy/press --timeout=120s",
+          "checks": [
+           {
+            "desc": "press wants 5",
+            "cmd": "kubectl get deploy/press -o jsonpath='{.spec.replicas}'",
+            "expect": "^5$",
+            "verify": "kubectl get deploy press",
+            "see": "press 5/5"
+           },
+           {
+            "desc": "5 are ready",
+            "cmd": "kubectl get deploy/press -o jsonpath='{.status.readyReplicas}'",
+            "expect": "^5$",
+            "verify": "kubectl get pods -l app=press",
+            "see": "five Running pods"
+           }
+          ],
+          "setup": "kubectl create deployment press --image=nginx:alpine --replicas=2 >/dev/null && kubectl rollout status deploy/press --timeout=120s >/dev/null"
+         }
+        }
+       ]
+      },
+      {
+       "id": "control-room",
+       "name": "Control room",
+       "size": 3,
+       "spots": [
+        {
+         "id": "rolling-update",
+         "object": "Machines swapped one by one while the belt keeps moving",
+         "icon": "fan",
+         "colors": [
+          "#ffba08",
+          "#6a040f"
+         ],
+         "concept": "Changing a Deployment's Pod template triggers a rolling update: new Pods come up before old ones go (maxSurge, maxUnavailable)",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "Mechanics wheeling in one new press as an old one rolls out"
+          },
+          {
+           "sense": "sound",
+           "text": "The belt never stops humming"
+          },
+          {
+           "sense": "touch",
+           "text": "Warm new steel, cold old steel"
+          },
+          {
+           "sense": "smell",
+           "text": "Fresh grease"
+          },
+          {
+           "sense": "motion",
+           "text": "One in, one out, until all are new"
+          },
+          {
+           "sense": "scale",
+           "text": "The whole line renewed without a pause"
+          }
+         ],
+         "link": "Swap machines one at a time and the belt never stops: a rolling update.",
+         "body": "`kubectl set image deploy/press nginx=nginx:1.27-alpine`, `kubectl set env`, or applying a changed template creates a new ReplicaSet and shifts Pods over gradually, within `strategy.rollingUpdate.maxSurge` (extra Pods allowed) and `maxUnavailable`. `kubectl rollout status` waits for it, `rollout history` lists revisions, `rollout pause/resume` controls it. Strategy `Recreate` stops everything first.",
+         "commands": [
+          {
+           "cmd": "kubectl set env deploy/press COLOR=blue",
+           "desc": "Any template change rolls out."
+          },
+          {
+           "cmd": "kubectl rollout status deploy/press",
+           "desc": "Wait until it finishes."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What triggers a rolling update?",
+           "a": "Any change to the Pod template."
+          },
+          {
+           "q": "What does maxSurge control?",
+           "a": "How many extra Pods may exist during the update."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#updating-a-deployment",
+         "task": {
+          "prompt": "Deployment `press` runs 3 replicas. Roll out the environment variable **`SHIFT=night`** to all its Pods and wait for the rollout to finish.",
+          "hint": "kubectl set env deploy/press SHIFT=night; kubectl rollout status",
+          "solution": "kubectl set env deploy/press SHIFT=night\nkubectl rollout status deploy/press --timeout=120s",
+          "checks": [
+           {
+            "desc": "The template has SHIFT=night",
+            "cmd": "kubectl get deploy/press -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name==\"SHIFT\")].value}'",
+            "expect": "^night$",
+            "verify": "kubectl set env deploy/press --list",
+            "see": "SHIFT=night"
+           },
+           {
+            "desc": "Rolled out: revision 2, all updated",
+            "cmd": "kubectl get deploy/press -o jsonpath='{.metadata.annotations.deployment\\.kubernetes\\.io/revision} {.status.updatedReplicas}/{.status.readyReplicas}'",
+            "expect": "^2 3/3$",
+            "verify": "kubectl rollout history deploy/press",
+            "see": "revisions 1 and 2"
+           }
+          ],
+          "setup": "kubectl create deployment press --image=nginx:alpine --replicas=3 >/dev/null && kubectl rollout status deploy/press --timeout=120s >/dev/null"
+         }
+        },
+        {
+         "id": "rollback",
+         "object": "Emergency reverse switch on a jammed machine",
+         "icon": "toolbox",
+         "colors": [
+          "#d00000",
+          "#ffd60a"
+         ],
+         "concept": "kubectl rollout undo returns a Deployment to the previous revision when an update goes wrong",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A yellow-and-black switch under a flip-up cover"
+          },
+          {
+           "sense": "sound",
+           "text": "Grinding gears, then a smooth hum returns"
+          },
+          {
+           "sense": "touch",
+           "text": "You flip the guard and slam the switch"
+          },
+          {
+           "sense": "smell",
+           "text": "Burning clutch"
+          },
+          {
+           "sense": "motion",
+           "text": "The machine runs backwards to its last good setting"
+          },
+          {
+           "sense": "temperature",
+           "text": "The jammed motor is hot to the touch"
+          }
+         ],
+         "link": "Flip the reverse switch and the machine returns to its last good setting: rollout undo.",
+         "body": "A bad image or config leaves new Pods in `ImagePullBackOff` or `CrashLoopBackOff`; thanks to `maxUnavailable` the old Pods usually keep serving. `kubectl rollout undo deploy/NAME` switches back to the previous ReplicaSet; `--to-revision=N` picks one from `rollout history`. Afterwards fix the manifest, or the next apply repeats the mistake.",
+         "commands": [
+          {
+           "cmd": "kubectl rollout history deploy/gears",
+           "desc": "Revisions."
+          },
+          {
+           "cmd": "kubectl rollout undo deploy/gears",
+           "desc": "Back to the previous one."
+          }
+         ],
+         "cards": [
+          {
+           "q": "Which command reverts a Deployment to its previous revision?",
+           "a": "kubectl rollout undo deploy/NAME."
+          },
+          {
+           "q": "Why do users often see no outage during a bad rollout?",
+           "a": "maxUnavailable keeps old Pods running until new ones are ready."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment",
+         "task": {
+          "prompt": "Someone updated Deployment **`gears`** to a broken image and its new Pods never start. **Roll it back** to the working version so all 2 replicas are ready on `nginx:alpine`.",
+          "hint": "kubectl get pods shows ImagePullBackOff; kubectl rollout undo deploy/gears",
+          "solution": "kubectl get pods -l app=gears\nkubectl rollout history deploy/gears\nkubectl rollout undo deploy/gears\nkubectl rollout status deploy/gears --timeout=120s",
+          "checks": [
+           {
+            "desc": "gears runs nginx:alpine again",
+            "cmd": "kubectl get deploy/gears -o jsonpath='{.spec.template.spec.containers[0].image}'",
+            "expect": "^nginx:alpine$",
+            "verify": "kubectl describe deploy gears | grep Image",
+            "see": "Image: nginx:alpine"
+           },
+           {
+            "desc": "All 2 replicas are updated and ready",
+            "cmd": "kubectl get deploy/gears -o jsonpath='{.status.updatedReplicas}/{.status.readyReplicas}/{.status.replicas}'",
+            "expect": "^2/2/2$",
+            "verify": "kubectl get deploy gears",
+            "see": "gears 2/2 2 2"
+           },
+           {
+            "desc": "You used rollout undo",
+            "cmd": "grep -c 'rollout undo' /root/.bash_history",
+            "expect": "^[1-9]",
+            "verify": "kubectl rollout history deploy/gears",
+            "see": "a new revision at the top"
+           }
+          ],
+          "setup": "kubectl create deployment gears --image=nginx:alpine --replicas=2 >/dev/null && kubectl rollout status deploy/gears --timeout=120s >/dev/null && kubectl set image deploy/gears nginx=nginx:does-not-exist-404 >/dev/null && sleep 5",
+          "kind": "fix"
+         }
+        },
+        {
+         "id": "daemonset",
+         "object": "Safety lamp bolted to every machine",
+         "icon": "lamp",
+         "colors": [
+          "#ffd60a",
+          "#212529"
+         ],
+         "concept": "A DaemonSet runs exactly one Pod on every (matching) node: log collectors, monitoring agents, network plugins",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "An amber lamp on top of each machine, none missing"
+          },
+          {
+           "sense": "sound",
+           "text": "A faint buzz from every lamp"
+          },
+          {
+           "sense": "touch",
+           "text": "Warm glass domes"
+          },
+          {
+           "sense": "smell",
+           "text": "Hot dust on bulbs"
+          },
+          {
+           "sense": "motion",
+           "text": "A new machine arrives and gets its lamp at once"
+          },
+          {
+           "sense": "scale",
+           "text": "One per machine, no more, no fewer"
+          }
+         ],
+         "link": "One lamp on every machine, automatically: one DaemonSet Pod on every node.",
+         "body": "A **DaemonSet** has no replica count: it runs one Pod per node, adds one when a node joins and removes it when a node leaves. Node selectors and tolerations limit or extend which nodes get one. Typical uses: log shippers (Fluent Bit), node exporters, CNI and storage agents. `kube-proxy` and many CNIs run as DaemonSets.",
+         "commands": [
+          {
+           "cmd": "kubectl get ds -A",
+           "desc": "DaemonSets in the cluster."
+          },
+          {
+           "cmd": "kubectl get pods -o wide -l app=lamp",
+           "desc": "One per node."
+          }
+         ],
+         "cards": [
+          {
+           "q": "How many Pods does a DaemonSet run?",
+           "a": "One per (matching) node."
+          },
+          {
+           "q": "Give a typical DaemonSet.",
+           "a": "A log collector or monitoring agent on every node."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/",
+         "task": {
+          "prompt": "Create a **DaemonSet** **`lamp`** (label `app=lamp`) running `busybox:1.36` with command `sleep 3600` on every node.",
+          "hint": "Generate a Deployment YAML with --dry-run, change kind to DaemonSet and remove replicas and strategy.",
+          "solution": "cat > /workspace/lamp.yaml <<'YAML'\napiVersion: apps/v1\nkind: DaemonSet\nmetadata:\n  name: lamp\nspec:\n  selector:\n    matchLabels:\n      app: lamp\n  template:\n    metadata:\n      labels:\n        app: lamp\n    spec:\n      containers:\n        - name: lamp\n          image: busybox:1.36\n          command: [\"sleep\", \"3600\"]\nYAML\nkubectl apply -f /workspace/lamp.yaml\nkubectl rollout status ds/lamp --timeout=120s",
+          "checks": [
+           {
+            "desc": "DaemonSet lamp exists",
+            "cmd": "kubectl get ds lamp -o name",
+            "expect": "^daemonset.apps/lamp$",
+            "verify": "kubectl get ds lamp",
+            "see": "lamp DESIRED 1 READY 1"
+           },
+           {
+            "desc": "One Pod per node, ready",
+            "cmd": "kubectl get ds/lamp -o jsonpath='{.status.desiredNumberScheduled}/{.status.numberReady}'",
+            "expect": "^1/1$",
+            "verify": "kubectl get pods -l app=lamp -o wide",
+            "see": "one lamp Pod on sandbox"
+           }
+          ]
+         }
+        }
+       ]
+      },
+      {
+       "id": "night-shift",
+       "name": "Night shift",
+       "size": 3,
+       "spots": [
+        {
+         "id": "statefulset",
+         "object": "Numbered lockers that keep their owners",
+         "icon": "safe",
+         "colors": [
+          "#4a4e69",
+          "#f2e9e4"
+         ],
+         "concept": "A StatefulSet gives Pods stable names (db-0, db-1), ordered start-up and each its own persistent volume",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A row of steel lockers stencilled 0, 1, 2"
+          },
+          {
+           "sense": "sound",
+           "text": "Each door clangs open in order"
+          },
+          {
+           "sense": "touch",
+           "text": "Cold steel, a padlock per locker"
+          },
+          {
+           "sense": "smell",
+           "text": "Old boots and metal"
+          },
+          {
+           "sense": "weight",
+           "text": "Each locker full of its owner's things"
+          },
+          {
+           "sense": "motion",
+           "text": "Worker 1 leaves; the new worker 1 gets locker 1 back"
+          }
+         ],
+         "link": "Locker 1 always goes to worker 1, with his things inside: stable names and volumes.",
+         "body": "Unlike Deployments, a **StatefulSet** names Pods `NAME-0`, `NAME-1`..., starts and stops them in order, and gives each one its own PersistentVolumeClaim from `volumeClaimTemplates` that follows the Pod when it's recreated. Paired with a **headless Service** each Pod gets a stable DNS name (`db-0.db`). Used for databases and clustered systems.",
+         "commands": [
+          {
+           "cmd": "kubectl get sts,pods,pvc -l app=db",
+           "desc": "Ordered Pods and their claims."
+          },
+          {
+           "cmd": "kubectl delete pod db-0",
+           "desc": "It returns as db-0 with the same volume."
+          }
+         ],
+         "cards": [
+          {
+           "q": "How are StatefulSet Pods named?",
+           "a": "NAME-0, NAME-1, ... stable and ordered."
+          },
+          {
+           "q": "What gives each replica its own disk?",
+           "a": "volumeClaimTemplates."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/"
+        },
+        {
+         "id": "job",
+         "object": "Punch card that drops out when the job is done",
+         "icon": "book",
+         "colors": [
+          "#ffb703",
+          "#023047"
+         ],
+         "concept": "A Job runs Pods until a number of them complete successfully, retrying failures up to backoffLimit",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A buff punch card sliding into the machine"
+          },
+          {
+           "sense": "sound",
+           "text": "Chunk-chunk-chunk, then a bell: DONE"
+          },
+          {
+           "sense": "touch",
+           "text": "Stiff card with neat holes"
+          },
+          {
+           "sense": "smell",
+           "text": "Warm paper"
+          },
+          {
+           "sense": "motion",
+           "text": "The card comes out stamped and the machine stops"
+          },
+          {
+           "sense": "scale",
+           "text": "One card, one finished task"
+          }
+         ],
+         "link": "The card runs once and pops out stamped DONE: a Job runs to completion.",
+         "body": "Deployments keep Pods running forever; a **Job** runs them **to completion**. `completions` sets how many successful runs are needed, `parallelism` how many at once, `backoffLimit` how many failures are tolerated, `activeDeadlineSeconds` a time limit. `restartPolicy` must be `Never` or `OnFailure`. Finished Jobs keep their Pods (for logs) until deleted or `ttlSecondsAfterFinished`.",
+         "commands": [
+          {
+           "cmd": "kubectl create job stamp --image=busybox:1.36 -- echo done",
+           "desc": "A one-off Job."
+          },
+          {
+           "cmd": "kubectl wait --for=condition=complete job/stamp",
+           "desc": "Wait for it."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What restartPolicy can a Job's Pods use?",
+           "a": "Never or OnFailure."
+          },
+          {
+           "q": "Which field sets how many successful runs are needed?",
+           "a": "completions."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/workloads/controllers/job/",
+         "task": {
+          "prompt": "Create a Job **`stamp`** (`busybox:1.36`) that runs `echo shift complete` **3 times**, **2 at a time**, and wait until it completes.",
+          "hint": "Generate with kubectl create job --dry-run=client -o yaml, then add completions: 3 and parallelism: 2 under spec.",
+          "solution": "kubectl create job stamp --image=busybox:1.36 --dry-run=client -o yaml -- echo shift complete > /workspace/stamp.yaml\nsed -i 's/^spec:$/spec:\\n  completions: 3\\n  parallelism: 2/' /workspace/stamp.yaml\nkubectl apply -f /workspace/stamp.yaml\nkubectl wait --for=condition=complete job/stamp --timeout=120s",
+          "checks": [
+           {
+            "desc": "stamp needs 3 completions, 2 in parallel",
+            "cmd": "kubectl get job/stamp -o jsonpath='{.spec.completions}/{.spec.parallelism}'",
+            "expect": "^3/2$",
+            "verify": "kubectl get job stamp -o yaml | grep -E 'completions|parallelism'",
+            "see": "completions: 3, parallelism: 2"
+           },
+           {
+            "desc": "It completed 3 times",
+            "cmd": "kubectl get job/stamp -o jsonpath='{.status.succeeded}'",
+            "expect": "^3$",
+            "verify": "kubectl get job stamp",
+            "see": "COMPLETIONS 3/3"
+           },
+           {
+            "desc": "It printed 'shift complete'",
+            "cmd": "kubectl logs job/stamp",
+            "expect": "shift complete",
+            "verify": "kubectl logs job/stamp",
+            "see": "shift complete"
+           }
+          ]
+         }
+        },
+        {
+         "id": "cronjob",
+         "object": "Factory siren on a timer",
+         "icon": "bell",
+         "colors": [
+          "#9d0208",
+          "#f8f9fa"
+         ],
+         "concept": "A CronJob creates a Job on a cron schedule (minute hour day month weekday), keeping some history",
+         "senses": [
+          {
+           "sense": "sight",
+           "text": "A red siren on a pole, a clockwork timer at its base"
+          },
+          {
+           "sense": "sound",
+           "text": "WAAAH at exactly six o'clock"
+          },
+          {
+           "sense": "touch",
+           "text": "The timer's ratchet clicking under your thumb"
+          },
+          {
+           "sense": "smell",
+           "text": "Hot siren motor"
+          },
+          {
+           "sense": "motion",
+           "text": "Every day at the same minute, it fires by itself"
+          },
+          {
+           "sense": "scale",
+           "text": "Heard across the whole factory estate"
+          }
+         ],
+         "link": "The siren fires at the set time, every time: a CronJob starts a Job on schedule.",
+         "body": "A **CronJob** has a `schedule` in cron format (`*/5 * * * *` = every five minutes, interpreted in the controller's time zone unless `timeZone` is set) and a `jobTemplate`. `concurrencyPolicy` (Allow, Forbid, Replace) handles overlaps; `successfulJobsHistoryLimit` and `failedJobsHistoryLimit` keep old Jobs. `kubectl create job --from=cronjob/NAME` runs one immediately.",
+         "commands": [
+          {
+           "cmd": "kubectl create cronjob siren --image=busybox:1.36 --schedule='0 6 * * *' -- echo shift",
+           "desc": "Daily at 06:00."
+          },
+          {
+           "cmd": "kubectl create job test-run --from=cronjob/siren",
+           "desc": "Run it now."
+          }
+         ],
+         "cards": [
+          {
+           "q": "What does */5 * * * * mean?",
+           "a": "Every five minutes."
+          },
+          {
+           "q": "How do you trigger a CronJob immediately?",
+           "a": "kubectl create job NAME --from=cronjob/CRON."
+          }
+         ],
+         "source": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/",
+         "task": {
+          "prompt": "Create a CronJob **`siren`** (`busybox:1.36`, command `echo shift change`) that runs **every 15 minutes**. Then **trigger it once right away** as a Job named **`siren-now`**.",
+          "hint": "kubectl create cronjob ... --schedule='*/15 * * * *'; kubectl create job siren-now --from=cronjob/siren",
+          "solution": "kubectl create cronjob siren --image=busybox:1.36 --schedule='*/15 * * * *' -- echo shift change\nkubectl create job siren-now --from=cronjob/siren\nkubectl wait --for=condition=complete job/siren-now --timeout=90s",
+          "checks": [
+           {
+            "desc": "siren runs every 15 minutes",
+            "cmd": "kubectl get cronjob/siren -o jsonpath='{.spec.schedule}'",
+            "expect": "^\\*/15 \\* \\* \\* \\*$",
+            "verify": "kubectl get cronjob siren",
+            "see": "SCHEDULE */15 * * * *"
+           },
+           {
+            "desc": "siren-now completed",
+            "cmd": "kubectl get job/siren-now -o jsonpath='{.status.succeeded}'",
+            "expect": "^1$",
+            "verify": "kubectl get job siren-now",
+            "see": "COMPLETIONS 1/1"
+           },
+           {
+            "desc": "It came from the CronJob",
+            "cmd": "kubectl get job/siren-now -o jsonpath='{.metadata.annotations.cronjob\\.kubernetes\\.io/instantiate}'",
+            "expect": "^manual$",
+            "verify": "kubectl logs job/siren-now",
+            "see": "shift change"
+           }
+          ]
+         }
+        }
+       ]
+      }
+     ],
+     "project": {
+      "title": "Production line",
+      "intro": "A Deployment updated with a rolling update, and a scheduled inspection.",
+      "prompt": "Create Deployment **`line`** with **3 replicas** of `nginx:alpine`. Roll out **`SPEED=fast`** as an environment variable. Add a CronJob **`inspector`** (`busybox:1.36`, `echo inspecting`) running **every hour on the hour**.",
+      "hint": "create deployment; set env + rollout status; create cronjob --schedule='0 * * * *'",
+      "solution": "kubectl create deployment line --image=nginx:alpine --replicas=3\nkubectl rollout status deploy/line --timeout=120s\nkubectl set env deploy/line SPEED=fast\nkubectl rollout status deploy/line --timeout=120s\nkubectl create cronjob inspector --image=busybox:1.36 --schedule='0 * * * *' -- echo inspecting",
+      "checks": [
+       {
+        "desc": "line has 3 ready replicas",
+        "cmd": "kubectl get deploy/line -o jsonpath='{.status.readyReplicas}'",
+        "expect": "^3$",
+        "verify": "kubectl get deploy line",
+        "see": "line 3/3"
+       },
+       {
+        "desc": "All run with SPEED=fast",
+        "cmd": "kubectl get deploy/line -o jsonpath='{.spec.template.spec.containers[0].env[?(@.name==\"SPEED\")].value} {.status.updatedReplicas}'",
+        "expect": "^fast 3$",
+        "verify": "kubectl set env deploy/line --list",
+        "see": "SPEED=fast"
+       },
+       {
+        "desc": "inspector runs hourly",
+        "cmd": "kubectl get cronjob/inspector -o jsonpath='{.spec.schedule}'",
+        "expect": "^0 \\* \\* \\* \\*$",
+        "verify": "kubectl get cronjob inspector",
+        "see": "SCHEDULE 0 * * * *"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

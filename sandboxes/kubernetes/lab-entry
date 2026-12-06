@@ -1,0 +1,24 @@
+#!/bin/sh
+# Start a one-node k3s cluster. LOCI_MIRROR (set by Loci Lab) makes image pulls go through the local cache.
+mkdir -p /etc/rancher/k3s /root/.kube
+if [ -n "$LOCI_MIRROR" ]; then
+  cat > /etc/rancher/k3s/registries.yaml <<YAML
+mirrors:
+  docker.io:
+    endpoint:
+      - "$LOCI_MIRROR"
+YAML
+fi
+# Copy the admin kubeconfig as soon as k3s writes it (tasks may change contexts; lab-reset restores it).
+# Once the cluster is up, record what k3s itself created, so lab-reset never removes it.
+(
+  until [ -s /etc/rancher/k3s/k3s.yaml ]; do sleep 1; done
+  cp /etc/rancher/k3s/k3s.yaml /root/.kube/config
+  until kubectl -n kube-system rollout status deploy/coredns --timeout=5s >/dev/null 2>&1; do sleep 2; done
+  sleep 3
+  for k in pv clusterrole clusterrolebinding crd storageclass priorityclass ingressclass validatingwebhookconfiguration mutatingwebhookconfiguration; do
+    kubectl get $k -o name 2>/dev/null
+  done > /var/lib/loci-baseline.tmp && mv /var/lib/loci-baseline.tmp /var/lib/loci-baseline
+) &
+exec /usr/local/bin/k3s server --disable traefik --disable metrics-server \
+  --write-kubeconfig-mode 644 --node-name sandbox "$@"
