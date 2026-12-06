@@ -9,6 +9,7 @@ COPY seed/ /workspace/
 COPY seed/ /opt/seed/
 COPY bashrc /root/.bashrc
 COPY bashrc /root/.bash_profile
+COPY bashrc /opt/bashrc
 COPY tmux.conf /root/.tmux.conf
 WORKDIR /workspace
 # dockerd-entrypoint.sh from the base image starts the inner Docker daemon;

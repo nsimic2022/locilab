@@ -15,5 +15,5 @@
     "hello-world",
     "registry:2"
   ],
-  "reset": "docker ps -aq | xargs -r docker rm -fv >/dev/null 2>&1; docker network prune -f >/dev/null 2>&1; docker volume prune -af >/dev/null 2>&1; docker builder prune -af >/dev/null 2>&1; rm -rf /workspace && cp -a /opt/seed /workspace && : > /root/.bash_history; echo reset"
+  "reset": "docker swarm leave --force >/dev/null 2>&1; docker context use default >/dev/null 2>&1; docker context ls -q | grep -vx default | xargs -r docker context rm -f >/dev/null 2>&1; docker ps -aq | xargs -r docker rm -fv >/dev/null 2>&1; docker network prune -f >/dev/null 2>&1; docker volume prune -af >/dev/null 2>&1; docker builder prune -af >/dev/null 2>&1; rm -rf /workspace && cp -a /opt/seed /workspace && cp /opt/bashrc /root/.bashrc && cp /opt/bashrc /root/.bash_profile && : > /root/.bash_history; rm -rf /tmp/lab-*; echo reset"
 }
