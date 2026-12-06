@@ -2758,9 +2758,9 @@
            },
            {
             "desc": "It answers",
-            "cmd": "docker exec chatter wget -q -O- localhost",
+            "cmd": "docker exec chatter wget -q -O- 127.0.0.1",
             "expect": "chatter ok",
-            "verify": "docker exec chatter wget -q -O- localhost",
+            "verify": "docker exec chatter wget -q -O- 127.0.0.1",
             "see": "chatter ok"
            },
            {
@@ -8056,15 +8056,15 @@
           }
          ],
          "link": "Draw one cup from the neighbour's barrel: copy one file from another image.",
-         "body": "`COPY --from=` accepts a stage name **or any image reference**: `COPY --from=busybox:latest /bin/busybox /bin/busybox` pulls just that file into your image. Handy for static tools (`COPY --from=docker:cli /usr/local/bin/docker ...`) without installing a package manager.",
+         "body": "`COPY --from=` accepts a stage name **or any image reference**: `COPY --from=alpine:3.20 /etc/alpine-release /` pulls just that file into your image. Handy for static tools (`COPY --from=docker:cli /usr/local/bin/docker ...`) or config files, without installing a package manager. Binaries must suit the target image: a glibc binary won't run on musl-based Alpine.",
          "commands": [
           {
            "cmd": "docker build -t bb:1 /workspace/bb",
            "desc": "Build an image that borrows a file."
           },
           {
-           "cmd": "docker run --rm bb:1 /opt/busybox echo borrowed",
-           "desc": "Run the borrowed binary."
+           "cmd": "docker run --rm bb:1 cat /alpine-release",
+           "desc": "Read the borrowed file."
           }
          ],
          "cards": [
@@ -8073,29 +8073,29 @@
            "a": "Yes, any image reference works."
           },
           {
-           "q": "Why copy a binary from another image instead of installing it?",
+           "q": "Why copy a file from another image instead of installing it?",
            "a": "No package manager or extra layers needed."
           }
          ],
          "source": "https://docs.docker.com/reference/dockerfile/#copy---from",
          "task": {
-          "prompt": "In `/workspace/bb`, write a Dockerfile `FROM alpine:3.20` that copies **`/bin/busybox` from the `busybox` image** to **`/opt/busybox`**. Build it as **`bb:1`**.",
-          "hint": "COPY --from=busybox /bin/busybox /opt/busybox",
-          "solution": "mkdir -p /workspace/bb && cd /workspace/bb\nprintf 'FROM alpine:3.20\\nCOPY --from=busybox /bin/busybox /opt/busybox\\n' > Dockerfile\ndocker build -t bb:1 .",
+          "prompt": "In `/workspace/bb`, write a Dockerfile `FROM busybox` that copies **`/etc/alpine-release` from the `alpine:3.20` image** to **`/alpine-release`**. Build it as **`bb:1`**.",
+          "hint": "COPY --from=alpine:3.20 /etc/alpine-release /alpine-release",
+          "solution": "mkdir -p /workspace/bb && cd /workspace/bb\nprintf 'FROM busybox\\nCOPY --from=alpine:3.20 /etc/alpine-release /alpine-release\\n' > Dockerfile\ndocker build -t bb:1 .",
           "checks": [
            {
-            "desc": "The Dockerfile copies from the busybox image",
-            "cmd": "grep -cE 'COPY --from=busybox' /workspace/bb/Dockerfile",
+            "desc": "The Dockerfile copies from the alpine image",
+            "cmd": "grep -cE 'COPY --from=alpine' /workspace/bb/Dockerfile",
             "expect": "^1$",
             "verify": "cat /workspace/bb/Dockerfile",
-            "see": "COPY --from=busybox /bin/busybox /opt/busybox"
+            "see": "COPY --from=alpine:3.20 /etc/alpine-release /alpine-release"
            },
            {
-            "desc": "/opt/busybox runs",
-            "cmd": "docker run --rm bb:1 /opt/busybox echo borrowed",
-            "expect": "^borrowed$",
-            "verify": "docker run --rm bb:1 /opt/busybox echo borrowed",
-            "see": "borrowed"
+            "desc": "The borrowed file is there",
+            "cmd": "docker run --rm bb:1 cat /alpine-release",
+            "expect": "^3\\.20",
+            "verify": "docker run --rm bb:1 cat /alpine-release",
+            "see": "3.20.x"
            }
           ]
          }
