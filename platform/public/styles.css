@@ -111,7 +111,7 @@ textarea, input[type=text] { font: 16px/1.45 var(--sans); width: 100%; padding: 
 .stat b { display: block; font-size: 24px; line-height: 1; }
 .stat span { font-size: 13px; color: var(--muted); }
 .tower3d { position: relative; height: min(68vh, 640px); min-height: 380px; border: 1.5px solid var(--line-soft); border-radius: var(--radius); overflow: hidden;
-  background: radial-gradient(ellipse at 50% 20%, #fbf6ea, #e7dcc2); }
+  background: linear-gradient(180deg, #9cc7e8 0%, #cfe3f1 45%, #f3ead6 100%); }
 .tower3d canvas { display: block; }
 .tower-labels { position: absolute; inset: 0; pointer-events: none; }
 .tower-label { position: absolute; left: 0; top: 0; pointer-events: auto; font: inherit; font-size: 12px; transition: transform .08s linear; background: rgba(255,255,255,.92); color: #14203f;
