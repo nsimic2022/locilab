@@ -50,7 +50,10 @@ jobs:
         run: python3 tools/test_tasks.py ${{ matrix.tower }} "${{ github.event.inputs.only }}"
       - name: kubectl command inventory (for the reference page)
         if: always() && matrix.tower == 'kubernetes'
-        run: KUBECTL="docker exec loci-sbx kubectl" python3 tools/kubectl_cli_inventory.py || true
+        run: |
+          KUBECTL="docker exec loci-sbx kubectl" python3 tools/kubectl_cli_inventory.py || true
+          # also in the log, so it can be fetched where artifact storage is not reachable
+          echo "KUBECTL-INVENTORY-BEGIN $(gzip -c docs/reference/kubernetes-cli.json | base64 -w0) KUBECTL-INVENTORY-END" 
       - uses: actions/upload-artifact@v4
         if: always() && matrix.tower == 'kubernetes'
         with:
