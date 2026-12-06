@@ -1,0 +1,60 @@
+# Runs every task of every tower against a real Docker engine:
+# fresh sandbox -> checks must fail -> solution -> checks must pass -> verify commands must work.
+name: towers
+
+on:
+  push:
+    branches: [main]
+    paths: [modules/**, sandboxes/**, toolbox/**, platform/server.js, tools/test_tasks.py, .github/workflows/towers.yml]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Only tasks whose id contains one of these (comma-separated); empty = all"
+        required: false
+        default: ""
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Syntax
+        run: |
+          node --check platform/server.js
+          for f in platform/public/*.js; do node --check "$f"; done
+          python3 -m py_compile toolbox/exec_server.py tools/*.py
+      - name: Every tower passes the loci rules
+        run: MODULES_DIR=$PWD/modules node platform/server.js --validate
+
+  tasks:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        tower: [docker]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Start the sandbox controller and the platform
+        run: |
+          mkdir -p "$RUNNER_TEMP/data"
+          SANDBOX_DIR=$PWD/sandboxes nohup python3 toolbox/exec_server.py > "$RUNNER_TEMP/exec.log" 2>&1 &
+          MODULES_DIR=$PWD/modules DATA_DIR=$RUNNER_TEMP/data OLLAMA_URL=http://127.0.0.1:9 nohup node platform/server.js > "$RUNNER_TEMP/platform.log" 2>&1 &
+      - name: Run every task
+        run: python3 tools/test_tasks.py ${{ matrix.tower }} "${{ github.event.inputs.only }}"
+      - name: Logs
+        if: always()
+        run: |
+          tail -n 80 "$RUNNER_TEMP/exec.log" || true
+          tail -n 40 "$RUNNER_TEMP/platform.log" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-${{ matrix.tower }}
+          path: data/test-*.json

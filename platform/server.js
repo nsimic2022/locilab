@@ -570,6 +570,17 @@ async function serveStatic(res, url) {
   }
 }
 
+// `node server.js --validate` checks every tower in MODULES_DIR against the loci rules and exits.
+if (process.argv.includes("--validate")) {
+  let bad = 0;
+  for (const f of (await fs.readdir(MODULES_DIR)).filter((f) => f.endsWith(".json"))) {
+    const errors = validateModule(JSON.parse(await fs.readFile(path.join(MODULES_DIR, f), "utf8")));
+    console.log(`${errors.length ? "FAIL" : "ok  "} ${f}${errors.length ? "\n  " + errors.join("\n  ") : ""}`);
+    bad += errors.length > 0;
+  }
+  process.exit(bad ? 1 : 0);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   try {
