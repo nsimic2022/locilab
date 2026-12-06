@@ -13,7 +13,7 @@ fi
 # Once the cluster is up, record what k3s itself created, so lab-reset never removes it.
 (
   until [ -s /etc/rancher/k3s/k3s.yaml ]; do sleep 1; done
-  cp /etc/rancher/k3s/k3s.yaml /root/.kube/config
+  cp /etc/rancher/k3s/k3s.yaml /root/.kube/config && chmod 600 /root/.kube/config
   until kubectl -n kube-system rollout status deploy/coredns --timeout=5s >/dev/null 2>&1; do sleep 2; done
   sleep 3
   for k in pv clusterrole clusterrolebinding crd storageclass priorityclass ingressclass validatingwebhookconfiguration mutatingwebhookconfiguration; do

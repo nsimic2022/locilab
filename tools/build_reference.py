@@ -93,9 +93,42 @@ GIT_COMMON = set("""init clone add status commit diff log show restore rm mv bra
 reset revert clean stash tag fetch pull push remote blame reflog grep bisect config cat-file ls-files worktree submodule
 describe shortlog sparse-checkout check-ignore rev-parse archive""".split())
 
+K8S_SECTIONS = [
+    ("basics", "Basics", "Create, list, change and delete objects"),
+    ("workloads", "Workloads", "Roll out, scale and update"),
+    ("troubleshoot", "Troubleshoot", "Logs, exec, describe, debug"),
+    ("oneliners", "One-liners", "Small combinations used every day"),
+    ("rescue", "Fix it", "When something is broken"),
+    ("inspect", "Inspect", "Find out what is going on"),
+    ("cluster", "Cluster & nodes", "Nodes, taints, drains"),
+    ("config", "Config & access", "Contexts, RBAC checks, API discovery"),
+    ("advanced", "Advanced", "Kustomize, diff, patch, replace"),
+]
+K8S_TOP = {
+    "basics": "create get run expose delete apply explain edit label annotate",
+    "workloads": "rollout scale autoscale set wait",
+    "troubleshoot": "logs describe exec port-forward proxy cp attach debug events top",
+    "cluster": "cluster-info cordon uncordon drain taint certificate",
+    "config": "config auth api-resources api-versions version",
+    "advanced": "kustomize diff patch replace",
+}
+K8S_COMMON = set("""create get run expose delete apply explain edit label annotate rollout scale autoscale set wait logs describe exec
+port-forward cp debug events top cluster-info cordon uncordon drain taint config auth api-resources version diff patch""".split()) | {
+    "create " + x for x in "deployment service namespace configmap secret job cronjob role rolebinding clusterrole clusterrolebinding serviceaccount ingress quota pdb".split()
+} | {"rollout " + x for x in "status undo history restart pause resume".split()} | {
+    "set " + x for x in "image env resources".split()} | {"config " + x for x in "get-contexts use-context set-context view current-context".split()} | {
+    "auth can-i", "create secret generic", "create secret tls", "create secret docker-registry", "create service clusterip", "create service nodeport"}
+
+def k8s_url(parts):
+    """kubectl create deployment -> .../generated/kubectl_create/kubectl_create_deployment/"""
+    base = "https://kubernetes.io/docs/reference/kubectl/generated/"
+    return base + "".join("kubectl_" + "_".join(parts[: i + 1]) + "/" for i in range(len(parts))) if parts else base
+
+
 TOOLS = {
     "docker": {"sections": DOCKER_SECTIONS, "top": DOCKER_TOP, "common": docker_common, "fallback": "system",
                "url": lambda parts: "https://docs.docker.com/reference/cli/docker/" + "/".join(parts) + ("/" if parts else "")},
+    "kubernetes": {"sections": K8S_SECTIONS, "top": K8S_TOP, "common": lambda: K8S_COMMON, "fallback": "advanced", "url": k8s_url},
     "git": {"sections": GIT_SECTIONS, "top": GIT_TOP, "common": lambda: GIT_COMMON, "fallback": "advanced",
             "url": lambda parts: f"https://git-scm.com/docs/git-{parts[0]}" if parts else "https://git-scm.com/docs"},
 }

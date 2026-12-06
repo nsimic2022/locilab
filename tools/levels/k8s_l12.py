@@ -12,9 +12,12 @@ def jp(kind_name, path, ns=""):
     return f"kubectl get {kind_name}{n} -o jsonpath='{{{path}}}'"
 
 
-def write(path, text):
-    """Shell that writes a file from a heredoc."""
-    return f"mkdir -p $(dirname {path}) && cat > {path} <<'YAML'\n{text}YAML"
+def write(path, text, then=""):
+    """Shell that writes a file from a heredoc, then optionally runs more commands.
+
+    The continuation goes on the heredoc's first line: after the closing YAML line nothing may follow."""
+    more = f" && {then}" if then else ""
+    return f"mkdir -p $(dirname {path}) && cat > {path} <<'YAML'{more}\n{text}YAML"
 
 
 POD_YAML = """apiVersion: v1
@@ -185,7 +188,7 @@ TOWER = {
                  task("Pod `radar` is running. Write its **Pod IP address** into **`/workspace/ip.txt`**.",
                       hint="kubectl get pod radar -o wide, or -o jsonpath='{.status.podIP}'",
                       solution="kubectl get pod radar -o wide\nkubectl get pod radar -o jsonpath='{.status.podIP}' > /workspace/ip.txt",
-                      setup=write("/workspace/radar.yaml", POD_YAML) + " && kubectl apply -f /workspace/radar.yaml >/dev/null && kubectl wait --for=condition=Ready pod/radar --timeout=120s >/dev/null",
+                      setup=write("/workspace/radar.yaml", POD_YAML, "kubectl apply -f /workspace/radar.yaml >/dev/null && kubectl wait --for=condition=Ready pod/radar --timeout=120s >/dev/null"),
                       checks=[check("ip.txt holds radar's IP", "[ -s /workspace/ip.txt ] && [ \"$(cat /workspace/ip.txt 2>/dev/null)\" = \"$(kubectl get pod radar -o jsonpath='{.status.podIP}')\" ] && echo match", "^match$", "kubectl get pod radar -o wide", "the IP column")])),
             spot("kubeconfig", "Radio frequency card clipped to the dashboard", "radio", ["#ef476f", "#118ab2"],
                  "kubeconfig holds clusters, users and contexts; a context picks a cluster, a user and a default namespace",

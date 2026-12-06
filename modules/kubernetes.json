@@ -588,7 +588,7 @@
             "see": "the IP column"
            }
           ],
-          "setup": "mkdir -p $(dirname /workspace/radar.yaml) && cat > /workspace/radar.yaml <<'YAML'\napiVersion: v1\nkind: Pod\nmetadata:\n  name: radar\n  labels:\n    app: radar\nspec:\n  containers:\n    - name: web\n      image: nginx:alpine\n      ports:\n        - containerPort: 80\nYAML && kubectl apply -f /workspace/radar.yaml >/dev/null && kubectl wait --for=condition=Ready pod/radar --timeout=120s >/dev/null"
+          "setup": "mkdir -p $(dirname /workspace/radar.yaml) && cat > /workspace/radar.yaml <<'YAML' && kubectl apply -f /workspace/radar.yaml >/dev/null && kubectl wait --for=condition=Ready pod/radar --timeout=120s >/dev/null\napiVersion: v1\nkind: Pod\nmetadata:\n  name: radar\n  labels:\n    app: radar\nspec:\n  containers:\n    - name: web\n      image: nginx:alpine\n      ports:\n        - containerPort: 80\nYAML"
          }
         },
         {
@@ -5670,7 +5670,7 @@
             "see": "ok"
            }
           ],
-          "setup": "kubectl create sa robot >/dev/null && cat <<'YAML' | kubectl apply -f - >/dev/null\napiVersion: v1\nkind: Pod\nmetadata:\n  name: robot\nspec:\n  serviceAccountName: robot\n  containers:\n    - name: main\n      image: alpine:3.20\n      command: [\"sh\", \"-c\", \"T=$(cat /var/run/secrets/kubernetes.io/serviceaccount/token); while true; do wget -qO- --no-check-certificate --header \"Authorization: Bearer $T\" https://kubernetes.default/api/v1/namespaces/default/pods >/dev/null 2>&1 && echo ok || echo 'pods is forbidden'; sleep 3; done\"]\nYAML\nkubectl wait --for=condition=Ready pod/robot --timeout=120s >/dev/null",
+          "setup": "kubectl create sa robot >/dev/null && cat <<'YAML' | kubectl apply -f - >/dev/null\napiVersion: v1\nkind: Pod\nmetadata:\n  name: robot\nspec:\n  serviceAccountName: robot\n  containers:\n    - name: main\n      image: alpine:3.20\n      command: [\"sh\", \"-c\", \"T=$(cat /var/run/secrets/kubernetes.io/serviceaccount/token); while true; do wget -qO- --no-check-certificate --header \\\"Authorization: Bearer $T\\\" https://kubernetes.default/api/v1/namespaces/default/pods >/dev/null 2>&1 && echo ok || echo 'pods is forbidden'; sleep 3; done\"]\nYAML\nkubectl wait --for=condition=Ready pod/robot --timeout=120s >/dev/null",
           "kind": "fix"
          }
         },

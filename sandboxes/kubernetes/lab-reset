@@ -2,7 +2,7 @@
 # Bring the cluster back to a clean state between tasks, in a few seconds, without restarting k3s.
 # Everything a task can create is removed; what k3s itself made (recorded at the first run) stays.
 export KUBECONFIG=/root/.kube/config
-cp /etc/rancher/k3s/k3s.yaml /root/.kube/config
+cp /etc/rancher/k3s/k3s.yaml /root/.kube/config && chmod 600 /root/.kube/config
 BASE=/var/lib/loci-baseline
 CLUSTER="pv clusterrole clusterrolebinding crd storageclass priorityclass ingressclass validatingwebhookconfiguration mutatingwebhookconfiguration"
 if [ ! -s $BASE ]; then
@@ -28,8 +28,8 @@ for k in $CLUSTER; do
 done
 # nodes: undo cordons, task taints and labels
 kubectl uncordon sandbox >/dev/null 2>&1
-kubectl taint nodes sandbox dedicated- gpu- maintenance- >/dev/null 2>&1
-kubectl label nodes sandbox disktype- tier- zone- >/dev/null 2>&1
+kubectl patch node sandbox -p '{"spec":{"taints":null}}' >/dev/null 2>&1
+for l in disktype tier zone gpu; do kubectl label node sandbox "$l-" >/dev/null 2>&1; done
 [ -n "$gone" ] && kubectl wait --for=delete $gone --timeout=90s >/dev/null 2>&1
 kubectl config set-context --current --namespace=default >/dev/null 2>&1
 helm list -A -q 2>/dev/null | while read r; do helm uninstall "$r" >/dev/null 2>&1; done
