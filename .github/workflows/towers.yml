@@ -36,7 +36,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tower: [docker, git]
+        tower: [docker, git, kubernetes]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -48,6 +48,17 @@ jobs:
           MODULES_DIR=$PWD/modules DATA_DIR=$RUNNER_TEMP/data OLLAMA_URL=http://127.0.0.1:9 nohup node platform/server.js > "$RUNNER_TEMP/platform.log" 2>&1 &
       - name: Run every task
         run: python3 tools/test_tasks.py ${{ matrix.tower }} "${{ github.event.inputs.only }}"
+      - name: kubectl command inventory (for the reference page)
+        if: always() && matrix.tower == 'kubernetes'
+        run: |
+          KUBECTL="docker exec loci-sbx kubectl" python3 tools/kubectl_cli_inventory.py || true
+          # also in the log, so it can be fetched where artifact storage is not reachable
+          echo "KUBECTL-INVENTORY-BEGIN $(gzip -c docs/reference/kubernetes-cli.json | base64 -w0) KUBECTL-INVENTORY-END" 
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.tower == 'kubernetes'
+        with:
+          name: kubernetes-cli
+          path: docs/reference/kubernetes-cli.json
       - name: Logs
         if: always()
         run: |

@@ -1,0 +1,18 @@
+{
+  "privileged": true,
+  "volumes": [
+    "/var/lib/rancher/k3s"
+  ],
+  "mirror": true,
+  "mirrorEnv": "LOCI_MIRROR",
+  "ready": "test -s /var/lib/loci-baseline && kubectl get sa default -n default >/dev/null 2>&1 && kubectl get nodes 2>/dev/null | grep -q ' Ready'",
+  "readyTimeout": 240,
+  "reset": "lab-reset",
+  "pullCmd": "crictl pull {image} >/dev/null",
+  "preload": [
+    "nginx:alpine",
+    "busybox:1.36",
+    "redis:7-alpine",
+    "alpine:3.20"
+  ]
+}

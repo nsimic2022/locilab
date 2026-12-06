@@ -126,8 +126,13 @@ def create_container(name, kind, cfg):
     args = ["run", "-d", "--name", name, "--hostname", "sandbox"]
     if cfg.get("privileged"):
         args.append("--privileged")
+    for path in cfg.get("volumes", []):  # anonymous volumes: a real filesystem, not overlay (k3s needs that)
+        args += ["-v", path]
+    mirror = cfg.get("mirror") and ensure_mirror()
+    if mirror and cfg.get("mirrorEnv"):  # e.g. k3s reads the mirror from an environment variable
+        args += ["-e", f"{cfg['mirrorEnv']}=http://{bridge_gateway()}:5001"]
     args.append(img)
-    if cfg.get("mirror") and ensure_mirror():
+    if mirror and not cfg.get("mirrorEnv"):  # dockerd takes it as flags
         gw = bridge_gateway()
         args += [f"--registry-mirror=http://{gw}:5001", f"--insecure-registry={gw}:5001"]
     r = docker(*args, timeout=120)
@@ -152,8 +157,9 @@ def warm_spare(kind):
         SPARE_STATE.update(kind=kind, ready=False)
         cfg = load_config(kind)
         create_container(SPARE, kind, cfg)
+        pull = cfg.get("pullCmd", "docker pull -q {image}")
         for image in cfg.get("preload", []):
-            docker("exec", SPARE, "docker", "pull", "-q", image, timeout=600)
+            docker("exec", SPARE, "sh", "-c", pull.format(image=image), timeout=600)
         SPARE_STATE.update(kind=kind, ready=True)
         print(f"spare sandbox ready ({kind})", flush=True)
     except Exception as e:  # noqa: BLE001

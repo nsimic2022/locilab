@@ -1,0 +1,39 @@
+#!/bin/bash
+# Bring the cluster back to a clean state between tasks, in a few seconds, without restarting k3s.
+# Everything a task can create is removed; what k3s itself made (recorded at the first run) stays.
+export KUBECONFIG=/root/.kube/config
+cp /etc/rancher/k3s/k3s.yaml /root/.kube/config && chmod 600 /root/.kube/config
+BASE=/var/lib/loci-baseline
+CLUSTER="pv clusterrole clusterrolebinding crd storageclass priorityclass ingressclass validatingwebhookconfiguration mutatingwebhookconfiguration"
+if [ ! -s $BASE ]; then
+  for k in $CLUSTER; do kubectl get $k -o name 2>/dev/null; done > $BASE
+fi
+SYS='^(default|kube-system|kube-public|kube-node-lease)$'
+gone=""
+for ns in $(kubectl get ns -o jsonpath='{.items[*].metadata.name}'); do
+  [[ $ns =~ $SYS ]] && continue
+  kubectl delete pods --all -n "$ns" --force --grace-period=0 >/dev/null 2>&1
+  kubectl delete ns "$ns" --wait=false >/dev/null 2>&1
+  gone="$gone ns/$ns"
+done
+kubectl delete deploy,rs,sts,ds,job,cronjob,ing,cm,secret,pvc,netpol,role,rolebinding,hpa,pdb,limitrange,resourcequota,lease \
+  --all -n default --wait=false >/dev/null 2>&1
+kubectl delete svc -n default --field-selector metadata.name!=kubernetes --wait=false >/dev/null 2>&1
+kubectl get sa -n default -o name | grep -vx serviceaccount/default | xargs -r kubectl delete -n default >/dev/null 2>&1
+kubectl delete pods --all -n default --force --grace-period=0 >/dev/null 2>&1
+kubectl wait --for=delete pod --all -n default --timeout=60s >/dev/null 2>&1
+for k in $CLUSTER; do
+  kubectl get $k -o name 2>/dev/null | grep -vxF -f $BASE | grep -vE 'system:|k3s|helm|local-path|coredns|klipper|cattle' \
+    | xargs -r kubectl delete --wait=false >/dev/null 2>&1
+done
+# nodes: undo cordons, task taints and labels
+kubectl uncordon sandbox >/dev/null 2>&1
+kubectl patch node sandbox -p '{"spec":{"taints":null}}' >/dev/null 2>&1
+for l in disktype tier zone gpu; do kubectl label node sandbox "$l-" >/dev/null 2>&1; done
+[ -n "$gone" ] && kubectl wait --for=delete $gone --timeout=90s >/dev/null 2>&1
+kubectl config set-context --current --namespace=default >/dev/null 2>&1
+helm list -A -q 2>/dev/null | while read r; do helm uninstall "$r" >/dev/null 2>&1; done
+rm -rf /workspace && cp -a /opt/seed /workspace
+cp /opt/bashrc /root/.bashrc && cp /opt/bashrc /root/.bash_profile && : > /root/.bash_history
+rm -rf /tmp/lab-*
+echo reset
