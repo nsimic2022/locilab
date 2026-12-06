@@ -107,10 +107,12 @@ textarea, input[type=text] { font: 16px/1.45 var(--sans); width: 100%; padding: 
 
 /* tower */
 .page-head { display: flex; justify-content: space-between; gap: 18px; flex-wrap: wrap; align-items: end; margin-bottom: 14px; }
+.page-head.compact h1 { font-size: clamp(22px, 2.4vw, 30px); margin-bottom: .2em; }
+.page-head.compact p { margin: 0 0 8px; font-size: 15px; }
 .stats { display: flex; gap: 20px; flex-wrap: wrap; }
 .stat b { display: block; font-size: 24px; line-height: 1; }
 .stat span { font-size: 13px; color: var(--muted); }
-.tower3d { position: relative; height: min(52vh, 480px); min-height: 320px; border: 1.5px solid var(--line-soft); border-radius: var(--radius); overflow: hidden;
+.tower3d { position: relative; height: min(68vh, 640px); min-height: 380px; border: 1.5px solid var(--line-soft); border-radius: var(--radius); overflow: hidden;
   background: linear-gradient(180deg, #9cc7e8 0%, #cfe3f1 45%, #f3ead6 100%); }
 .tower3d canvas { display: block; }
 .tower-labels { position: absolute; inset: 0; pointer-events: none; }
@@ -146,7 +148,7 @@ textarea, input[type=text] { font: 16px/1.45 var(--sans); width: 100%; padding: 
 /* apartment plan */
 .plan-wrap { display: grid; gap: 18px; }
 .plan-box { border: 1.5px solid var(--line-soft); border-radius: var(--radius); background: var(--paper); padding: 6px; }
-.plan-svg { width: 100%; height: auto; display: block; }
+.plan-svg { width: 100%; height: auto; max-height: calc(100vh - 150px); display: block; margin: 0 auto; }
 .plan-room { font: 800 26px var(--sans); fill: var(--wall); opacity: .8; }
 .plan-entrance { font: 800 22px var(--sans); fill: var(--path); }
 .spot { cursor: pointer; }

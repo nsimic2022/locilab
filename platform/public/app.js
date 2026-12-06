@@ -334,7 +334,7 @@ async function renderApartment(id, aptId) {
   const pr = aptProgress(p, ap);
   const next = ap.rooms.flatMap((r) => r.spots || []).find((l) => !lessonDone(p, l));
   view.innerHTML = `
-    <section class="page-head">
+    <section class="page-head compact">
       <div>
         <span class="kicker">Level ${li + 1}${lv.name ? ` · ${esc(lv.name)}` : ""}</span>
         <h1>${esc(ap.name)}</h1>
