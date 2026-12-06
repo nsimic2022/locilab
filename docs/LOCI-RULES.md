@@ -59,7 +59,7 @@ Bad links only say "this object stands for X".
 
 - Content comes from the tool's **official documentation**; each object cites the page it is based on (`source`, an https URL to the official docs) **[checked]**.
 - Prefer depth over breadth across the tower: many small objects rather than few overloaded ones.
-- Tasks run in a **fresh sandbox** created for that task only. A task states its goal, gives a hint and a solution, and has **checks**: commands run inside the sandbox whose output must match a regex. Checks inspect real state (containers, files, HTTP answers), never just what was typed.
+- Tasks run in a **fresh sandbox** created for that task only. A task states its goal, gives a hint and a solution, and has **checks**: commands run inside the sandbox whose output must match a regex. Checks inspect real state (containers, files, HTTP answers), never just what was typed. Every check also carries `verify`, the command a person would type to see the same thing (`docker ps --filter name=gate`, not a script), and `see`, what to look for in its output, so the learner knows at once what they did.
 - Apartments may end with a **project**: a multi-step task combining that chapter's objects.
 
 ## 6. Forbidden

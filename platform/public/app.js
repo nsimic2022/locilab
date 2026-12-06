@@ -567,6 +567,16 @@ function taskBlock(host, { m, p, id, taskId, task, title, onPass }) {
         ${task.solution ? `<button class="btn ghost small" data-act="solution" type="button">Solution</button>` : ""}
         <span class="watching muted small" data-watch hidden><span class="dot busy"></span> watching your terminal…</span>
       </div>
+      ${(task.checks || []).length ? `<details class="verify" open><summary>Check it yourself <span class="muted small">— run these when you think you are done; the lab runs the same checks for the ★</span></summary>
+        <ol class="vlist">${task.checks
+          .map(
+            (c, i) => `<li data-v="${i}"><span class="vmark" aria-hidden="true">⬜</span><div>
+              <b>${rich(c.desc)}</b>
+              <div class="vcmd"><code>${esc(c.verify || c.cmd)}</code><span class="row tight"><button class="btn ghost small" data-vtype="${i}" type="button" title="Paste at the terminal prompt">▶ Terminal</button><button class="btn ghost small" data-vcopy="${i}" type="button">Copy</button></span></div>
+              ${c.see ? `<span class="muted small">You should see: <b>${esc(c.see)}</b></span>` : ""}
+              <span class="vgot small" hidden></span></div></li>`
+          )
+          .join("")}</ol></details>` : ""}
       <div data-extra></div><div data-result></div>
     </div>`
   );
@@ -575,8 +585,23 @@ function taskBlock(host, { m, p, id, taskId, task, title, onPass }) {
     extra = $("[data-extra]", el),
     watchEl = $("[data-watch]", el);
 
-  const showChecks = (r) =>
-    `<ul class="checks">${r.checks.map((c) => `<li><span>${c.pass ? "✅" : "⬜"}</span><span>${rich(c.desc)}</span></li>`).join("")}</ul>`;
+  // Results go into the "Check it yourself" list: a mark per check plus what the lab saw.
+  const showChecks = (r) => {
+    r.checks.forEach((c, i) => {
+      const li = $(`[data-v="${i}"]`, el);
+      if (!li) return;
+      li.className = c.pass ? "pass" : "fail";
+      $(".vmark", li).textContent = c.pass ? "✅" : "❌";
+      const g = $(".vgot", li);
+      g.hidden = false;
+      g.innerHTML = `Lab saw: <code>${esc(c.got || "(nothing)")}</code>`;
+    });
+    const d = $("details.verify", el);
+    if (d) d.open = true;
+    return "";
+  };
+  el.querySelectorAll("[data-vtype]").forEach((b) => (b.onclick = () => typeInTerminal(task.checks[+b.dataset.vtype].verify || task.checks[+b.dataset.vtype].cmd)));
+  el.querySelectorAll("[data-vcopy]").forEach((b) => (b.onclick = () => copy(task.checks[+b.dataset.vcopy].verify || task.checks[+b.dataset.vcopy].cmd)));
 
   function celebrate(r) {
     stopWatch();
@@ -607,7 +632,7 @@ function taskBlock(host, { m, p, id, taskId, task, title, onPass }) {
         api("feedback", { method: "POST", body: { moduleId: id, taskId, checks: r.checks, pass: false } })
           .then((f) => (box.innerHTML = `<strong>Tutor</strong><span>${rich(f.feedback)}</span>${f.better ? `<pre>${esc(f.better)}</pre>` : ""}`))
           .catch((e) => (box.innerHTML = `<span class="muted small">Tutor unavailable: ${esc(e.message)}</span>`));
-      } else out.innerHTML = `<p class="small muted">Progress</p>${showChecks(r)}`;
+      } else showChecks(r);
     } catch (e) {
       if (manual) out.innerHTML = `<p class="errors">${esc(e.message)}</p>`;
     } finally {
@@ -1016,6 +1041,7 @@ async function renderReference(id, initialQuery) {
     return `<article class="ref-item recipe" data-recipe="${i}">
       <div class="ref-top"><strong class="ref-title">${esc(r.title)}</strong><span class="ref-desc">${esc(r.desc)}</span></div>
       <pre class="ref-code">${esc(r.code)}</pre>
+      ${r.verify ? `<div class="ref-verify"><span class="muted small">Check it:</span><code>${esc(r.verify)}</code><button class="btn ghost small" data-vtype type="button" title="Paste the check at the terminal prompt">▶</button>${r.see ? `<span class="muted small">→ ${esc(r.see)}</span>` : ""}</div>` : ""}
       <div class="ref-foot">
         <span class="row tight"><button class="btn ghost small" data-rcopy type="button">Copy</button><button class="btn ghost small" data-rtype type="button" title="Paste at the terminal prompt">▶ Terminal</button></span>
         ${paths.length ? `<span class="ref-uses">${paths.map((pp) => `<button class="chip" data-goto="${esc(pp)}" type="button">${esc(pp)}</button>`).join("")}</span>` : ""}
@@ -1055,7 +1081,7 @@ async function renderReference(id, initialQuery) {
   view.querySelectorAll(".ref-item").forEach((el) => {
     if (el.dataset.recipe != null) {
       const r = ref.recipes[+el.dataset.recipe];
-      hay.set(el, `${r.title} ${r.desc} ${r.code}`.toLowerCase());
+      hay.set(el, `${r.title} ${r.desc} ${r.code} ${r.verify || ""}`.toLowerCase());
     } else {
       const c = byCmd[el.dataset.cmd];
       const locs = (ix.links[c.cmd] || []).map((y) => `${num(m, y.lesson)} ${y.lesson.object}`).join(" ");
@@ -1105,6 +1131,7 @@ async function renderReference(id, initialQuery) {
     const item = b.closest(".ref-item");
     if (b.hasAttribute("data-rcopy")) copy(textOf(item).trim());
     else if (b.hasAttribute("data-rtype")) typeInTerminal(textOf(item));
+    else if (b.hasAttribute("data-vtype")) typeInTerminal(ref.recipes[+item.dataset.recipe].verify);
     else if (b.dataset.goto) {
       const target = $(`#${slug(b.dataset.goto)}`);
       if (target) {

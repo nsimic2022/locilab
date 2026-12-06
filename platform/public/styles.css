@@ -292,3 +292,20 @@ kbd { font-family: var(--mono); font-size: 12px; padding: 1px 6px; border: 1px s
 .cz-fields input:not([type=checkbox]), .cz-fields textarea { font: inherit; font-weight: 400; font-size: 15px; padding: 8px 10px; border: 1.5px solid var(--line-soft); border-radius: var(--radius); background: var(--bg); color: var(--ink); resize: vertical; }
 .cz-fields .cz-check { display: flex; gap: 8px; align-items: center; font-weight: 500; }
 .cz-actions { align-items: center; }
+
+/* ---------- check it yourself ---------- */
+.verify { border: 1.5px solid var(--line-soft); border-radius: var(--radius); padding: 10px 12px; background: var(--paper); }
+.verify summary { cursor: pointer; font-weight: 700; }
+.vlist { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.vlist li { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: start; }
+.vlist li > div { display: grid; gap: 4px; }
+.vlist li.pass b:first-child { color: var(--ok); }
+.vlist li.fail b:first-child { color: var(--bad); }
+.vmark { font-size: 18px; line-height: 1.3; }
+.vcmd { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--code-bg); border-radius: var(--radius); padding: 4px 4px 4px 10px; }
+.vcmd code { background: none; padding: 0; font-size: 13.5px; }
+.vgot code { font-size: 12.5px; white-space: pre-wrap; }
+.ref-verify { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ref-verify code { font-size: 13px; }
+.vcmd .row.tight, .ref-usage .row.tight { flex-shrink: 0; }
+.vcmd code { min-width: 0; }

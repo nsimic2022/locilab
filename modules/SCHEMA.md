@@ -79,7 +79,9 @@ A module is one JSON file in `modules/`: **one tower = one tool**. Read [`docs/L
   "checks": [
     { "desc": "Image web:1.0 exists",
       "cmd": "docker image inspect web:1.0 --format ok",
-      "expect": "^ok$" }
+      "expect": "^ok$",
+      "verify": "docker image ls web:1.0",
+      "see": "a row for web:1.0" }
   ]
 }
 ```
@@ -88,8 +90,9 @@ How a task runs:
 
 1. **Start fresh sandbox** builds a new container from `sandboxes/<kind>/` (practice files in `/workspace`), runs `setup`, and the terminal opens inside it.
 2. You work in the terminal.
-3. **Check** runs every `checks[].cmd` inside the sandbox; its output must match `expect` (a JavaScript regex; backslashes doubled in JSON).
-4. The local model then reads your terminal history, the sandbox state (`sandbox.snapshot`) and the check results, and comments.
+3. **Check it yourself** lists every check with `verify` (a readable command the learner runs, with ▶ Terminal) and `see` (what its output should show). `cmd` stays the strict machine check; `verify` falls back to `cmd` when missing.
+4. **Check** runs every `checks[].cmd` inside the sandbox; its output must match `expect` (a JavaScript regex; backslashes doubled in JSON).
+5. The local model then reads your terminal history, the sandbox state (`sandbox.snapshot`) and the check results, and comments.
 
 Apartment projects use the id `project-<apartment id>`.
 

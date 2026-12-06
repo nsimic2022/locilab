@@ -96,7 +96,9 @@
            {
             "desc": "A container was created from hello-world",
             "cmd": "docker ps -a --filter ancestor=hello-world -q | head -1 | grep -q . && echo yes",
-            "expect": "^yes$"
+            "expect": "^yes$",
+            "verify": "docker ps -a --filter ancestor=hello-world",
+            "see": "an Exited hello-world container"
            }
           ],
           "setup": "docker rmi -f hello-world >/dev/null 2>&1; true"
@@ -480,7 +482,9 @@
            {
             "desc": "alpine:3.20 is on the Docker host",
             "cmd": "docker image inspect alpine:3.20 --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker image ls alpine:3.20",
+            "see": "a row for alpine:3.20"
            }
           ],
           "setup": "docker rmi -f alpine:3.20 >/dev/null 2>&1; true"
@@ -552,7 +556,9 @@
            {
             "desc": "At least two nginx:alpine containers are running",
             "cmd": "docker ps --filter ancestor=nginx:alpine -q | wc -l",
-            "expect": "^\\s*([2-9]|\\d{2,})$"
+            "expect": "^\\s*([2-9]|\\d{2,})$",
+            "verify": "docker ps --filter ancestor=nginx:alpine",
+            "see": "two or more rows"
            }
           ]
          }
@@ -623,7 +629,9 @@
            {
             "desc": "busybox is on the Docker host",
             "cmd": "docker image inspect busybox --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker image ls busybox",
+            "see": "a row for busybox"
            }
           ],
           "setup": "docker rmi -f busybox >/dev/null 2>&1; true"
@@ -640,17 +648,23 @@
        {
         "desc": "nginx:alpine image present",
         "cmd": "docker image inspect nginx:alpine --format ok",
-        "expect": "^ok$"
+        "expect": "^ok$",
+        "verify": "docker image ls nginx:alpine",
+        "see": "a row for nginx:alpine"
        },
        {
         "desc": "Container gate is running",
         "cmd": "docker inspect -f '{{.State.Running}}' gate",
-        "expect": "^true$"
+        "expect": "^true$",
+        "verify": "docker ps --filter name=gate",
+        "see": "gate listed with STATUS Up"
        },
        {
         "desc": "http://localhost:8080 answers 200",
         "cmd": "curl -s -o /dev/null -w '%{http_code}' localhost:8080",
-        "expect": "^200$"
+        "expect": "^200$",
+        "verify": "curl -i localhost:8080",
+        "see": "HTTP/1.1 200 OK"
        }
       ],
       "title": "Open the gate",
@@ -746,12 +760,16 @@
            {
             "desc": "Image web:1.0 exists",
             "cmd": "docker image inspect web:1.0 --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker image ls web:1.0",
+            "see": "a row for web:1.0"
            },
            {
             "desc": "It inherited nginx's default command",
             "cmd": "docker image inspect web:1.0 --format '{{json .Config.Cmd}}'",
-            "expect": "nginx"
+            "expect": "nginx",
+            "verify": "docker image inspect web:1.0 --format '{{json .Config.Cmd}}'",
+            "see": "[\"nginx\",\"-g\",\"daemon off;\"]"
            }
           ]
          }
@@ -822,12 +840,16 @@
            {
             "desc": "Image wd:1 exists",
             "cmd": "docker image inspect wd:1 --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker image ls wd:1",
+            "see": "a row for wd:1"
            },
            {
             "desc": "Its working directory is /app",
             "cmd": "docker image inspect wd:1 --format '{{.Config.WorkingDir}}'",
-            "expect": "^/app$"
+            "expect": "^/app$",
+            "verify": "docker image inspect wd:1 --format '{{.Config.WorkingDir}}'",
+            "see": "/app"
            }
           ]
          }
@@ -898,12 +920,16 @@
            {
             "desc": "Image copy:1 exists",
             "cmd": "docker image inspect copy:1 --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker image ls copy:1",
+            "see": "a row for copy:1"
            },
            {
             "desc": "/srv/index.html is inside",
             "cmd": "docker run --rm copy:1 cat /srv/index.html | grep -c 'Loci Lab'",
-            "expect": "^[1-9]"
+            "expect": "^[1-9]",
+            "verify": "docker run --rm copy:1 cat /srv/index.html",
+            "see": "the page with Loci Lab in it"
            }
           ]
          }
@@ -981,12 +1007,16 @@
            {
             "desc": "Image run:1 exists",
             "cmd": "docker image inspect run:1 --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker image ls run:1",
+            "see": "a row for run:1"
            },
            {
             "desc": "curl is installed inside",
             "cmd": "docker run --rm run:1 which curl",
-            "expect": "curl$"
+            "expect": "curl$",
+            "verify": "docker run --rm run:1 which curl",
+            "see": "curl"
            }
           ]
          }
@@ -1061,12 +1091,16 @@
            {
             "desc": "Image env:1 exists",
             "cmd": "docker image inspect env:1 --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker image ls env:1",
+            "see": "a row for env:1"
            },
            {
             "desc": "A container sees GREETING=hi",
             "cmd": "docker run --rm env:1 sh -c 'echo $GREETING'",
-            "expect": "^hi$"
+            "expect": "^hi$",
+            "verify": "docker run --rm env:1 sh -c 'echo $GREETING'",
+            "see": "hi"
            }
           ]
          }
@@ -1141,12 +1175,16 @@
            {
             "desc": "Image web:2.0 exists",
             "cmd": "docker image inspect web:2.0 --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker image ls web:2.0",
+            "see": "a row for web:2.0"
            },
            {
             "desc": "Its version label is 2.0",
             "cmd": "docker image inspect web:2.0 --format '{{index .Config.Labels \"version\"}}'",
-            "expect": "^2\\.0$"
+            "expect": "^2\\.0$",
+            "verify": "docker image inspect web:2.0 --format '{{json .Config.Labels}}'",
+            "see": "\"version\":\"2.0\""
            }
           ]
          }
@@ -1224,12 +1262,16 @@
            {
             "desc": "Image expose:1 exists",
             "cmd": "docker image inspect expose:1 --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker image ls expose:1",
+            "see": "a row for expose:1"
            },
            {
             "desc": "8080/tcp is listed as exposed",
             "cmd": "docker image inspect expose:1 --format '{{json .Config.ExposedPorts}}'",
-            "expect": "8080/tcp"
+            "expect": "8080/tcp",
+            "verify": "docker image inspect expose:1 --format '{{json .Config.ExposedPorts}}'",
+            "see": "8080/tcp"
            }
           ]
          }
@@ -1304,12 +1346,16 @@
            {
             "desc": "Image cmd:1 exists",
             "cmd": "docker image inspect cmd:1 --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker image ls cmd:1",
+            "see": "a row for cmd:1"
            },
            {
             "desc": "Running it prints ready",
             "cmd": "docker run --rm cmd:1",
-            "expect": "^ready$"
+            "expect": "^ready$",
+            "verify": "docker run --rm cmd:1",
+            "see": "ready"
            }
           ]
          }
@@ -1384,17 +1430,23 @@
            {
             "desc": "Image ep:1 exists",
             "cmd": "docker image inspect ep:1 --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker image ls ep:1",
+            "see": "a row for ep:1"
            },
            {
             "desc": "Default run prints 'say: hi'",
             "cmd": "docker run --rm ep:1",
-            "expect": "^say: hi$"
+            "expect": "^say: hi$",
+            "verify": "docker run --rm ep:1",
+            "see": "say: hi"
            },
            {
             "desc": "Arguments are appended",
             "cmd": "docker run --rm ep:1 there",
-            "expect": "^say: there$"
+            "expect": "^say: there$",
+            "verify": "docker run --rm ep:1 there",
+            "see": "say: there"
            }
           ]
          }
@@ -1410,22 +1462,30 @@
        {
         "desc": "Image api:1 exists",
         "cmd": "docker image inspect api:1 --format ok",
-        "expect": "^ok$"
+        "expect": "^ok$",
+        "verify": "docker image ls api:1",
+        "see": "a row for api:1"
        },
        {
         "desc": "Working directory is /app",
         "cmd": "docker image inspect api:1 --format '{{.Config.WorkingDir}}'",
-        "expect": "^/app$"
+        "expect": "^/app$",
+        "verify": "docker image inspect api:1 --format '{{.Config.WorkingDir}}'",
+        "see": "/app"
        },
        {
         "desc": "Port 8000 is exposed",
         "cmd": "docker image inspect api:1 --format '{{json .Config.ExposedPorts}}'",
-        "expect": "8000/tcp"
+        "expect": "8000/tcp",
+        "verify": "docker image inspect api:1 --format '{{json .Config.ExposedPorts}}'",
+        "see": "8000/tcp"
        },
        {
         "desc": "The API answers with greeting loci",
         "cmd": "sleep 1; curl -s localhost:8000",
-        "expect": "\"greeting\": \"loci\""
+        "expect": "\"greeting\": \"loci\"",
+        "verify": "curl -s localhost:8000",
+        "see": "\"greeting\": \"loci\""
        }
       ],
       "title": "Containerize the API",
@@ -1573,17 +1633,23 @@
            {
             "desc": "Image api:clean exists",
             "cmd": "docker image inspect api:clean --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker image ls api:clean",
+            "see": "a row for api:clean"
            },
            {
             "desc": "app.py is inside",
             "cmd": "docker run --rm api:clean test -e /app/app.py && echo yes",
-            "expect": "^yes$"
+            "expect": "^yes$",
+            "verify": "docker run --rm api:clean ls -a /app",
+            "see": "app.py listed"
            },
            {
             "desc": "secret.env is NOT inside",
             "cmd": "docker run --rm api:clean sh -c 'test -e /app/secret.env && echo leaked || echo clean'",
-            "expect": "^clean$"
+            "expect": "^clean$",
+            "verify": "docker run --rm api:clean ls -a /app",
+            "see": "no secret.env"
            }
           ],
           "setup": "echo 'DB_PASSWORD=hunter2' > /workspace/api/secret.env"
@@ -1655,12 +1721,16 @@
            {
             "desc": "web:stable points to the same image as web:1.0",
             "cmd": "[ \"$(docker image inspect -f '{{.Id}}' web:stable)\" = \"$(docker image inspect -f '{{.Id}}' web:1.0)\" ] && echo same",
-            "expect": "^same$"
+            "expect": "^same$",
+            "verify": "docker image ls web",
+            "see": "web:stable and web:1.0 share one IMAGE ID"
            },
            {
             "desc": "web:latest points to the same image",
             "cmd": "[ \"$(docker image inspect -f '{{.Id}}' web:latest)\" = \"$(docker image inspect -f '{{.Id}}' web:1.0)\" ] && echo same",
-            "expect": "^same$"
+            "expect": "^same$",
+            "verify": "docker image ls web",
+            "see": "web:latest and web:1.0 share one IMAGE ID"
            }
           ],
           "setup": "docker image inspect web:1.0 >/dev/null 2>&1 || docker build -q -t web:1.0 /workspace/web >/dev/null"
@@ -1860,12 +1930,16 @@
            {
             "desc": "RUN apk comes before the first COPY",
             "cmd": "awk '/^RUN apk/{if(!r)r=NR} /^COPY/{if(!c)c=NR} END{if(r&&c&&r<c)print \"ordered\"}' /workspace/api/Dockerfile",
-            "expect": "^ordered$"
+            "expect": "^ordered$",
+            "verify": "cat /workspace/api/Dockerfile",
+            "see": "RUN apk … comes before COPY"
            },
            {
             "desc": "Image api:fast exists",
             "cmd": "docker image inspect api:fast --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker image ls api:fast",
+            "see": "a row for api:fast"
            }
           ]
          }
@@ -1947,17 +2021,23 @@
            {
             "desc": "Image hello:1 exists",
             "cmd": "docker image inspect hello:1 --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker image ls hello:1",
+            "see": "a row for hello:1"
            },
            {
             "desc": "It runs and greets",
             "cmd": "docker run --rm hello:1",
-            "expect": "hello from a scratch image"
+            "expect": "hello from a scratch image",
+            "verify": "docker run --rm hello:1",
+            "see": "hello from a scratch image"
            },
            {
             "desc": "It is tiny (under 10 MB)",
             "cmd": "docker image inspect hello:1 --format '{{.Size}}'",
-            "expect": "^\\d{1,7}$"
+            "expect": "^\\d{1,7}$",
+            "verify": "docker image ls hello:1",
+            "see": "SIZE in kB, not MB"
            }
           ]
          }
@@ -2090,17 +2170,23 @@
        {
         "desc": "secret.env stayed out",
         "cmd": "docker run --rm api:lean sh -c 'test -e /app/secret.env && echo leaked || echo clean'",
-        "expect": "^clean$"
+        "expect": "^clean$",
+        "verify": "docker run --rm api:lean ls -a /app",
+        "see": "no secret.env"
        },
        {
         "desc": "Install comes before COPY",
         "cmd": "awk '/^RUN apk/{if(!r)r=NR} /^COPY/{if(!c)c=NR} END{if(r&&c&&r<c)print \"ordered\"}' /workspace/api/Dockerfile",
-        "expect": "^ordered$"
+        "expect": "^ordered$",
+        "verify": "cat /workspace/api/Dockerfile",
+        "see": "RUN apk … comes before COPY"
        },
        {
         "desc": "The API answers on 8001",
         "cmd": "sleep 1; curl -s localhost:8001/health",
-        "expect": "\"status\": \"ok\""
+        "expect": "\"status\": \"ok\"",
+        "verify": "curl -s localhost:8001/health",
+        "see": "\"status\": \"ok\""
        }
       ],
       "setup": "echo 'DB_PASSWORD=hunter2' > /workspace/api/secret.env",
@@ -2192,7 +2278,9 @@
            {
             "desc": "An nginx:alpine container is running",
             "cmd": "docker ps --filter ancestor=nginx:alpine -q | head -1 | grep -q . && echo yes",
-            "expect": "^yes$"
+            "expect": "^yes$",
+            "verify": "docker ps --filter ancestor=nginx:alpine",
+            "see": "a row with STATUS Up"
            }
           ]
          }
@@ -2263,7 +2351,9 @@
            {
             "desc": "Container plate is running",
             "cmd": "docker inspect -f '{{.State.Running}}' plate",
-            "expect": "^true$"
+            "expect": "^true$",
+            "verify": "docker ps --filter name=plate",
+            "see": "plate listed with STATUS Up"
            }
           ]
          }
@@ -2408,12 +2498,16 @@
            {
             "desc": "plate still exists",
             "cmd": "docker inspect -f ok plate",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker ps -a --filter name=plate",
+            "see": "container plate listed"
            },
            {
             "desc": "plate is stopped",
             "cmd": "docker inspect -f '{{.State.Status}}' plate",
-            "expect": "^exited$"
+            "expect": "^exited$",
+            "verify": "docker ps -a --filter name=plate",
+            "see": "STATUS Exited"
            }
           ],
           "setup": "docker run -d --name plate nginx:alpine >/dev/null"
@@ -2489,7 +2583,9 @@
            {
             "desc": "plate no longer exists",
             "cmd": "docker inspect plate >/dev/null 2>&1 && echo exists || echo gone",
-            "expect": "^gone$"
+            "expect": "^gone$",
+            "verify": "docker ps -a --filter name=plate",
+            "see": "no row: plate is gone"
            }
           ],
           "setup": "docker run -d --name plate nginx:alpine >/dev/null"
@@ -2561,12 +2657,16 @@
            {
             "desc": "No container named once is left",
             "cmd": "docker inspect once >/dev/null 2>&1 && echo left || echo gone",
-            "expect": "^gone$"
+            "expect": "^gone$",
+            "verify": "docker ps -a --filter name=once",
+            "see": "no row: once is gone"
            },
            {
             "desc": "You actually ran it",
             "cmd": "grep -c 'name once' /root/.bash_history",
-            "expect": "^[1-9]"
+            "expect": "^[1-9]",
+            "verify": "history | grep 'name once'",
+            "see": "your command is there"
            }
           ]
          }
@@ -2715,7 +2815,9 @@
            {
             "desc": "/tmp/visited exists inside plate",
             "cmd": "docker exec plate test -e /tmp/visited && echo yes",
-            "expect": "^yes$"
+            "expect": "^yes$",
+            "verify": "docker exec plate ls -l /tmp/visited",
+            "see": "the file is listed"
            }
           ],
           "setup": "docker run -d --name plate nginx:alpine >/dev/null"
@@ -2791,12 +2893,16 @@
            {
             "desc": "cache is running",
             "cmd": "docker inspect -f '{{.State.Running}}' cache",
-            "expect": "^true$"
+            "expect": "^true$",
+            "verify": "docker ps --filter name=cache",
+            "see": "cache listed with STATUS Up"
            },
            {
             "desc": "Its restart policy is unless-stopped",
             "cmd": "docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' cache",
-            "expect": "^unless-stopped$"
+            "expect": "^unless-stopped$",
+            "verify": "docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' cache",
+            "see": "unless-stopped"
            }
           ]
          }
@@ -2812,27 +2918,37 @@
        {
         "desc": "waiter is running",
         "cmd": "docker inspect -f '{{.State.Running}}' waiter",
-        "expect": "^true$"
+        "expect": "^true$",
+        "verify": "docker ps --filter name=waiter",
+        "see": "waiter listed with STATUS Up"
        },
        {
         "desc": "Policy is on-failure",
         "cmd": "docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' waiter",
-        "expect": "^on-failure$"
+        "expect": "^on-failure$",
+        "verify": "docker inspect -f '{{.HostConfig.RestartPolicy.Name}}' waiter",
+        "see": "on-failure"
        },
        {
         "desc": "waiter was stopped once and started again",
         "cmd": "docker events --since 2h --until \"$(date +%s)\" --filter container=waiter --filter event=stop --format stopped | head -1",
-        "expect": "^stopped$"
+        "expect": "^stopped$",
+        "verify": "docker events --since 2h --until \"$(date +%s)\" --filter container=waiter",
+        "see": "a stop event, then a start"
        },
        {
         "desc": "/tmp/order survived the stop",
         "cmd": "docker exec waiter test -e /tmp/order && echo yes",
-        "expect": "^yes$"
+        "expect": "^yes$",
+        "verify": "docker exec waiter ls -l /tmp/order",
+        "see": "the file is listed"
        },
        {
         "desc": "No exited alpine containers left",
         "cmd": "docker ps -a --filter ancestor=alpine --filter status=exited -q | wc -l",
-        "expect": "^\\s*0$"
+        "expect": "^\\s*0$",
+        "verify": "docker ps -a --filter ancestor=alpine --filter status=exited",
+        "see": "no rows"
        }
       ],
       "title": "Run the dinner service",
@@ -2984,12 +3100,16 @@
            {
             "desc": "Network shop exists",
             "cmd": "docker network inspect shop --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker network ls --filter name=shop",
+            "see": "network shop listed"
            },
            {
             "desc": "db is attached to shop",
             "cmd": "docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' db",
-            "expect": "shop"
+            "expect": "shop",
+            "verify": "docker inspect db | jq '.[0].NetworkSettings.Networks | keys'",
+            "see": "\"shop\""
            }
           ]
          }
@@ -3060,12 +3180,16 @@
            {
             "desc": "client is running on shop",
             "cmd": "docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' client",
-            "expect": "shop"
+            "expect": "shop",
+            "verify": "docker inspect client | jq '.[0].NetworkSettings.Networks | keys'",
+            "see": "\"shop\""
            },
            {
             "desc": "client resolves db by name",
             "cmd": "docker exec client ping -c1 -W2 db >/dev/null 2>&1 && echo reached",
-            "expect": "^reached$"
+            "expect": "^reached$",
+            "verify": "docker exec client ping -c1 -W2 db",
+            "see": "replies, 0% packet loss"
            }
           ],
           "setup": "docker network create shop >/dev/null; docker run -d --name db --network shop redis:7-alpine >/dev/null"
@@ -3148,12 +3272,16 @@
            {
             "desc": "window is running",
             "cmd": "docker inspect -f '{{.State.Running}}' window",
-            "expect": "^true$"
+            "expect": "^true$",
+            "verify": "docker ps --filter name=window",
+            "see": "window listed with STATUS Up"
            },
            {
             "desc": "localhost:8080 answers 200",
             "cmd": "sleep 1; curl -s -o /dev/null -w '%{http_code}' localhost:8080",
-            "expect": "^200$"
+            "expect": "^200$",
+            "verify": "curl -i localhost:8080",
+            "see": "HTTP/1.1 200 OK"
            }
           ]
          }
@@ -3228,12 +3356,16 @@
            {
             "desc": "shutters is running",
             "cmd": "docker inspect -f '{{.State.Running}}' shutters",
-            "expect": "^true$"
+            "expect": "^true$",
+            "verify": "docker ps --filter name=shutters",
+            "see": "shutters listed with STATUS Up"
            },
            {
             "desc": "Port 80 got a random host port",
             "cmd": "docker port shutters 80",
-            "expect": ":\\d+"
+            "expect": ":\\d+",
+            "verify": "docker port shutters 80",
+            "see": "0.0.0.0:<a random port>"
            }
           ]
          }
@@ -3304,12 +3436,16 @@
            {
             "desc": "Bound to 127.0.0.1:8081",
             "cmd": "docker port screened 80",
-            "expect": "^127\\.0\\.0\\.1:8081$"
+            "expect": "^127\\.0\\.0\\.1:8081$",
+            "verify": "docker port screened 80",
+            "see": "127.0.0.1:8081"
            },
            {
             "desc": "Answers locally",
             "cmd": "sleep 1; curl -s -o /dev/null -w '%{http_code}' 127.0.0.1:8081",
-            "expect": "^200$"
+            "expect": "^200$",
+            "verify": "curl -i 127.0.0.1:8081",
+            "see": "HTTP/1.1 200 OK"
            }
           ]
          }
@@ -3387,12 +3523,16 @@
            {
             "desc": "street uses network mode host",
             "cmd": "docker inspect -f '{{.HostConfig.NetworkMode}}' street",
-            "expect": "^host$"
+            "expect": "^host$",
+            "verify": "docker inspect -f '{{.HostConfig.NetworkMode}}' street",
+            "see": "host"
            },
            {
             "desc": "The host's port 80 answers",
             "cmd": "sleep 1; curl -s -o /dev/null -w '%{http_code}' localhost:80",
-            "expect": "^200$"
+            "expect": "^200$",
+            "verify": "curl -i localhost:80",
+            "see": "HTTP/1.1 200 OK"
            }
           ]
          }
@@ -3463,12 +3603,16 @@
            {
             "desc": "booth uses network mode none",
             "cmd": "docker inspect -f '{{.HostConfig.NetworkMode}}' booth",
-            "expect": "^none$"
+            "expect": "^none$",
+            "verify": "docker inspect -f '{{.HostConfig.NetworkMode}}' booth",
+            "see": "none"
            },
            {
             "desc": "It cannot reach anything",
             "cmd": "docker exec booth sh -c 'wget -q -T2 -O- http://1.1.1.1 >/dev/null 2>&1 && echo online || echo offline'",
-            "expect": "^offline$"
+            "expect": "^offline$",
+            "verify": "docker exec booth wget -q -T2 -O- http://1.1.1.1",
+            "see": "an error: the network is unreachable"
            }
           ]
          }
@@ -3539,12 +3683,16 @@
            {
             "desc": "plate is on shop",
             "cmd": "docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' plate",
-            "expect": "shop"
+            "expect": "shop",
+            "verify": "docker inspect plate | jq '.[0].NetworkSettings.Networks | keys'",
+            "see": "\"bridge\" and \"shop\""
            },
            {
             "desc": "plate is still on bridge too",
             "cmd": "docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' plate",
-            "expect": "bridge"
+            "expect": "bridge",
+            "verify": "docker inspect plate | jq '.[0].NetworkSettings.Networks | keys'",
+            "see": "\"bridge\" and \"shop\""
            }
           ],
           "setup": "docker network create shop >/dev/null; docker run -d --name plate nginx:alpine >/dev/null"
@@ -3561,27 +3709,37 @@
        {
         "desc": "store is only on back",
         "cmd": "docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' store",
-        "expect": "^back $"
+        "expect": "^back $",
+        "verify": "docker inspect store | jq '.[0].NetworkSettings.Networks | keys'",
+        "see": "only \"back\""
        },
        {
         "desc": "shopfront is on front and back",
         "cmd": "docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' shopfront | tr ' ' '\\n' | sort | tr '\\n' ' '",
-        "expect": "back front"
+        "expect": "back front",
+        "verify": "docker inspect shopfront | jq '.[0].NetworkSettings.Networks | keys'",
+        "see": "\"back\" and \"front\""
        },
        {
         "desc": "shopfront answers on 8090",
         "cmd": "sleep 1; curl -s -o /dev/null -w '%{http_code}' localhost:8090",
-        "expect": "^200$"
+        "expect": "^200$",
+        "verify": "curl -i localhost:8090",
+        "see": "HTTP/1.1 200 OK"
        },
        {
         "desc": "shopfront reaches store by name",
         "cmd": "docker exec shopfront ping -c1 -W2 store >/dev/null 2>&1 && echo reached",
-        "expect": "^reached$"
+        "expect": "^reached$",
+        "verify": "docker exec shopfront ping -c1 -W2 store",
+        "see": "replies, 0% packet loss"
        },
        {
         "desc": "store publishes no ports",
         "cmd": "docker port store | wc -l",
-        "expect": "^\\s*0$"
+        "expect": "^\\s*0$",
+        "verify": "docker port store",
+        "see": "nothing published"
        }
       ],
       "title": "Two-tier shop",
@@ -3732,7 +3890,9 @@
            {
             "desc": "Volume pantry exists",
             "cmd": "docker volume inspect pantry --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker volume ls --filter name=pantry",
+            "see": "volume pantry listed"
            }
           ]
          }
@@ -3807,12 +3967,16 @@
            {
             "desc": "pantry/note.txt contains kept (read by a new container)",
             "cmd": "docker run --rm -v pantry:/data alpine cat /data/note.txt",
-            "expect": "^kept$"
+            "expect": "^kept$",
+            "verify": "docker run --rm -v pantry:/data alpine cat /data/note.txt",
+            "see": "kept"
            },
            {
             "desc": "No container was left behind",
             "cmd": "docker ps -aq | wc -l",
-            "expect": "^\\s*0$"
+            "expect": "^\\s*0$",
+            "verify": "docker ps -a",
+            "see": "no containers"
            }
           ],
           "setup": "docker volume create pantry >/dev/null"
@@ -3891,12 +4055,16 @@
            {
             "desc": "shelf mounts /workspace/web",
             "cmd": "docker inspect -f '{{range .Mounts}}{{.Source}} {{end}}' shelf",
-            "expect": "/workspace/web"
+            "expect": "/workspace/web",
+            "verify": "docker inspect shelf | jq '.[0].Mounts'",
+            "see": "\"Source\": \"/workspace/web\""
            },
            {
             "desc": "It serves the host's index.html",
             "cmd": "sleep 1; curl -s localhost:8085",
-            "expect": "Loci Lab"
+            "expect": "Loci Lab",
+            "verify": "curl -s localhost:8085",
+            "see": "Loci Lab"
            }
           ]
          }
@@ -3967,12 +4135,16 @@
            {
             "desc": "The mount is read-only",
             "cmd": "docker inspect -f '{{range .Mounts}}{{.Source}}:{{.RW}} {{end}}' locked",
-            "expect": "/workspace/web:false"
+            "expect": "/workspace/web:false",
+            "verify": "docker inspect locked | jq '.[0].Mounts'",
+            "see": "\"RW\": false"
            },
            {
             "desc": "Writing inside fails",
             "cmd": "docker exec locked sh -c 'touch /usr/share/nginx/html/x 2>/dev/null && echo wrote || echo refused'",
-            "expect": "^refused$"
+            "expect": "^refused$",
+            "verify": "docker exec locked touch /usr/share/nginx/html/x",
+            "see": "Read-only file system"
            }
           ]
          }
@@ -4104,12 +4276,16 @@
            {
             "desc": "ice is running",
             "cmd": "docker inspect -f '{{.State.Running}}' ice",
-            "expect": "^true$"
+            "expect": "^true$",
+            "verify": "docker ps --filter name=ice",
+            "see": "ice listed with STATUS Up"
            },
            {
             "desc": "/cache is a tmpfs",
             "cmd": "docker exec ice sh -c \"mount | grep ' /cache '\"",
-            "expect": "tmpfs"
+            "expect": "tmpfs",
+            "verify": "docker exec ice mount | grep /cache",
+            "see": "tmpfs on /cache"
            }
           ]
          }
@@ -4180,12 +4356,16 @@
            {
             "desc": "/workspace/pantry.tgz exists",
             "cmd": "test -s /workspace/pantry.tgz && echo yes",
-            "expect": "^yes$"
+            "expect": "^yes$",
+            "verify": "ls -l /workspace/pantry.tgz",
+            "see": "the file exists and is not empty"
            },
            {
             "desc": "It contains note.txt",
             "cmd": "tar tzf /workspace/pantry.tgz",
-            "expect": "note\\.txt"
+            "expect": "note\\.txt",
+            "verify": "tar tzf /workspace/pantry.tgz",
+            "see": "note.txt"
            }
           ],
           "setup": "docker volume create pantry >/dev/null; docker run --rm -v pantry:/data alpine sh -c 'echo kept > /data/note.txt'"
@@ -4261,12 +4441,16 @@
            {
             "desc": "old1 and old2 are gone",
             "cmd": "docker volume ls -q | grep -cE '^old[12]$'",
-            "expect": "^0$"
+            "expect": "^0$",
+            "verify": "docker volume ls",
+            "see": "old1 and old2 are not listed"
            },
            {
             "desc": "live is kept",
             "cmd": "docker volume inspect live --format ok",
-            "expect": "^ok$"
+            "expect": "^ok$",
+            "verify": "docker volume ls --filter name=live",
+            "see": "volume live listed"
            }
           ],
           "setup": "docker volume create old1 >/dev/null; docker volume create old2 >/dev/null; docker run -d --name holder -v live:/data alpine sleep 600 >/dev/null"
@@ -4283,17 +4467,23 @@
        {
         "desc": "The first container is gone",
         "cmd": "docker inspect vault >/dev/null 2>&1 && echo exists || echo gone",
-        "expect": "^gone$"
+        "expect": "^gone$",
+        "verify": "docker ps -a --filter name=vault",
+        "see": "no row: vault is gone"
        },
        {
         "desc": "vault2 uses volume vaultdata",
         "cmd": "docker inspect -f '{{range .Mounts}}{{.Name}} {{end}}' vault2",
-        "expect": "vaultdata"
+        "expect": "vaultdata",
+        "verify": "docker inspect vault2 | jq '.[0].Mounts'",
+        "see": "\"Name\": \"vaultdata\""
        },
        {
         "desc": "The key survived",
         "cmd": "docker exec vault2 redis-cli GET secret",
-        "expect": "^gold$"
+        "expect": "^gold$",
+        "verify": "docker exec vault2 redis-cli GET secret",
+        "see": "gold"
        }
       ],
       "title": "A database that survives",
