@@ -39,3 +39,19 @@ def spot(id, obj, icon, colors, concept, senses, link, body, commands, cards, so
     if task:
         s["task"] = task
     return s
+
+
+# ---- Git tower helpers
+import shlex as _shlex
+
+
+def mk(path, *msgs, origin=None):
+    """Shell for a practice repo at /workspace/PATH (or an absolute path) with one commit per message."""
+    p = path if path.startswith("/") else f"/workspace/{path}"
+    o = f"--bare-origin {origin} " if origin else ""
+    return f"mkrepo {o}{p} " + " ".join(_shlex.quote(m) for m in msgs)
+
+
+def g(repo, args):
+    """git -C /workspace/REPO ARGS"""
+    return f"git -C /workspace/{repo} {args}"

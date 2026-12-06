@@ -1,0 +1,5832 @@
+{
+ "tool": "git",
+ "client": "2.43.0",
+ "source": "https://git-scm.com/docs",
+ "root": "git",
+ "sections": [
+  {
+   "id": "basics",
+   "title": "Basics",
+   "desc": "Create a repository, stage, commit, look at changes"
+  },
+  {
+   "id": "branches",
+   "title": "Branches",
+   "desc": "Branch, switch, merge"
+  },
+  {
+   "id": "history",
+   "title": "History",
+   "desc": "Read and search what happened"
+  },
+  {
+   "id": "remotes",
+   "title": "Remotes",
+   "desc": "Clone, fetch, pull, push"
+  },
+  {
+   "id": "undo",
+   "title": "Undo",
+   "desc": "Take changes back safely"
+  },
+  {
+   "id": "rewrite",
+   "title": "Rewrite",
+   "desc": "Rebase, cherry-pick, amend"
+  },
+  {
+   "id": "oneliners",
+   "title": "One-liners",
+   "desc": "Small combinations used every day"
+  },
+  {
+   "id": "rescue",
+   "title": "Rescue",
+   "desc": "Get out of trouble"
+  },
+  {
+   "id": "inspect",
+   "title": "Inspect",
+   "desc": "Find out what is going on"
+  },
+  {
+   "id": "stash",
+   "title": "Stash & worktrees",
+   "desc": "Park work, work on two things at once"
+  },
+  {
+   "id": "tags",
+   "title": "Tags & releases",
+   "desc": "Mark versions"
+  },
+  {
+   "id": "config",
+   "title": "Config & hooks",
+   "desc": "Settings, aliases, attributes"
+  },
+  {
+   "id": "internals",
+   "title": "Internals",
+   "desc": "Objects, refs and plumbing"
+  },
+  {
+   "id": "advanced",
+   "title": "Advanced",
+   "desc": "Submodules, sparse checkout, bundles, patches"
+  }
+ ],
+ "commands": [
+  {
+   "cmd": "git add",
+   "usage": "git add [<options>] [--] <pathspec>...",
+   "desc": "Add file contents to the index",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-add",
+   "options": [
+    {
+     "flag": "--dry-run",
+     "short": "-n",
+     "description": "dry run"
+    },
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be verbose"
+    },
+    {
+     "flag": "--patch",
+     "short": "-p",
+     "description": "select hunks interactively"
+    },
+    {
+     "flag": "--edit",
+     "short": "-e",
+     "description": "edit current diff and apply"
+    },
+    {
+     "flag": "--force",
+     "short": "-f",
+     "description": "allow adding otherwise ignored files"
+    },
+    {
+     "flag": "--update",
+     "short": "-u",
+     "description": "update tracked files"
+    },
+    {
+     "flag": "--renormalize",
+     "description": "renormalize EOL of tracked files (implies -u)"
+    },
+    {
+     "flag": "--all",
+     "short": "-A",
+     "description": "add changes from all tracked and untracked files"
+    },
+    {
+     "flag": "--refresh",
+     "description": "don't add, only refresh the index"
+    },
+    {
+     "flag": "--ignore-errors",
+     "description": "just skip files which cannot be added because of errors"
+    },
+    {
+     "flag": "--sparse",
+     "description": "allow updating entries outside of the sparse-checkout cone"
+    },
+    {
+     "flag": "--chmod",
+     "type": "(+|-)x",
+     "description": "override the executable bit of the listed files"
+    }
+   ]
+  },
+  {
+   "cmd": "git am",
+   "usage": "git am [<options>] [(<mbox> | <Maildir>)...] | or: git am [<options>] (--continue | --skip | --abort)",
+   "desc": "Apply a series of patches from a mailbox",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-am",
+   "options": [
+    {
+     "flag": "--no-verify",
+     "short": "-n",
+     "description": "bypass pre-applypatch and applypatch-msg hooks"
+    },
+    {
+     "flag": "--verify",
+     "description": "opposite of --no-verify"
+    },
+    {
+     "flag": "--3way",
+     "short": "-3",
+     "description": "allow fall back on 3way merging if needed"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "be quiet"
+    },
+    {
+     "flag": "--signoff",
+     "short": "-s",
+     "description": "add a Signed-off-by trailer to the commit message"
+    },
+    {
+     "flag": "--utf8",
+     "short": "-u",
+     "description": "recode into utf8 (default)"
+    },
+    {
+     "flag": "--keep",
+     "short": "-k",
+     "description": "pass -k flag to git-mailinfo"
+    },
+    {
+     "flag": "--keep-cr",
+     "description": "pass --keep-cr flag to git-mailsplit for mbox format"
+    },
+    {
+     "flag": "--scissors",
+     "short": "-c",
+     "description": "strip everything before a scissors line"
+    },
+    {
+     "flag": "--quoted-cr",
+     "type": "action",
+     "description": "pass it through git-mailinfo"
+    },
+    {
+     "flag": "-C",
+     "type": "n",
+     "description": "pass it through git-apply"
+    },
+    {
+     "flag": "-p",
+     "type": "num",
+     "description": "pass it through git-apply"
+    },
+    {
+     "flag": "--reject",
+     "description": "pass it through git-apply"
+    },
+    {
+     "flag": "--continue",
+     "description": "continue applying patches after resolving a conflict"
+    },
+    {
+     "flag": "--resolved",
+     "short": "-r",
+     "description": "synonyms for --continue"
+    },
+    {
+     "flag": "--skip",
+     "description": "skip the current patch"
+    },
+    {
+     "flag": "--abort",
+     "description": "restore the original branch and abort the patching operation"
+    },
+    {
+     "flag": "--quit",
+     "description": "abort the patching operation but keep HEAD where it is"
+    },
+    {
+     "flag": "--allow-empty",
+     "description": "record the empty patch as an empty commit"
+    },
+    {
+     "flag": "--ignore-date",
+     "description": "use current timestamp for author date"
+    }
+   ]
+  },
+  {
+   "cmd": "git archive",
+   "usage": "git archive [<options>] <tree-ish> [<path>...] | or: git archive --list | or: git archive --remote <repo> [--exec <cmd>] [<options>] <tree-ish> [<path>...] | or: git archive --remote <repo> [--exec <cmd>] --list",
+   "desc": "Create an archive of files from a named tree",
+   "aliases": [],
+   "section": "tags",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-archive",
+   "options": [
+    {
+     "flag": "--format",
+     "type": "fmt",
+     "description": "archive format"
+    },
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "report archived files on stderr"
+    },
+    {
+     "flag": "--mtime",
+     "type": "time",
+     "description": "set modification time of archive entries"
+    },
+    {
+     "flag": "--list",
+     "short": "-l",
+     "description": "list supported archive formats"
+    },
+    {
+     "flag": "--remote",
+     "type": "repo",
+     "description": "retrieve the archive from remote repository <repo>"
+    }
+   ]
+  },
+  {
+   "cmd": "git bisect",
+   "usage": "git bisect start [--term-(new|bad)=<term> --term-(old|good)=<term>]    [--no-checkout] [--first-parent] [<bad> [<good>...]] [--]    [<pathspec>...] | or: git bisect (good|bad) [<rev>...] | or: git bisect terms [--term-good | --term-bad] | or: git bisect skip [(<rev>|<range>)...] | or: git bisect nex",
+   "desc": "Use binary search to find the commit that introduced a bug",
+   "aliases": [],
+   "section": "history",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-bisect",
+   "options": []
+  },
+  {
+   "cmd": "git branch",
+   "usage": "git branch [<options>] [-r | -a] [--merged] [--no-merged] | or: git branch [<options>] [-f] [--recurse-submodules] <branch-name> [<start-point>] | or: git branch [<options>] [-l] [<pattern>...] | or: git branch [<options>] [-r] (-d | -D) <branch-name>... | or: git branch [<options>] (-m | -M) [<old-",
+   "desc": "List, create, or delete branches",
+   "aliases": [],
+   "section": "branches",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-branch",
+   "options": [
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "show hash and subject, give twice for upstream branch"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "suppress informational messages"
+    },
+    {
+     "flag": "--remotes",
+     "short": "-r",
+     "description": "act on remote-tracking branches"
+    },
+    {
+     "flag": "--contains",
+     "type": "commit",
+     "description": "print only branches that contain the commit"
+    },
+    {
+     "flag": "--abbrev",
+     "type": "n",
+     "description": "use <n> digits to display object names"
+    },
+    {
+     "flag": "--all",
+     "short": "-a",
+     "description": "list both remote-tracking and local branches"
+    },
+    {
+     "flag": "--delete",
+     "short": "-d",
+     "description": "delete fully merged branch"
+    },
+    {
+     "flag": "-D",
+     "description": "delete branch (even if not merged)"
+    },
+    {
+     "flag": "--move",
+     "short": "-m",
+     "description": "move/rename a branch and its reflog"
+    },
+    {
+     "flag": "-M",
+     "description": "move/rename a branch, even if target exists"
+    },
+    {
+     "flag": "--omit-empty",
+     "description": "do not output a newline after empty formatted refs"
+    },
+    {
+     "flag": "--copy",
+     "short": "-c",
+     "description": "copy a branch and its reflog"
+    },
+    {
+     "flag": "-C",
+     "description": "copy a branch, even if target exists"
+    },
+    {
+     "flag": "--list",
+     "short": "-l",
+     "description": "list branch names"
+    },
+    {
+     "flag": "--show-current",
+     "description": "show current branch name"
+    },
+    {
+     "flag": "--create-reflog",
+     "description": "create the branch's reflog"
+    },
+    {
+     "flag": "--force",
+     "short": "-f",
+     "description": "force creation, move/rename, deletion"
+    },
+    {
+     "flag": "--merged",
+     "type": "commit",
+     "description": "print only branches that are merged"
+    },
+    {
+     "flag": "--no-merged",
+     "type": "commit",
+     "description": "print only branches that are not merged"
+    },
+    {
+     "flag": "--sort",
+     "type": "key",
+     "description": "field name to sort on"
+    }
+   ]
+  },
+  {
+   "cmd": "git bundle",
+   "usage": "git bundle create [-q | --quiet | --progress] | or: git bundle verify [-q | --quiet] <file> | or: git bundle list-heads <file> [<refname>...] | or: git bundle unbundle [--progress] <file> [<refname>...]",
+   "desc": "Move objects and refs by archive",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-bundle",
+   "options": []
+  },
+  {
+   "cmd": "git checkout",
+   "usage": "git checkout [<options>] <branch> | or: git checkout [<options>] [<branch>] -- <file>...",
+   "desc": "Switch branches or restore working tree files",
+   "aliases": [],
+   "section": "branches",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-checkout",
+   "options": [
+    {
+     "flag": "-b",
+     "type": "branch",
+     "description": "create and checkout a new branch"
+    },
+    {
+     "flag": "-B",
+     "type": "branch",
+     "description": "create/reset and checkout a branch"
+    },
+    {
+     "flag": "-l",
+     "description": "create reflog for new branch"
+    },
+    {
+     "flag": "--guess",
+     "description": "second guess 'git checkout <no-such-branch>' (default)"
+    },
+    {
+     "flag": "--overlay",
+     "description": "use overlay mode (default)"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "suppress progress reporting"
+    },
+    {
+     "flag": "--progress",
+     "description": "force progress reporting"
+    },
+    {
+     "flag": "--merge",
+     "short": "-m",
+     "description": "perform a 3-way merge with the new branch"
+    },
+    {
+     "flag": "--detach",
+     "short": "-d",
+     "description": "detach HEAD at named commit"
+    },
+    {
+     "flag": "--force",
+     "short": "-f",
+     "description": "force checkout (throw away local modifications)"
+    },
+    {
+     "flag": "--ours",
+     "short": "-2",
+     "description": "checkout our version for unmerged files"
+    },
+    {
+     "flag": "--theirs",
+     "short": "-3",
+     "description": "checkout their version for unmerged files"
+    },
+    {
+     "flag": "--patch",
+     "short": "-p",
+     "description": "select hunks interactively"
+    }
+   ]
+  },
+  {
+   "cmd": "git cherry-pick",
+   "usage": "git cherry-pick [--edit] [-n] [-m <parent-number>] [-s] [-x] [--ff] | or: git cherry-pick (--continue | --skip | --abort | --quit)",
+   "desc": "Apply the changes introduced by some existing commits",
+   "aliases": [],
+   "section": "rewrite",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-cherry-pick",
+   "options": [
+    {
+     "flag": "--quit",
+     "description": "end revert or cherry-pick sequence"
+    },
+    {
+     "flag": "--continue",
+     "description": "resume revert or cherry-pick sequence"
+    },
+    {
+     "flag": "--abort",
+     "description": "cancel revert or cherry-pick sequence"
+    },
+    {
+     "flag": "--skip",
+     "description": "skip current commit and continue"
+    },
+    {
+     "flag": "--no-commit",
+     "short": "-n",
+     "description": "don't automatically commit"
+    },
+    {
+     "flag": "--commit",
+     "description": "opposite of --no-commit"
+    },
+    {
+     "flag": "--edit",
+     "short": "-e",
+     "description": "edit the commit message"
+    },
+    {
+     "flag": "--signoff",
+     "short": "-s",
+     "description": "add a Signed-off-by trailer"
+    },
+    {
+     "flag": "-x",
+     "description": "append commit name"
+    },
+    {
+     "flag": "--ff",
+     "description": "allow fast-forward"
+    },
+    {
+     "flag": "--allow-empty",
+     "description": "preserve initially empty commits"
+    }
+   ]
+  },
+  {
+   "cmd": "git clean",
+   "usage": "git clean [-d] [-f] [-i] [-n] [-q] [-e <pattern>] [-x | -X] [--] [<pathspec>...]",
+   "desc": "Remove untracked files from the working tree",
+   "aliases": [],
+   "section": "undo",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-clean",
+   "options": [
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "do not print names of files removed"
+    },
+    {
+     "flag": "--dry-run",
+     "short": "-n",
+     "description": "dry run"
+    },
+    {
+     "flag": "--force",
+     "short": "-f",
+     "description": "force"
+    },
+    {
+     "flag": "-d",
+     "description": "remove whole directories"
+    },
+    {
+     "flag": "-x",
+     "description": "remove ignored files, too"
+    },
+    {
+     "flag": "-X",
+     "description": "remove only ignored files"
+    }
+   ]
+  },
+  {
+   "cmd": "git clone",
+   "usage": "git clone [<options>] [--] <repo> [<dir>]",
+   "desc": "Clone a repository into a new directory",
+   "aliases": [],
+   "section": "remotes",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-clone",
+   "options": [
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be more verbose"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "be more quiet"
+    },
+    {
+     "flag": "--progress",
+     "description": "force progress reporting"
+    },
+    {
+     "flag": "--no-checkout",
+     "short": "-n",
+     "description": "don't create a checkout"
+    },
+    {
+     "flag": "--checkout",
+     "description": "opposite of --no-checkout"
+    },
+    {
+     "flag": "--bare",
+     "description": "create a bare repository"
+    },
+    {
+     "flag": "--mirror",
+     "description": "create a mirror repository (implies bare)"
+    },
+    {
+     "flag": "--local",
+     "short": "-l",
+     "description": "to clone from a local repository"
+    },
+    {
+     "flag": "--no-hardlinks",
+     "description": "don't use local hardlinks, always copy"
+    },
+    {
+     "flag": "--hardlinks",
+     "description": "opposite of --no-hardlinks"
+    },
+    {
+     "flag": "--shared",
+     "short": "-s",
+     "description": "setup as shared repository"
+    },
+    {
+     "flag": "--jobs",
+     "short": "-j",
+     "type": "n",
+     "description": "number of submodules cloned in parallel"
+    },
+    {
+     "flag": "--dissociate",
+     "description": "use --reference only while cloning"
+    },
+    {
+     "flag": "--depth",
+     "type": "depth",
+     "description": "create a shallow clone of that depth"
+    },
+    {
+     "flag": "--single-branch",
+     "description": "clone only one branch, HEAD or --branch"
+    },
+    {
+     "flag": "--no-tags",
+     "description": "don't clone any tags, and make later fetches not to follow them"
+    },
+    {
+     "flag": "--tags",
+     "description": "opposite of --no-tags"
+    },
+    {
+     "flag": "--ipv4",
+     "short": "-4",
+     "description": "use IPv4 addresses only"
+    },
+    {
+     "flag": "--ipv6",
+     "short": "-6",
+     "description": "use IPv6 addresses only"
+    },
+    {
+     "flag": "--filter",
+     "type": "args",
+     "description": "object filtering"
+    },
+    {
+     "flag": "--sparse",
+     "description": "initialize sparse-checkout file to include only files at root"
+    }
+   ]
+  },
+  {
+   "cmd": "git commit",
+   "usage": "git commit [-a | --interactive | --patch] [-s] [-v] [-u<mode>] [--amend]",
+   "desc": "Record changes to the repository",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-commit",
+   "options": [
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "suppress summary after successful commit"
+    },
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "show diff in commit message template"
+    },
+    {
+     "flag": "--date",
+     "type": "date",
+     "description": "override date for commit"
+    },
+    {
+     "flag": "--reset-author",
+     "description": "the commit is authored by me now (used with -C/-c/--amend)"
+    },
+    {
+     "flag": "--trailer",
+     "type": "trailer",
+     "description": "add custom trailer(s)"
+    },
+    {
+     "flag": "--signoff",
+     "short": "-s",
+     "description": "add a Signed-off-by trailer"
+    },
+    {
+     "flag": "--edit",
+     "short": "-e",
+     "description": "force edit of commit"
+    },
+    {
+     "flag": "--status",
+     "description": "include status in commit message template"
+    },
+    {
+     "flag": "--all",
+     "short": "-a",
+     "description": "commit all changed files"
+    },
+    {
+     "flag": "--include",
+     "short": "-i",
+     "description": "add specified files to index for commit"
+    },
+    {
+     "flag": "--interactive",
+     "description": "interactively add files"
+    },
+    {
+     "flag": "--patch",
+     "short": "-p",
+     "description": "interactively add changes"
+    },
+    {
+     "flag": "--only",
+     "short": "-o",
+     "description": "commit only specified files"
+    },
+    {
+     "flag": "--no-verify",
+     "short": "-n",
+     "description": "bypass pre-commit and commit-msg hooks"
+    },
+    {
+     "flag": "--verify",
+     "description": "opposite of --no-verify"
+    },
+    {
+     "flag": "--dry-run",
+     "description": "show what would be committed"
+    },
+    {
+     "flag": "--short",
+     "description": "show status concisely"
+    },
+    {
+     "flag": "--branch",
+     "description": "show branch information"
+    },
+    {
+     "flag": "--ahead-behind",
+     "description": "compute full ahead/behind values"
+    },
+    {
+     "flag": "--porcelain",
+     "description": "machine-readable output"
+    },
+    {
+     "flag": "--long",
+     "description": "show status in long format (default)"
+    },
+    {
+     "flag": "--null",
+     "short": "-z",
+     "description": "terminate entries with NUL"
+    },
+    {
+     "flag": "--amend",
+     "description": "amend previous commit"
+    },
+    {
+     "flag": "--no-post-rewrite",
+     "description": "bypass post-rewrite hook"
+    },
+    {
+     "flag": "--post-rewrite",
+     "description": "opposite of --no-post-rewrite"
+    }
+   ]
+  },
+  {
+   "cmd": "git describe",
+   "usage": "git describe [--all] [--tags] [--contains] [--abbrev=<n>] [<commit-ish>...] | or: git describe [--all] [--tags] [--contains] [--abbrev=<n>] --dirty[=<mark>] | or: git describe <blob>",
+   "desc": "Give an object a human readable name based on an available ref",
+   "aliases": [],
+   "section": "history",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-describe",
+   "options": [
+    {
+     "flag": "--contains",
+     "description": "find the tag that comes after the commit"
+    },
+    {
+     "flag": "--debug",
+     "description": "debug search strategy on stderr"
+    },
+    {
+     "flag": "--all",
+     "description": "use any ref"
+    },
+    {
+     "flag": "--tags",
+     "description": "use any tag, even unannotated"
+    },
+    {
+     "flag": "--long",
+     "description": "always use long format"
+    },
+    {
+     "flag": "--first-parent",
+     "description": "only follow first parent"
+    },
+    {
+     "flag": "--abbrev",
+     "type": "n",
+     "description": "use <n> digits to display object names"
+    },
+    {
+     "flag": "--exact-match",
+     "description": "only output exact matches"
+    },
+    {
+     "flag": "--always",
+     "description": "show abbreviated commit object as fallback"
+    }
+   ]
+  },
+  {
+   "cmd": "git diff",
+   "usage": "git diff [<options>] [<commit>] [--] [<path>...] | or: git diff [<options>] --cached [--merge-base] [<commit>] [--] [<path>...] | or: git diff [<options>] [--merge-base] <commit> [<commit>...] <commit> [--] [<path>...] | or: git diff [<options>] <commit>...<commit> [--] [<path>...] | or: git diff [<",
+   "desc": "Show changes between commits, commit and working tree, etc",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-diff",
+   "options": []
+  },
+  {
+   "cmd": "git fetch",
+   "usage": "git fetch [<options>] [<repository> [<refspec>...]] | or: git fetch [<options>] <group> | or: git fetch --multiple [<options>] [(<repository> | <group>)...] | or: git fetch --all [<options>]",
+   "desc": "Download objects and refs from another repository",
+   "aliases": [],
+   "section": "remotes",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-fetch",
+   "options": [
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be more verbose"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "be more quiet"
+    },
+    {
+     "flag": "--all",
+     "description": "fetch from all remotes"
+    },
+    {
+     "flag": "--set-upstream",
+     "description": "set upstream for git pull/fetch"
+    },
+    {
+     "flag": "--append",
+     "short": "-a",
+     "description": "append to .git/FETCH_HEAD instead of overwriting"
+    },
+    {
+     "flag": "--atomic",
+     "description": "use atomic transaction to update references"
+    },
+    {
+     "flag": "--force",
+     "short": "-f",
+     "description": "force overwrite of local reference"
+    },
+    {
+     "flag": "--multiple",
+     "short": "-m",
+     "description": "fetch from multiple remotes"
+    },
+    {
+     "flag": "--tags",
+     "short": "-t",
+     "description": "fetch all tags and associated objects"
+    },
+    {
+     "flag": "-n",
+     "description": "do not fetch all tags (--no-tags)"
+    },
+    {
+     "flag": "--jobs",
+     "short": "-j",
+     "type": "n",
+     "description": "number of submodules fetched in parallel"
+    },
+    {
+     "flag": "--prefetch",
+     "description": "modify the refspec to place all refs within refs/prefetch/"
+    },
+    {
+     "flag": "--prune",
+     "short": "-p",
+     "description": "prune remote-tracking branches no longer on remote"
+    },
+    {
+     "flag": "--dry-run",
+     "description": "dry run"
+    },
+    {
+     "flag": "--porcelain",
+     "description": "machine-readable output"
+    },
+    {
+     "flag": "--keep",
+     "short": "-k",
+     "description": "keep downloaded pack"
+    },
+    {
+     "flag": "--progress",
+     "description": "force progress reporting"
+    },
+    {
+     "flag": "--depth",
+     "type": "depth",
+     "description": "deepen history of shallow clone"
+    },
+    {
+     "flag": "--deepen",
+     "type": "n",
+     "description": "deepen history of shallow clone"
+    },
+    {
+     "flag": "--unshallow",
+     "description": "convert to a complete repository"
+    },
+    {
+     "flag": "--refetch",
+     "description": "re-fetch without negotiating common commits"
+    },
+    {
+     "flag": "--refmap",
+     "type": "refmap",
+     "description": "specify fetch refmap"
+    },
+    {
+     "flag": "--ipv4",
+     "short": "-4",
+     "description": "use IPv4 addresses only"
+    },
+    {
+     "flag": "--ipv6",
+     "short": "-6",
+     "description": "use IPv6 addresses only"
+    },
+    {
+     "flag": "--filter",
+     "type": "args",
+     "description": "object filtering"
+    },
+    {
+     "flag": "--auto-gc",
+     "description": "run 'maintenance --auto' after fetching"
+    },
+    {
+     "flag": "--stdin",
+     "description": "accept refspecs from stdin"
+    }
+   ]
+  },
+  {
+   "cmd": "git format-patch",
+   "usage": "git format-patch [<options>] [<since> | <revision-range>]",
+   "desc": "Prepare patches for e-mail submission",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-format-patch",
+   "options": [
+    {
+     "flag": "--numbered",
+     "short": "-n",
+     "description": "use [PATCH n/m] even with a single patch"
+    },
+    {
+     "flag": "--no-numbered",
+     "short": "-N",
+     "description": "use [PATCH] even with multiple patches"
+    },
+    {
+     "flag": "--signoff",
+     "short": "-s",
+     "description": "add a Signed-off-by trailer"
+    },
+    {
+     "flag": "--stdout",
+     "description": "print patches to standard out"
+    },
+    {
+     "flag": "--cover-letter",
+     "description": "generate a cover letter"
+    },
+    {
+     "flag": "--suffix",
+     "type": "sfx",
+     "description": "use <sfx> instead of '.patch'"
+    },
+    {
+     "flag": "--rfc",
+     "description": "use [RFC PATCH] instead of [PATCH]"
+    },
+    {
+     "flag": "--keep-subject",
+     "short": "-k",
+     "description": "don't strip/add [PATCH]"
+    },
+    {
+     "flag": "--no-binary",
+     "description": "don't output binary diffs"
+    },
+    {
+     "flag": "--binary",
+     "description": "opposite of --no-binary"
+    },
+    {
+     "flag": "--zero-commit",
+     "description": "output all-zero hash in From header"
+    },
+    {
+     "flag": "--no-stat",
+     "short": "-p",
+     "description": "show patch format instead of default (patch + stat)"
+    },
+    {
+     "flag": "--to",
+     "type": "email",
+     "description": "add To: header"
+    },
+    {
+     "flag": "--cc",
+     "type": "email",
+     "description": "add Cc: header"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "don't print the patch filenames"
+    },
+    {
+     "flag": "--progress",
+     "description": "show progress while generating patches"
+    }
+   ]
+  },
+  {
+   "cmd": "git gc",
+   "usage": "git gc [<options>]",
+   "desc": "Cleanup unnecessary files and optimize the local repository",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-gc",
+   "options": [
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "suppress progress reporting"
+    },
+    {
+     "flag": "--cruft",
+     "description": "pack unreferenced objects separately"
+    },
+    {
+     "flag": "--max-cruft-size",
+     "type": "n",
+     "description": "with --cruft, limit the size of new cruft packs"
+    },
+    {
+     "flag": "--aggressive",
+     "description": "be more thorough (increased runtime)"
+    },
+    {
+     "flag": "--auto",
+     "description": "enable auto-gc mode"
+    },
+    {
+     "flag": "--force",
+     "description": "force running gc even if there may be another gc running"
+    }
+   ]
+  },
+  {
+   "cmd": "git grep",
+   "usage": "git grep [<options>] [-e] <pattern> [<rev>...] [[--] <path>...]",
+   "desc": "Print lines matching a pattern",
+   "aliases": [],
+   "section": "history",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-grep",
+   "options": [
+    {
+     "flag": "--cached",
+     "description": "search in index instead of in the work tree"
+    },
+    {
+     "flag": "--no-index",
+     "description": "find in contents not managed by git"
+    },
+    {
+     "flag": "--index",
+     "description": "opposite of --no-index"
+    },
+    {
+     "flag": "--untracked",
+     "description": "search in both tracked and untracked files"
+    },
+    {
+     "flag": "--text",
+     "short": "-a",
+     "description": "process binary files as text"
+    },
+    {
+     "flag": "-I",
+     "description": "don't match patterns in binary files"
+    },
+    {
+     "flag": "--textconv",
+     "description": "process binary files with textconv filters"
+    },
+    {
+     "flag": "--recursive",
+     "short": "-r",
+     "description": "search in subdirectories (default)"
+    },
+    {
+     "flag": "--max-depth",
+     "type": "n",
+     "description": "descend at most <n> levels"
+    },
+    {
+     "flag": "--column",
+     "description": "show column number of first match"
+    },
+    {
+     "flag": "-h",
+     "description": "don't show filenames"
+    },
+    {
+     "flag": "-H",
+     "description": "show filenames"
+    },
+    {
+     "flag": "--full-name",
+     "description": "show filenames relative to top directory"
+    },
+    {
+     "flag": "--name-only",
+     "description": "synonym for --files-with-matches"
+    },
+    {
+     "flag": "--null",
+     "short": "-z",
+     "description": "print NUL after filenames"
+    },
+    {
+     "flag": "--count",
+     "short": "-c",
+     "description": "show the number of matches instead of matching lines"
+    },
+    {
+     "flag": "--break",
+     "description": "print empty line between matches from different files"
+    },
+    {
+     "flag": "--heading",
+     "description": "show filename only once above matches from same file"
+    },
+    {
+     "flag": "--threads",
+     "type": "n",
+     "description": "use <n> worker threads"
+    },
+    {
+     "flag": "-f",
+     "type": "file",
+     "description": "read patterns from file"
+    },
+    {
+     "flag": "-e",
+     "type": "pattern",
+     "description": "match <pattern>"
+    },
+    {
+     "flag": "--and",
+     "description": "combine patterns specified with -e"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "indicate hit with exit status without output"
+    },
+    {
+     "flag": "--all-match",
+     "description": "show only matches from files that match all patterns"
+    },
+    {
+     "flag": "--ext-grep",
+     "description": "allow calling of grep(1) (ignored by this build)"
+    }
+   ]
+  },
+  {
+   "cmd": "git init",
+   "usage": "git init [-q | --quiet] [--bare] [--template=<template-directory>]",
+   "desc": "Create an empty Git repository or reinitialize an existing one",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-init",
+   "options": [
+    {
+     "flag": "--bare",
+     "description": "create a bare repository"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "be quiet"
+    }
+   ]
+  },
+  {
+   "cmd": "git log",
+   "usage": "git log [<options>] [<revision-range>] [[--] <path>...] | or: git show [<options>] <object>...",
+   "desc": "Show commit logs",
+   "aliases": [],
+   "section": "history",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-log",
+   "options": [
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "suppress diff output"
+    },
+    {
+     "flag": "--source",
+     "description": "show source"
+    },
+    {
+     "flag": "--use-mailmap",
+     "description": "use mail map file"
+    },
+    {
+     "flag": "--mailmap",
+     "description": "alias of --use-mailmap"
+    },
+    {
+     "flag": "--clear-decorations",
+     "description": "clear all previously-defined decoration filters"
+    },
+    {
+     "flag": "-L",
+     "type": "range:file",
+     "description": "trace the evolution of line range <start>,<end> or function :<funcname> in <file>"
+    }
+   ]
+  },
+  {
+   "cmd": "git maintenance",
+   "usage": "git maintenance <subcommand> [<options>]",
+   "desc": "Run tasks to optimize Git repository data",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-maintenance",
+   "options": []
+  },
+  {
+   "cmd": "git merge",
+   "usage": "git merge [<options>] [<commit>...] | or: git merge --abort | or: git merge --continue",
+   "desc": "Join two or more development histories together",
+   "aliases": [],
+   "section": "branches",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-merge",
+   "options": [
+    {
+     "flag": "-n",
+     "description": "do not show a diffstat at the end of the merge"
+    },
+    {
+     "flag": "--stat",
+     "description": "show a diffstat at the end of the merge"
+    },
+    {
+     "flag": "--summary",
+     "description": "(synonym to --stat)"
+    },
+    {
+     "flag": "--log",
+     "type": "n",
+     "description": "add (at most <n>) entries from shortlog to merge commit message"
+    },
+    {
+     "flag": "--squash",
+     "description": "create a single commit instead of doing a merge"
+    },
+    {
+     "flag": "--commit",
+     "description": "perform a commit if the merge succeeds (default)"
+    },
+    {
+     "flag": "--edit",
+     "short": "-e",
+     "description": "edit message before committing"
+    },
+    {
+     "flag": "--ff",
+     "description": "allow fast-forward (default)"
+    },
+    {
+     "flag": "--ff-only",
+     "description": "abort if fast-forward is not possible"
+    },
+    {
+     "flag": "--file",
+     "short": "-F",
+     "type": "path",
+     "description": "read message from file"
+    },
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be more verbose"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "be more quiet"
+    },
+    {
+     "flag": "--abort",
+     "description": "abort the current in-progress merge"
+    },
+    {
+     "flag": "--quit",
+     "description": "--abort but leave index and working tree alone"
+    },
+    {
+     "flag": "--continue",
+     "description": "continue the current in-progress merge"
+    },
+    {
+     "flag": "--progress",
+     "description": "force progress reporting"
+    },
+    {
+     "flag": "--autostash",
+     "description": "automatically stash/stash pop before and after"
+    },
+    {
+     "flag": "--signoff",
+     "description": "add a Signed-off-by trailer"
+    },
+    {
+     "flag": "--no-verify",
+     "description": "bypass pre-merge-commit and commit-msg hooks"
+    },
+    {
+     "flag": "--verify",
+     "description": "opposite of --no-verify"
+    }
+   ]
+  },
+  {
+   "cmd": "git mv",
+   "usage": "git mv [<options>] <source>... <destination>",
+   "desc": "Move or rename a file, a directory, or a symlink",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-mv",
+   "options": [
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be verbose"
+    },
+    {
+     "flag": "--dry-run",
+     "short": "-n",
+     "description": "dry run"
+    },
+    {
+     "flag": "--force",
+     "short": "-f",
+     "description": "force move/rename even if target exists"
+    },
+    {
+     "flag": "-k",
+     "description": "skip move/rename errors"
+    },
+    {
+     "flag": "--sparse",
+     "description": "allow updating entries outside of the sparse-checkout cone"
+    }
+   ]
+  },
+  {
+   "cmd": "git notes",
+   "usage": "git notes [--ref <notes-ref>] [list [<object>]] | or: git notes [--ref <notes-ref>] add [-f] [--allow-empty] [--[no-]separator|--separator=<paragraph-break>] [--[no-]stripspace] [-m <msg> | -F <file> | (-c | -C) <object>] [<object>] | or: git notes [--ref <notes-ref>] copy [-f] <from-object> <to-obj",
+   "desc": "Add or inspect object notes",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-notes",
+   "options": []
+  },
+  {
+   "cmd": "git pull",
+   "usage": "git pull [<options>] [<repository> [<refspec>...]]",
+   "desc": "Fetch from and integrate with another repository or a local branch",
+   "aliases": [],
+   "section": "remotes",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-pull",
+   "options": [
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be more verbose"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "be more quiet"
+    },
+    {
+     "flag": "--progress",
+     "description": "force progress reporting"
+    },
+    {
+     "flag": "-n",
+     "description": "do not show a diffstat at the end of the merge"
+    },
+    {
+     "flag": "--stat",
+     "description": "show a diffstat at the end of the merge"
+    },
+    {
+     "flag": "--log",
+     "type": "n",
+     "description": "add (at most <n>) entries from shortlog to merge commit message"
+    },
+    {
+     "flag": "--signoff",
+     "type": "...",
+     "description": "add a Signed-off-by trailer"
+    },
+    {
+     "flag": "--squash",
+     "description": "create a single commit instead of doing a merge"
+    },
+    {
+     "flag": "--commit",
+     "description": "perform a commit if the merge succeeds (default)"
+    },
+    {
+     "flag": "--edit",
+     "description": "edit message before committing"
+    },
+    {
+     "flag": "--ff",
+     "description": "allow fast-forward"
+    },
+    {
+     "flag": "--ff-only",
+     "description": "abort if fast-forward is not possible"
+    },
+    {
+     "flag": "--verify",
+     "description": "control use of pre-merge-commit and commit-msg hooks"
+    },
+    {
+     "flag": "--autostash",
+     "description": "automatically stash/stash pop before and after"
+    },
+    {
+     "flag": "--all",
+     "description": "fetch from all remotes"
+    },
+    {
+     "flag": "--append",
+     "short": "-a",
+     "description": "append to .git/FETCH_HEAD instead of overwriting"
+    },
+    {
+     "flag": "--force",
+     "short": "-f",
+     "description": "force overwrite of local branch"
+    },
+    {
+     "flag": "--tags",
+     "short": "-t",
+     "description": "fetch all tags and associated objects"
+    },
+    {
+     "flag": "--prune",
+     "short": "-p",
+     "description": "prune remote-tracking branches no longer on remote"
+    },
+    {
+     "flag": "--dry-run",
+     "description": "dry run"
+    },
+    {
+     "flag": "--keep",
+     "short": "-k",
+     "description": "keep downloaded pack"
+    },
+    {
+     "flag": "--depth",
+     "type": "depth",
+     "description": "deepen history of shallow clone"
+    },
+    {
+     "flag": "--deepen",
+     "type": "n",
+     "description": "deepen history of shallow clone"
+    },
+    {
+     "flag": "--unshallow",
+     "description": "convert to a complete repository"
+    },
+    {
+     "flag": "--refmap",
+     "type": "refmap",
+     "description": "specify fetch refmap"
+    },
+    {
+     "flag": "--ipv4",
+     "short": "-4",
+     "description": "use IPv4 addresses only"
+    },
+    {
+     "flag": "--ipv6",
+     "short": "-6",
+     "description": "use IPv6 addresses only"
+    },
+    {
+     "flag": "--set-upstream",
+     "description": "set upstream for git pull/fetch"
+    }
+   ]
+  },
+  {
+   "cmd": "git push",
+   "usage": "git push [<options>] [<repository> [<refspec>...]]",
+   "desc": "Update remote refs along with associated objects",
+   "aliases": [],
+   "section": "remotes",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-push",
+   "options": [
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be more verbose"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "be more quiet"
+    },
+    {
+     "flag": "--all",
+     "description": "push all branches"
+    },
+    {
+     "flag": "--branches",
+     "description": "alias of --all"
+    },
+    {
+     "flag": "--mirror",
+     "description": "mirror all refs"
+    },
+    {
+     "flag": "--delete",
+     "short": "-d",
+     "description": "delete refs"
+    },
+    {
+     "flag": "--tags",
+     "description": "push tags (can't be used with --all or --branches or --mirror)"
+    },
+    {
+     "flag": "--dry-run",
+     "short": "-n",
+     "description": "dry run"
+    },
+    {
+     "flag": "--porcelain",
+     "description": "machine-readable output"
+    },
+    {
+     "flag": "--force",
+     "short": "-f",
+     "description": "force updates"
+    },
+    {
+     "flag": "--thin",
+     "description": "use thin pack"
+    },
+    {
+     "flag": "--progress",
+     "description": "force progress reporting"
+    },
+    {
+     "flag": "--prune",
+     "description": "prune locally removed refs"
+    },
+    {
+     "flag": "--no-verify",
+     "description": "bypass pre-push hook"
+    },
+    {
+     "flag": "--verify",
+     "description": "opposite of --no-verify"
+    },
+    {
+     "flag": "--follow-tags",
+     "description": "push missing but relevant tags"
+    },
+    {
+     "flag": "--atomic",
+     "description": "request atomic transaction on remote side"
+    },
+    {
+     "flag": "--ipv4",
+     "short": "-4",
+     "description": "use IPv4 addresses only"
+    },
+    {
+     "flag": "--ipv6",
+     "short": "-6",
+     "description": "use IPv6 addresses only"
+    }
+   ]
+  },
+  {
+   "cmd": "git range-diff",
+   "usage": "git range-diff [<options>] <old-base>..<old-tip> <new-base>..<new-tip> | or: git range-diff [<options>] <old-tip>...<new-tip> | or: git range-diff [<options>] <base> <old-tip> <new-tip>",
+   "desc": "Compare two commit ranges (e.g. two versions of a branch)",
+   "aliases": [],
+   "section": "history",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-range-diff",
+   "options": [
+    {
+     "flag": "--no-dual-color",
+     "description": "use simple diff colors"
+    },
+    {
+     "flag": "--dual-color",
+     "description": "opposite of --no-dual-color"
+    },
+    {
+     "flag": "--left-only",
+     "description": "only emit output related to the first range"
+    },
+    {
+     "flag": "--right-only",
+     "description": "only emit output related to the second range"
+    },
+    {
+     "flag": "--patch",
+     "short": "-p",
+     "description": "generate patch"
+    },
+    {
+     "flag": "--no-patch",
+     "short": "-s",
+     "description": "suppress diff output"
+    },
+    {
+     "flag": "-u",
+     "description": "generate patch"
+    },
+    {
+     "flag": "--unified",
+     "short": "-U",
+     "type": "n",
+     "description": "generate diffs with <n> lines context"
+    },
+    {
+     "flag": "--raw",
+     "description": "generate the diff in raw format"
+    },
+    {
+     "flag": "--patch-with-raw",
+     "description": "synonym for '-p --raw'"
+    },
+    {
+     "flag": "--patch-with-stat",
+     "description": "synonym for '-p --stat'"
+    },
+    {
+     "flag": "--numstat",
+     "description": "machine friendly --stat"
+    },
+    {
+     "flag": "--shortstat",
+     "description": "output only the last line of --stat"
+    },
+    {
+     "flag": "--cumulative",
+     "description": "synonym for --dirstat=cumulative"
+    },
+    {
+     "flag": "--check",
+     "description": "warn if changes introduce conflict markers or whitespace errors"
+    },
+    {
+     "flag": "--summary",
+     "description": "condensed summary such as creations, renames and mode changes"
+    },
+    {
+     "flag": "--name-only",
+     "description": "show only names of changed files"
+    },
+    {
+     "flag": "--name-status",
+     "description": "show only names and status of changed files"
+    },
+    {
+     "flag": "--stat-width",
+     "type": "width",
+     "description": "generate diffstat with a given width"
+    },
+    {
+     "flag": "--stat-count",
+     "type": "count",
+     "description": "generate diffstat with limited lines"
+    },
+    {
+     "flag": "--binary",
+     "description": "output a binary diff that can be applied"
+    },
+    {
+     "flag": "--full-index",
+     "description": "show full pre- and post-image object names on the \"index\" lines"
+    },
+    {
+     "flag": "-z",
+     "description": "do not munge pathnames and use NULs as output field terminators in --raw or --numstat"
+    },
+    {
+     "flag": "--abbrev",
+     "type": "n",
+     "description": "use <n> digits to display object names"
+    },
+    {
+     "flag": "--no-prefix",
+     "description": "do not show any source or destination prefix"
+    },
+    {
+     "flag": "--default-prefix",
+     "description": "use default prefixes a/ and b/"
+    },
+    {
+     "flag": "--no-renames",
+     "description": "disable rename detection"
+    },
+    {
+     "flag": "--rename-empty",
+     "description": "use empty blobs as rename source"
+    },
+    {
+     "flag": "--follow",
+     "description": "continue listing the history of a file beyond renames"
+    },
+    {
+     "flag": "-l",
+     "type": "n",
+     "description": "prevent rename/copy detection if the number of rename/copy targets exceeds given limit"
+    },
+    {
+     "flag": "--minimal",
+     "description": "produce the smallest possible diff"
+    },
+    {
+     "flag": "--ignore-cr-at-eol",
+     "description": "ignore carrier-return at the end of line"
+    },
+    {
+     "flag": "--ignore-blank-lines",
+     "description": "ignore changes whose lines are all blank"
+    },
+    {
+     "flag": "--patience",
+     "description": "generate diff using the \"patience diff\" algorithm"
+    },
+    {
+     "flag": "--histogram",
+     "description": "generate diff using the \"histogram diff\" algorithm"
+    },
+    {
+     "flag": "--anchored",
+     "type": "text",
+     "description": "generate diff using the \"anchored diff\" algorithm"
+    },
+    {
+     "flag": "--word-diff",
+     "type": "mode",
+     "description": "show word diff, using <mode> to delimit changed words"
+    },
+    {
+     "flag": "--text",
+     "short": "-a",
+     "description": "treat all files as text"
+    },
+    {
+     "flag": "-R",
+     "description": "swap two inputs, reverse the diff"
+    },
+    {
+     "flag": "--exit-code",
+     "description": "exit with 1 if there were differences, 0 otherwise"
+    },
+    {
+     "flag": "--quiet",
+     "description": "disable all output of the program"
+    },
+    {
+     "flag": "--ext-diff",
+     "description": "allow an external diff helper to be executed"
+    },
+    {
+     "flag": "--textconv",
+     "description": "run external text conversion filters when comparing binary files"
+    },
+    {
+     "flag": "-S",
+     "type": "string",
+     "description": "look for differences that change the number of occurrences of the specified string"
+    },
+    {
+     "flag": "-G",
+     "type": "regex",
+     "description": "look for differences that change the number of occurrences of the specified regex"
+    },
+    {
+     "flag": "--pickaxe-all",
+     "description": "show all changes in the changeset with -S or -G"
+    },
+    {
+     "flag": "--pickaxe-regex",
+     "description": "treat <string> in -S as extended POSIX regular expression"
+    },
+    {
+     "flag": "-O",
+     "type": "file",
+     "description": "control the order in which files appear in the output"
+    },
+    {
+     "flag": "--rotate-to",
+     "type": "path",
+     "description": "show the change in the specified path first"
+    },
+    {
+     "flag": "--skip-to",
+     "type": "path",
+     "description": "skip the output to the specified path"
+    },
+    {
+     "flag": "--output",
+     "type": "file",
+     "description": "output to a specific file"
+    }
+   ]
+  },
+  {
+   "cmd": "git rebase",
+   "usage": "git rebase [-i] [options] [--exec <cmd>] [--onto <newbase> | --keep-base] [<upstream> [<branch>]] | or: git rebase [-i] [options] [--exec <cmd>] [--onto <newbase>] --root [<branch>] | or: git rebase --continue | --abort | --skip | --edit-todo",
+   "desc": "Reapply commits on top of another base tip",
+   "aliases": [],
+   "section": "rewrite",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-rebase",
+   "options": [
+    {
+     "flag": "--keep-base",
+     "description": "use the merge-base of upstream and branch as the current base"
+    },
+    {
+     "flag": "--no-verify",
+     "description": "allow pre-rebase hook to run"
+    },
+    {
+     "flag": "--verify",
+     "description": "opposite of --no-verify"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "be quiet. implies --no-stat"
+    },
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "display a diffstat of what changed upstream"
+    },
+    {
+     "flag": "--no-stat",
+     "short": "-n",
+     "description": "do not show diffstat of what changed upstream"
+    },
+    {
+     "flag": "--stat",
+     "description": "opposite of --no-stat"
+    },
+    {
+     "flag": "--signoff",
+     "description": "add a Signed-off-by trailer to each commit"
+    },
+    {
+     "flag": "-C",
+     "type": "n",
+     "description": "passed to 'git apply'"
+    },
+    {
+     "flag": "--no-ff",
+     "description": "cherry-pick all commits, even if unchanged"
+    },
+    {
+     "flag": "--ff",
+     "description": "opposite of --no-ff"
+    },
+    {
+     "flag": "--continue",
+     "description": "continue"
+    },
+    {
+     "flag": "--skip",
+     "description": "skip current patch and continue"
+    },
+    {
+     "flag": "--abort",
+     "description": "abort and check out the original branch"
+    },
+    {
+     "flag": "--quit",
+     "description": "abort but keep HEAD where it is"
+    },
+    {
+     "flag": "--edit-todo",
+     "description": "edit the todo list during an interactive rebase"
+    },
+    {
+     "flag": "--show-current-patch",
+     "description": "show the patch file being applied or merged"
+    },
+    {
+     "flag": "--apply",
+     "description": "use apply strategies to rebase"
+    },
+    {
+     "flag": "--merge",
+     "short": "-m",
+     "description": "use merging strategies to rebase"
+    },
+    {
+     "flag": "--interactive",
+     "short": "-i",
+     "description": "let the user edit the list of commits to rebase"
+    },
+    {
+     "flag": "--autosquash",
+     "description": "move commits that begin with squash!/fixup! under -i"
+    },
+    {
+     "flag": "--update-refs",
+     "description": "update branches that point to commits that are being rebased"
+    },
+    {
+     "flag": "--autostash",
+     "description": "automatically stash/stash pop before and after"
+    },
+    {
+     "flag": "--fork-point",
+     "description": "use 'merge-base --fork-point' to refine upstream"
+    },
+    {
+     "flag": "--root",
+     "description": "rebase all reachable commits up to the root(s)"
+    }
+   ]
+  },
+  {
+   "cmd": "git reset",
+   "usage": "git reset [--mixed | --soft | --hard | --merge | --keep] [-q] [<commit>] | or: git reset [-q] [<tree-ish>] [--] <pathspec>... | or: git reset [-q] [--pathspec-from-file [--pathspec-file-nul]] [<tree-ish>] | or: git reset --patch [<tree-ish>] [--] [<pathspec>...]",
+   "desc": "Reset current HEAD to the specified state",
+   "aliases": [],
+   "section": "undo",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-reset",
+   "options": [
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "be quiet, only report errors"
+    },
+    {
+     "flag": "--no-refresh",
+     "description": "skip refreshing the index after reset"
+    },
+    {
+     "flag": "--refresh",
+     "description": "opposite of --no-refresh"
+    },
+    {
+     "flag": "--mixed",
+     "description": "reset HEAD and index"
+    },
+    {
+     "flag": "--soft",
+     "description": "reset only HEAD"
+    },
+    {
+     "flag": "--hard",
+     "description": "reset HEAD, index and working tree"
+    },
+    {
+     "flag": "--merge",
+     "description": "reset HEAD, index and working tree"
+    },
+    {
+     "flag": "--keep",
+     "description": "reset HEAD but keep local changes"
+    },
+    {
+     "flag": "--patch",
+     "short": "-p",
+     "description": "select hunks interactively"
+    }
+   ]
+  },
+  {
+   "cmd": "git restore",
+   "usage": "git restore [<options>] [--source=<branch>] <file>...",
+   "desc": "Restore working tree files",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-restore",
+   "options": [
+    {
+     "flag": "--staged",
+     "short": "-S",
+     "description": "restore the index"
+    },
+    {
+     "flag": "--worktree",
+     "short": "-W",
+     "description": "restore the working tree (default)"
+    },
+    {
+     "flag": "--overlay",
+     "description": "use overlay mode"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "suppress progress reporting"
+    },
+    {
+     "flag": "--progress",
+     "description": "force progress reporting"
+    },
+    {
+     "flag": "--merge",
+     "short": "-m",
+     "description": "perform a 3-way merge with the new branch"
+    },
+    {
+     "flag": "--ours",
+     "short": "-2",
+     "description": "checkout our version for unmerged files"
+    },
+    {
+     "flag": "--theirs",
+     "short": "-3",
+     "description": "checkout their version for unmerged files"
+    },
+    {
+     "flag": "--patch",
+     "short": "-p",
+     "description": "select hunks interactively"
+    }
+   ]
+  },
+  {
+   "cmd": "git revert",
+   "usage": "git revert [--[no-]edit] [-n] [-m <parent-number>] [-s] [-S[<keyid>]] <commit>... | or: git revert (--continue | --skip | --abort | --quit)",
+   "desc": "Revert some existing commits",
+   "aliases": [],
+   "section": "undo",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-revert",
+   "options": [
+    {
+     "flag": "--quit",
+     "description": "end revert or cherry-pick sequence"
+    },
+    {
+     "flag": "--continue",
+     "description": "resume revert or cherry-pick sequence"
+    },
+    {
+     "flag": "--abort",
+     "description": "cancel revert or cherry-pick sequence"
+    },
+    {
+     "flag": "--skip",
+     "description": "skip current commit and continue"
+    },
+    {
+     "flag": "--no-commit",
+     "short": "-n",
+     "description": "don't automatically commit"
+    },
+    {
+     "flag": "--commit",
+     "description": "opposite of --no-commit"
+    },
+    {
+     "flag": "--edit",
+     "short": "-e",
+     "description": "edit the commit message"
+    },
+    {
+     "flag": "--signoff",
+     "short": "-s",
+     "description": "add a Signed-off-by trailer"
+    },
+    {
+     "flag": "--reference",
+     "description": "use the 'reference' format to refer to commits"
+    }
+   ]
+  },
+  {
+   "cmd": "git rm",
+   "usage": "git rm [-f | --force] [-n] [-r] [--cached] [--ignore-unmatch]",
+   "desc": "Remove files from the working tree and from the index",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-rm",
+   "options": [
+    {
+     "flag": "--dry-run",
+     "short": "-n",
+     "description": "dry run"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "do not list removed files"
+    },
+    {
+     "flag": "--cached",
+     "description": "only remove from the index"
+    },
+    {
+     "flag": "--force",
+     "short": "-f",
+     "description": "override the up-to-date check"
+    },
+    {
+     "flag": "-r",
+     "description": "allow recursive removal"
+    },
+    {
+     "flag": "--sparse",
+     "description": "allow updating entries outside of the sparse-checkout cone"
+    }
+   ]
+  },
+  {
+   "cmd": "git scalar",
+   "usage": "git scalar",
+   "desc": "A tool for managing large Git repositories",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-scalar",
+   "options": []
+  },
+  {
+   "cmd": "git shortlog",
+   "usage": "git shortlog [<options>] [<revision-range>] [[--] <path>...] | or: git log --pretty=short | git shortlog [<options>]",
+   "desc": "Summarize 'git log' output",
+   "aliases": [],
+   "section": "history",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-shortlog",
+   "options": [
+    {
+     "flag": "--committer",
+     "short": "-c",
+     "description": "group by committer rather than author"
+    },
+    {
+     "flag": "--numbered",
+     "short": "-n",
+     "description": "sort output according to the number of commits per author"
+    },
+    {
+     "flag": "--summary",
+     "short": "-s",
+     "description": "suppress commit descriptions, only provides commit count"
+    },
+    {
+     "flag": "--email",
+     "short": "-e",
+     "description": "show the email address of each author"
+    },
+    {
+     "flag": "--group",
+     "type": "field",
+     "description": "group by field"
+    }
+   ]
+  },
+  {
+   "cmd": "git show",
+   "usage": "git log [<options>] [<revision-range>] [[--] <path>...] | or: git show [<options>] <object>...",
+   "desc": "Show various types of objects",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-show",
+   "options": [
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "suppress diff output"
+    },
+    {
+     "flag": "--source",
+     "description": "show source"
+    },
+    {
+     "flag": "--use-mailmap",
+     "description": "use mail map file"
+    },
+    {
+     "flag": "--mailmap",
+     "description": "alias of --use-mailmap"
+    },
+    {
+     "flag": "--clear-decorations",
+     "description": "clear all previously-defined decoration filters"
+    },
+    {
+     "flag": "-L",
+     "type": "range:file",
+     "description": "trace the evolution of line range <start>,<end> or function :<funcname> in <file>"
+    }
+   ]
+  },
+  {
+   "cmd": "git sparse-checkout",
+   "usage": "git sparse-checkout (init | list | set | add | reapply | disable | check-rules) [<options>]",
+   "desc": "Reduce your working tree to a subset of tracked files",
+   "aliases": [],
+   "section": "advanced",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-sparse-checkout",
+   "options": []
+  },
+  {
+   "cmd": "git stash",
+   "usage": "git stash list [<log-options>] | or: git stash show [-u | --include-untracked | --only-untracked] [<diff-options>] [<stash>] | or: git stash drop [-q | --quiet] [<stash>] | or: git stash pop [--index] [-q | --quiet] [<stash>] | or: git stash apply [--index] [-q | --quiet] [<stash>] | or: git stash b",
+   "desc": "Stash the changes in a dirty working directory away",
+   "aliases": [],
+   "section": "stash",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-stash",
+   "options": []
+  },
+  {
+   "cmd": "git status",
+   "usage": "git status [<options>] [--] [<pathspec>...]",
+   "desc": "Show the working tree status",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-status",
+   "options": [
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be verbose"
+    },
+    {
+     "flag": "--short",
+     "short": "-s",
+     "description": "show status concisely"
+    },
+    {
+     "flag": "--branch",
+     "short": "-b",
+     "description": "show branch information"
+    },
+    {
+     "flag": "--show-stash",
+     "description": "show stash information"
+    },
+    {
+     "flag": "--ahead-behind",
+     "description": "compute full ahead/behind values"
+    },
+    {
+     "flag": "--long",
+     "description": "show status in long format (default)"
+    },
+    {
+     "flag": "--null",
+     "short": "-z",
+     "description": "terminate entries with NUL"
+    },
+    {
+     "flag": "--no-renames",
+     "description": "do not detect renames"
+    },
+    {
+     "flag": "--renames",
+     "description": "opposite of --no-renames"
+    }
+   ]
+  },
+  {
+   "cmd": "git submodule",
+   "usage": "git submodule [--quiet] [--cached] | or: git submodule [--quiet] add [-b <branch>] [-f|--force] [--name <name>] [--reference <repository>] [--] <repository> [<path>] | or: git submodule [--quiet] status [--cached] [--recursive] [--] [<path>...] | or: git submodule [--quiet] init [--] [<path>...] | o",
+   "desc": "Initialize, update or inspect submodules",
+   "aliases": [],
+   "section": "advanced",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-submodule",
+   "options": []
+  },
+  {
+   "cmd": "git switch",
+   "usage": "git switch [<options>] [<branch>]",
+   "desc": "Switch branches",
+   "aliases": [],
+   "section": "branches",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-switch",
+   "options": [
+    {
+     "flag": "--guess",
+     "description": "second guess 'git switch <no-such-branch>'"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "suppress progress reporting"
+    },
+    {
+     "flag": "--progress",
+     "description": "force progress reporting"
+    },
+    {
+     "flag": "--merge",
+     "short": "-m",
+     "description": "perform a 3-way merge with the new branch"
+    },
+    {
+     "flag": "--detach",
+     "short": "-d",
+     "description": "detach HEAD at named commit"
+    },
+    {
+     "flag": "--force",
+     "short": "-f",
+     "description": "force checkout (throw away local modifications)"
+    }
+   ]
+  },
+  {
+   "cmd": "git tag",
+   "usage": "git tag [-a | -s | -u <key-id>] [-f] [-m <msg> | -F <file>] [-e] | or: git tag -d <tagname>... | or: git tag [-n[<num>]] -l [--contains <commit>] [--no-contains <commit>] | or: git tag -v [--format=<format>] <tagname>...",
+   "desc": "Create, list, delete or verify a tag object signed with GPG",
+   "aliases": [],
+   "section": "tags",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-tag",
+   "options": [
+    {
+     "flag": "--list",
+     "short": "-l",
+     "description": "list tag names"
+    },
+    {
+     "flag": "--delete",
+     "short": "-d",
+     "description": "delete tags"
+    },
+    {
+     "flag": "--verify",
+     "short": "-v",
+     "description": "verify tags"
+    },
+    {
+     "flag": "--annotate",
+     "short": "-a",
+     "description": "annotated tag, needs a message"
+    },
+    {
+     "flag": "--edit",
+     "short": "-e",
+     "description": "force edit of tag message"
+    },
+    {
+     "flag": "--sign",
+     "short": "-s",
+     "description": "annotated and GPG-signed tag"
+    },
+    {
+     "flag": "--force",
+     "short": "-f",
+     "description": "replace the tag if exists"
+    },
+    {
+     "flag": "--create-reflog",
+     "description": "create a reflog"
+    },
+    {
+     "flag": "--contains",
+     "type": "commit",
+     "description": "print only tags that contain the commit"
+    },
+    {
+     "flag": "--merged",
+     "type": "commit",
+     "description": "print only tags that are merged"
+    },
+    {
+     "flag": "--no-merged",
+     "type": "commit",
+     "description": "print only tags that are not merged"
+    },
+    {
+     "flag": "--omit-empty",
+     "description": "do not output a newline after empty formatted refs"
+    },
+    {
+     "flag": "--sort",
+     "type": "key",
+     "description": "field name to sort on"
+    }
+   ]
+  },
+  {
+   "cmd": "git worktree",
+   "usage": "git worktree add [-f] [--detach] [--checkout] [--lock [--reason <string>]] | or: git worktree list [-v | --porcelain [-z]] | or: git worktree lock [--reason <string>] <worktree> | or: git worktree move <worktree> <new-path> | or: git worktree prune [-n] [-v] [--expire <expire>] | or: git worktree re",
+   "desc": "Manage multiple working trees",
+   "aliases": [],
+   "section": "stash",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-worktree",
+   "options": []
+  },
+  {
+   "cmd": "git config",
+   "usage": "git config [<options>]",
+   "desc": "Get and set repository or global options",
+   "aliases": [],
+   "section": "config",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-config",
+   "options": [
+    {
+     "flag": "--global",
+     "description": "use global config file"
+    },
+    {
+     "flag": "--system",
+     "description": "use system config file"
+    },
+    {
+     "flag": "--local",
+     "description": "use repository config file"
+    },
+    {
+     "flag": "--worktree",
+     "description": "use per-worktree config file"
+    },
+    {
+     "flag": "--get",
+     "description": "get value: name [value-pattern]"
+    },
+    {
+     "flag": "--get-all",
+     "description": "get all values: key [value-pattern]"
+    },
+    {
+     "flag": "--get-regexp",
+     "description": "get values for regexp: name-regex [value-pattern]"
+    },
+    {
+     "flag": "--get-urlmatch",
+     "description": "get value specific for the URL: section[.var] URL"
+    },
+    {
+     "flag": "--replace-all",
+     "description": "replace all matching variables: name value [value-pattern]"
+    },
+    {
+     "flag": "--add",
+     "description": "add a new variable: name value"
+    },
+    {
+     "flag": "--unset",
+     "description": "remove a variable: name [value-pattern]"
+    },
+    {
+     "flag": "--unset-all",
+     "description": "remove all matches: name [value-pattern]"
+    },
+    {
+     "flag": "--list",
+     "short": "-l",
+     "description": "list all"
+    },
+    {
+     "flag": "--fixed-value",
+     "description": "use string equality when comparing values to 'value-pattern'"
+    },
+    {
+     "flag": "--edit",
+     "short": "-e",
+     "description": "open an editor"
+    },
+    {
+     "flag": "--get-color",
+     "description": "find the color configured: slot [default]"
+    },
+    {
+     "flag": "--get-colorbool",
+     "description": "find the color setting: slot [stdout-is-tty]"
+    },
+    {
+     "flag": "--bool",
+     "description": "value is \"true\" or \"false\""
+    },
+    {
+     "flag": "--int",
+     "description": "value is decimal number"
+    },
+    {
+     "flag": "--bool-or-int",
+     "description": "value is --bool or --int"
+    },
+    {
+     "flag": "--bool-or-str",
+     "description": "value is --bool or string"
+    },
+    {
+     "flag": "--path",
+     "description": "value is a path (file or directory name)"
+    },
+    {
+     "flag": "--expiry-date",
+     "description": "value is an expiry date"
+    },
+    {
+     "flag": "--null",
+     "short": "-z",
+     "description": "terminate values with NUL byte"
+    },
+    {
+     "flag": "--name-only",
+     "description": "show variable names only"
+    },
+    {
+     "flag": "--includes",
+     "description": "respect include directives on lookup"
+    },
+    {
+     "flag": "--show-origin",
+     "description": "show origin of config (file, standard input, blob, command line)"
+    },
+    {
+     "flag": "--show-scope",
+     "description": "show scope of config (worktree, local, global, system, command)"
+    }
+   ]
+  },
+  {
+   "cmd": "git fast-export",
+   "usage": "git fast-export [<rev-list-opts>]",
+   "desc": "Git data exporter",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-fast-export",
+   "options": [
+    {
+     "flag": "--progress",
+     "type": "n",
+     "description": "show progress after <n> objects"
+    },
+    {
+     "flag": "--full-tree",
+     "description": "output full tree for each commit"
+    },
+    {
+     "flag": "--no-data",
+     "description": "skip output of blob data"
+    },
+    {
+     "flag": "--data",
+     "description": "opposite of --no-data"
+    },
+    {
+     "flag": "--anonymize",
+     "description": "anonymize output"
+    },
+    {
+     "flag": "--mark-tags",
+     "description": "label tags with mark ids"
+    }
+   ]
+  },
+  {
+   "cmd": "git fast-import",
+   "usage": "git fast-import [--date-format=<f>] [--max-pack-size=<n>] [--big-file-threshold=<n>] [--depth=<n>] [--active-branches=<n>] [--export-marks=<marks.file>]",
+   "desc": "Backend for fast Git data importers",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-fast-import",
+   "options": []
+  },
+  {
+   "cmd": "git filter-branch",
+   "usage": "git filter-branch",
+   "desc": "Rewrite branches",
+   "aliases": [],
+   "section": "rewrite",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-filter-branch",
+   "options": []
+  },
+  {
+   "cmd": "git pack-refs",
+   "usage": "git pack-refs [--all] [--no-prune] [--include <pattern>] [--exclude <pattern>]",
+   "desc": "Pack heads and tags for efficient repository access",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-pack-refs",
+   "options": [
+    {
+     "flag": "--all",
+     "description": "pack everything"
+    },
+    {
+     "flag": "--prune",
+     "description": "prune loose refs (default)"
+    }
+   ]
+  },
+  {
+   "cmd": "git prune",
+   "usage": "git prune [-n] [-v] [--progress] [--expire <time>] [--] [<head>...]",
+   "desc": "Prune all unreachable objects from the object database",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-prune",
+   "options": [
+    {
+     "flag": "--dry-run",
+     "short": "-n",
+     "description": "do not remove, show only"
+    },
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "report pruned objects"
+    },
+    {
+     "flag": "--progress",
+     "description": "show progress"
+    }
+   ]
+  },
+  {
+   "cmd": "git reflog",
+   "usage": "git reflog [show] [<log-options>] [<ref>] | or: git reflog expire [--expire=<time>] [--expire-unreachable=<time>] | or: git reflog delete [--rewrite] [--updateref] | or: git reflog exists <ref>",
+   "desc": "Manage reflog information",
+   "aliases": [],
+   "section": "history",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-reflog",
+   "options": []
+  },
+  {
+   "cmd": "git remote",
+   "usage": "git remote [-v | --verbose] | or: git remote add [-t <branch>] [-m <master>] [-f] [--tags | --no-tags] [--mirror=<fetch|push>] <name> <url> | or: git remote rename [--[no-]progress] <old> <new> | or: git remote remove <name> | or: git remote set-head <name> (-a | --auto | -d | --delete | <branch>) |",
+   "desc": "Manage set of tracked repositories",
+   "aliases": [],
+   "section": "remotes",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-remote",
+   "options": [
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be verbose; must be placed before a subcommand"
+    }
+   ]
+  },
+  {
+   "cmd": "git repack",
+   "usage": "git repack [<options>]",
+   "desc": "Pack unpacked objects in a repository",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-repack",
+   "options": [
+    {
+     "flag": "-a",
+     "description": "pack everything in a single pack"
+    },
+    {
+     "flag": "-A",
+     "description": "same as -a, and turn unreachable objects loose"
+    },
+    {
+     "flag": "--cruft",
+     "description": "same as -a, pack unreachable cruft objects separately"
+    },
+    {
+     "flag": "--max-cruft-size",
+     "type": "n",
+     "description": "with --cruft, limit the size of new cruft packs"
+    },
+    {
+     "flag": "-d",
+     "description": "remove redundant packs, and run git-prune-packed"
+    },
+    {
+     "flag": "-f",
+     "description": "pass --no-reuse-delta to git-pack-objects"
+    },
+    {
+     "flag": "-F",
+     "description": "pass --no-reuse-object to git-pack-objects"
+    },
+    {
+     "flag": "-n",
+     "description": "do not run git-update-server-info"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "be quiet"
+    },
+    {
+     "flag": "--local",
+     "short": "-l",
+     "description": "pass --local to git-pack-objects"
+    },
+    {
+     "flag": "--window",
+     "type": "n",
+     "description": "size of the window used for delta compression"
+    },
+    {
+     "flag": "--depth",
+     "type": "n",
+     "description": "limits the maximum delta depth"
+    },
+    {
+     "flag": "--threads",
+     "type": "n",
+     "description": "limits the maximum number of threads"
+    },
+    {
+     "flag": "--max-pack-size",
+     "type": "n",
+     "description": "maximum size of each packfile"
+    },
+    {
+     "flag": "--filter",
+     "type": "args",
+     "description": "object filtering"
+    }
+   ]
+  },
+  {
+   "cmd": "git replace",
+   "usage": "git replace [-f] <object> <replacement> | or: git replace [-f] --edit <object> | or: git replace [-f] --graft <commit> [<parent>...] | or: git replace [-f] --convert-graft-file | or: git replace -d <object>... | or: git replace [--format=<format>] [-l [<pattern>]]",
+   "desc": "Create, list, delete refs to replace objects",
+   "aliases": [],
+   "section": "rewrite",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-replace",
+   "options": [
+    {
+     "flag": "--list",
+     "short": "-l",
+     "description": "list replace refs"
+    },
+    {
+     "flag": "--delete",
+     "short": "-d",
+     "description": "delete replace refs"
+    },
+    {
+     "flag": "--edit",
+     "short": "-e",
+     "description": "edit existing object"
+    },
+    {
+     "flag": "--graft",
+     "short": "-g",
+     "description": "change a commit's parents"
+    },
+    {
+     "flag": "--convert-graft-file",
+     "description": "convert existing graft file"
+    },
+    {
+     "flag": "--force",
+     "short": "-f",
+     "description": "replace the ref if it exists"
+    },
+    {
+     "flag": "--raw",
+     "description": "do not pretty-print contents for --edit"
+    }
+   ]
+  },
+  {
+   "cmd": "git annotate",
+   "usage": "git annotate [<options>] [<rev-opts>] [<rev>] [--] <file>",
+   "desc": "Annotate file lines with commit information",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-annotate",
+   "options": [
+    {
+     "flag": "--incremental",
+     "description": "show blame entries as we find them, incrementally"
+    },
+    {
+     "flag": "-b",
+     "description": "do not show object names of boundary commits (Default: off)"
+    },
+    {
+     "flag": "--root",
+     "description": "do not treat root commits as boundaries (Default: off)"
+    },
+    {
+     "flag": "--show-stats",
+     "description": "show work cost statistics"
+    },
+    {
+     "flag": "--progress",
+     "description": "force progress reporting"
+    },
+    {
+     "flag": "--score-debug",
+     "description": "show output score for blame entries"
+    },
+    {
+     "flag": "--show-name",
+     "short": "-f",
+     "description": "show original filename (Default: auto)"
+    },
+    {
+     "flag": "--porcelain",
+     "short": "-p",
+     "description": "show in a format designed for machine consumption"
+    },
+    {
+     "flag": "-c",
+     "description": "use the same output mode as git-annotate (Default: off)"
+    },
+    {
+     "flag": "-t",
+     "description": "show raw timestamp (Default: off)"
+    },
+    {
+     "flag": "-l",
+     "description": "show long commit SHA1 (Default: off)"
+    },
+    {
+     "flag": "-s",
+     "description": "suppress author name and timestamp (Default: off)"
+    },
+    {
+     "flag": "-w",
+     "description": "ignore whitespace differences"
+    },
+    {
+     "flag": "--color-lines",
+     "description": "color redundant metadata from previous line differently"
+    },
+    {
+     "flag": "--color-by-age",
+     "description": "color lines by age"
+    },
+    {
+     "flag": "--minimal",
+     "description": "spend extra cycles to find better match"
+    },
+    {
+     "flag": "-S",
+     "type": "file",
+     "description": "use revisions from <file> instead of calling git-rev-list"
+    },
+    {
+     "flag": "-L",
+     "type": "range",
+     "description": "process only line range <start>,<end> or function :<funcname>"
+    },
+    {
+     "flag": "--abbrev",
+     "type": "n",
+     "description": "use <n> digits to display object names"
+    }
+   ]
+  },
+  {
+   "cmd": "git blame",
+   "usage": "git blame [<options>] [<rev-opts>] [<rev>] [--] <file>",
+   "desc": "Show what revision and author last modified each line of a file",
+   "aliases": [],
+   "section": "history",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-blame",
+   "options": [
+    {
+     "flag": "--incremental",
+     "description": "show blame entries as we find them, incrementally"
+    },
+    {
+     "flag": "-b",
+     "description": "do not show object names of boundary commits (Default: off)"
+    },
+    {
+     "flag": "--root",
+     "description": "do not treat root commits as boundaries (Default: off)"
+    },
+    {
+     "flag": "--show-stats",
+     "description": "show work cost statistics"
+    },
+    {
+     "flag": "--progress",
+     "description": "force progress reporting"
+    },
+    {
+     "flag": "--score-debug",
+     "description": "show output score for blame entries"
+    },
+    {
+     "flag": "--show-name",
+     "short": "-f",
+     "description": "show original filename (Default: auto)"
+    },
+    {
+     "flag": "--porcelain",
+     "short": "-p",
+     "description": "show in a format designed for machine consumption"
+    },
+    {
+     "flag": "-c",
+     "description": "use the same output mode as git-annotate (Default: off)"
+    },
+    {
+     "flag": "-t",
+     "description": "show raw timestamp (Default: off)"
+    },
+    {
+     "flag": "-l",
+     "description": "show long commit SHA1 (Default: off)"
+    },
+    {
+     "flag": "-s",
+     "description": "suppress author name and timestamp (Default: off)"
+    },
+    {
+     "flag": "-w",
+     "description": "ignore whitespace differences"
+    },
+    {
+     "flag": "--color-lines",
+     "description": "color redundant metadata from previous line differently"
+    },
+    {
+     "flag": "--color-by-age",
+     "description": "color lines by age"
+    },
+    {
+     "flag": "--minimal",
+     "description": "spend extra cycles to find better match"
+    },
+    {
+     "flag": "-S",
+     "type": "file",
+     "description": "use revisions from <file> instead of calling git-rev-list"
+    },
+    {
+     "flag": "-L",
+     "type": "range",
+     "description": "process only line range <start>,<end> or function :<funcname>"
+    },
+    {
+     "flag": "--abbrev",
+     "type": "n",
+     "description": "use <n> digits to display object names"
+    }
+   ]
+  },
+  {
+   "cmd": "git bugreport",
+   "usage": "git bugreport [(-o | --output-directory) <path>] [(-s | --suffix) <format>]",
+   "desc": "Collect information for user to file a bug report",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-bugreport",
+   "options": []
+  },
+  {
+   "cmd": "git count-objects",
+   "usage": "git count-objects [-v] [-H | --human-readable]",
+   "desc": "Count unpacked number of objects and their disk consumption",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-count-objects",
+   "options": [
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be verbose"
+    }
+   ]
+  },
+  {
+   "cmd": "git diagnose",
+   "usage": "git diagnose [(-o | --output-directory) <path>] [(-s | --suffix) <format>]",
+   "desc": "Generate a zip archive of diagnostic information",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-diagnose",
+   "options": [
+    {
+     "flag": "--mode",
+     "type": "(stats|all)",
+     "description": "specify the content of the diagnostic archive"
+    }
+   ]
+  },
+  {
+   "cmd": "git fsck",
+   "usage": "git fsck [--tags] [--root] [--unreachable] [--cache] [--no-reflogs]",
+   "desc": "Verifies the connectivity and validity of the objects in the database",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-fsck",
+   "options": [
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be verbose"
+    },
+    {
+     "flag": "--unreachable",
+     "description": "show unreachable objects"
+    },
+    {
+     "flag": "--dangling",
+     "description": "show dangling objects"
+    },
+    {
+     "flag": "--tags",
+     "description": "report tags"
+    },
+    {
+     "flag": "--root",
+     "description": "report root nodes"
+    },
+    {
+     "flag": "--cache",
+     "description": "make index objects head nodes"
+    },
+    {
+     "flag": "--reflogs",
+     "description": "make reflogs head nodes (default)"
+    },
+    {
+     "flag": "--full",
+     "description": "also consider packs and alternate objects"
+    },
+    {
+     "flag": "--strict",
+     "description": "enable more strict checking"
+    },
+    {
+     "flag": "--lost-found",
+     "description": "write dangling objects in .git/lost-found"
+    },
+    {
+     "flag": "--progress",
+     "description": "show progress"
+    },
+    {
+     "flag": "--name-objects",
+     "description": "show verbose names for reachable objects"
+    }
+   ]
+  },
+  {
+   "cmd": "git gitweb",
+   "usage": "git gitweb",
+   "desc": "Git web interface (web frontend to Git repositories)",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-gitweb",
+   "options": []
+  },
+  {
+   "cmd": "git help",
+   "usage": "git help [-a|--all] [--[no-]verbose] [--[no-]external-commands] [--[no-]aliases] | or: git help [[-i|--info] [-m|--man] [-w|--web]] [<command>|<doc>] | or: git help [-g|--guides] | or: git help [-c|--config] | or: git help [--user-interfaces] | or: git help [--developer-interfaces]",
+   "desc": "Display help information about Git",
+   "aliases": [],
+   "section": "config",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-help",
+   "options": [
+    {
+     "flag": "--all",
+     "short": "-a",
+     "description": "print all available commands"
+    },
+    {
+     "flag": "--aliases",
+     "description": "show aliases in --all"
+    },
+    {
+     "flag": "--man",
+     "short": "-m",
+     "description": "show man page"
+    },
+    {
+     "flag": "--web",
+     "short": "-w",
+     "description": "show manual in web browser"
+    },
+    {
+     "flag": "--info",
+     "short": "-i",
+     "description": "show info page"
+    },
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "print command description"
+    },
+    {
+     "flag": "--guides",
+     "short": "-g",
+     "description": "print list of useful guides"
+    },
+    {
+     "flag": "--user-interfaces",
+     "description": "print list of user-facing repository, command and file interfaces"
+    },
+    {
+     "flag": "--config",
+     "short": "-c",
+     "description": "print all configuration variable names"
+    }
+   ]
+  },
+  {
+   "cmd": "git merge-tree",
+   "usage": "git merge-tree [--write-tree] [<options>] <branch1> <branch2> | or: git merge-tree [--trivial-merge] <base-tree> <branch1> <branch2>",
+   "desc": "Perform merge without touching index or working tree",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-merge-tree",
+   "options": [
+    {
+     "flag": "--write-tree",
+     "description": "do a real merge instead of a trivial merge"
+    },
+    {
+     "flag": "--trivial-merge",
+     "description": "do a trivial merge only"
+    },
+    {
+     "flag": "--messages",
+     "description": "also show informational/conflict messages"
+    },
+    {
+     "flag": "-z",
+     "description": "separate paths with the NUL character"
+    },
+    {
+     "flag": "--name-only",
+     "description": "list filenames without modes/oids/stages"
+    },
+    {
+     "flag": "--stdin",
+     "description": "perform multiple merges, one per line of input"
+    }
+   ]
+  },
+  {
+   "cmd": "git rerere",
+   "usage": "git rerere [clear | forget <pathspec>... | diff | status | remaining | gc]",
+   "desc": "Reuse recorded resolution of conflicted merges",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-rerere",
+   "options": []
+  },
+  {
+   "cmd": "git show-branch",
+   "usage": "git show-branch [-a | --all] [-r | --remotes] [--topo-order | --date-order] | or: git show-branch (-g | --reflog)[=<n>[,<base>]] [--list] [<ref>]",
+   "desc": "Show branches and their commits",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-show-branch",
+   "options": [
+    {
+     "flag": "--all",
+     "short": "-a",
+     "description": "show remote-tracking and local branches"
+    },
+    {
+     "flag": "--remotes",
+     "short": "-r",
+     "description": "show remote-tracking branches"
+    },
+    {
+     "flag": "--more",
+     "type": "n",
+     "description": "show <n> more commits after the common ancestor"
+    },
+    {
+     "flag": "--list",
+     "description": "synonym to more=-1"
+    },
+    {
+     "flag": "--no-name",
+     "description": "suppress naming strings"
+    },
+    {
+     "flag": "--name",
+     "description": "opposite of --no-name"
+    },
+    {
+     "flag": "--current",
+     "description": "include the current branch"
+    },
+    {
+     "flag": "--sha1-name",
+     "description": "name commits with their object names"
+    },
+    {
+     "flag": "--merge-base",
+     "description": "show possible merge bases"
+    },
+    {
+     "flag": "--independent",
+     "description": "show refs unreachable from any other ref"
+    },
+    {
+     "flag": "--topo-order",
+     "description": "show commits in topological order"
+    },
+    {
+     "flag": "--topics",
+     "description": "show only commits not on the first branch"
+    },
+    {
+     "flag": "--sparse",
+     "description": "show merges reachable from only one tip"
+    },
+    {
+     "flag": "--date-order",
+     "description": "topologically sort, maintaining date order where possible"
+    }
+   ]
+  },
+  {
+   "cmd": "git verify-commit",
+   "usage": "git verify-commit [-v | --verbose] [--raw] <commit>...",
+   "desc": "Check the GPG signature of commits",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-verify-commit",
+   "options": [
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "print commit contents"
+    },
+    {
+     "flag": "--raw",
+     "description": "print raw gpg status output"
+    }
+   ]
+  },
+  {
+   "cmd": "git verify-tag",
+   "usage": "git verify-tag [-v | --verbose] [--format=<format>] [--raw] <tag>...",
+   "desc": "Check the GPG signature of tags",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-verify-tag",
+   "options": [
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "print tag contents"
+    },
+    {
+     "flag": "--raw",
+     "description": "print raw gpg status output"
+    }
+   ]
+  },
+  {
+   "cmd": "git version",
+   "usage": "git version [--build-options]",
+   "desc": "Display version information about Git",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-version",
+   "options": [
+    {
+     "flag": "--build-options",
+     "description": "also print build options"
+    }
+   ]
+  },
+  {
+   "cmd": "git whatchanged",
+   "usage": "git log [<options>] [<revision-range>] [[--] <path>...] | or: git show [<options>] <object>...",
+   "desc": "Show logs with differences each commit introduces",
+   "aliases": [],
+   "section": "history",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-whatchanged",
+   "options": [
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "suppress diff output"
+    },
+    {
+     "flag": "--source",
+     "description": "show source"
+    },
+    {
+     "flag": "--use-mailmap",
+     "description": "use mail map file"
+    },
+    {
+     "flag": "--mailmap",
+     "description": "alias of --use-mailmap"
+    },
+    {
+     "flag": "--clear-decorations",
+     "description": "clear all previously-defined decoration filters"
+    },
+    {
+     "flag": "-L",
+     "type": "range:file",
+     "description": "trace the evolution of line range <start>,<end> or function :<funcname> in <file>"
+    }
+   ]
+  },
+  {
+   "cmd": "git archimport",
+   "usage": "git archimport",
+   "desc": "Import a GNU Arch repository into Git",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-archimport",
+   "options": []
+  },
+  {
+   "cmd": "git cvsexportcommit",
+   "usage": "git cvsexportcommit",
+   "desc": "Export a single commit to a CVS checkout",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-cvsexportcommit",
+   "options": []
+  },
+  {
+   "cmd": "git cvsimport",
+   "usage": "git cvsimport",
+   "desc": "Salvage your data out of another SCM people love to hate",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-cvsimport",
+   "options": []
+  },
+  {
+   "cmd": "git cvsserver",
+   "usage": "git cvsserver",
+   "desc": "A CVS server emulator for Git",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-cvsserver",
+   "options": []
+  },
+  {
+   "cmd": "git imap-send",
+   "usage": "git imap-send [-v] [-q] [--[no-]curl] < <mbox>",
+   "desc": "Send a collection of patches from stdin to an IMAP folder",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-imap-send",
+   "options": [
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be more verbose"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "be more quiet"
+    },
+    {
+     "flag": "--curl",
+     "description": "use libcurl to communicate with the IMAP server"
+    }
+   ]
+  },
+  {
+   "cmd": "git p4",
+   "usage": "git p4",
+   "desc": "Import from and submit to Perforce repositories",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-p4",
+   "options": []
+  },
+  {
+   "cmd": "git quiltimport",
+   "usage": "git quiltimport [options]",
+   "desc": "Applies a quilt patchset onto the current branch",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-quiltimport",
+   "options": [
+    {
+     "flag": "--dry-run",
+     "short": "-n",
+     "description": "dry run"
+    },
+    {
+     "flag": "--author",
+     "type": "...",
+     "description": "author name and email address for patches without any"
+    },
+    {
+     "flag": "--patches",
+     "type": "...",
+     "description": "path to the quilt patches"
+    },
+    {
+     "flag": "--series",
+     "type": "...",
+     "description": "path to the quilt series file"
+    }
+   ]
+  },
+  {
+   "cmd": "git request-pull",
+   "usage": "git request-pull [options] start url [end]",
+   "desc": "Generates a summary of pending changes",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-request-pull",
+   "options": [
+    {
+     "flag": "-p",
+     "description": "show patch text as well"
+    }
+   ]
+  },
+  {
+   "cmd": "git send-email",
+   "usage": "git send-email",
+   "desc": "Send a collection of patches as emails",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-send-email",
+   "options": []
+  },
+  {
+   "cmd": "git svn",
+   "usage": "git svn",
+   "desc": "Bidirectional operation between a Subversion repository and Git",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-svn",
+   "options": []
+  },
+  {
+   "cmd": "git apply",
+   "usage": "git apply [<options>] [<patch>...]",
+   "desc": "Apply a patch to files and/or to the index",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-apply",
+   "options": [
+    {
+     "flag": "--exclude",
+     "type": "path",
+     "description": "don't apply changes matching the given path"
+    },
+    {
+     "flag": "--include",
+     "type": "path",
+     "description": "apply changes matching the given path"
+    },
+    {
+     "flag": "-p",
+     "type": "num",
+     "description": "remove <num> leading slashes from traditional diff paths"
+    },
+    {
+     "flag": "--no-add",
+     "description": "ignore additions made by the patch"
+    },
+    {
+     "flag": "--add",
+     "description": "opposite of --no-add"
+    },
+    {
+     "flag": "--stat",
+     "description": "instead of applying the patch, output diffstat for the input"
+    },
+    {
+     "flag": "--numstat",
+     "description": "show number of added and deleted lines in decimal notation"
+    },
+    {
+     "flag": "--summary",
+     "description": "instead of applying the patch, output a summary for the input"
+    },
+    {
+     "flag": "--check",
+     "description": "instead of applying the patch, see if the patch is applicable"
+    },
+    {
+     "flag": "--index",
+     "description": "make sure the patch is applicable to the current index"
+    },
+    {
+     "flag": "--cached",
+     "description": "apply a patch without touching the working tree"
+    },
+    {
+     "flag": "--unsafe-paths",
+     "description": "accept a patch that touches outside the working area"
+    },
+    {
+     "flag": "--apply",
+     "description": "also apply the patch (use with --stat/--summary/--check)"
+    },
+    {
+     "flag": "--3way",
+     "short": "-3",
+     "description": "attempt three-way merge, fall back on normal patch if that fails"
+    },
+    {
+     "flag": "-z",
+     "description": "paths are separated with NUL character"
+    },
+    {
+     "flag": "-C",
+     "type": "n",
+     "description": "ensure at least <n> lines of context match"
+    },
+    {
+     "flag": "--reverse",
+     "short": "-R",
+     "description": "apply the patch in reverse"
+    },
+    {
+     "flag": "--unidiff-zero",
+     "description": "don't expect at least one line of context"
+    },
+    {
+     "flag": "--reject",
+     "description": "leave the rejected hunks in corresponding *.rej files"
+    },
+    {
+     "flag": "--allow-overlap",
+     "description": "allow overlapping hunks"
+    },
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be more verbose"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "be more quiet"
+    },
+    {
+     "flag": "--recount",
+     "description": "do not trust the line counts in the hunk headers"
+    },
+    {
+     "flag": "--allow-empty",
+     "description": "don't return error for empty patches"
+    }
+   ]
+  },
+  {
+   "cmd": "git checkout-index",
+   "usage": "git checkout-index [<options>] [--] [<file>...]",
+   "desc": "Copy files from the index to the working tree",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-checkout-index",
+   "options": [
+    {
+     "flag": "--all",
+     "short": "-a",
+     "description": "check out all files in the index"
+    },
+    {
+     "flag": "--force",
+     "short": "-f",
+     "description": "force overwrite of existing files"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "no warning for existing files and files not in index"
+    },
+    {
+     "flag": "--no-create",
+     "short": "-n",
+     "description": "don't checkout new files"
+    },
+    {
+     "flag": "--create",
+     "description": "opposite of --no-create"
+    },
+    {
+     "flag": "--index",
+     "short": "-u",
+     "description": "update stat information in the index file"
+    },
+    {
+     "flag": "-z",
+     "description": "paths are separated with NUL character"
+    },
+    {
+     "flag": "--stdin",
+     "description": "read list of paths from the standard input"
+    },
+    {
+     "flag": "--temp",
+     "description": "write the content to temporary files"
+    },
+    {
+     "flag": "--stage",
+     "type": "(1|2|3|all)",
+     "description": "copy out the files from named stage"
+    }
+   ]
+  },
+  {
+   "cmd": "git commit-graph",
+   "usage": "git commit-graph verify [--object-dir <dir>] [--shallow] [--[no-]progress] | or: git commit-graph write [--object-dir <dir>] [--append]",
+   "desc": "Write and verify Git commit-graph files",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-commit-graph",
+   "options": []
+  },
+  {
+   "cmd": "git commit-tree",
+   "usage": "git commit-tree <tree> [(-p <parent>)...] | or: git commit-tree [(-p <parent>)...] [-S[<keyid>]] [(-m <message>)...]",
+   "desc": "Create a new commit object",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-commit-tree",
+   "options": [
+    {
+     "flag": "-p",
+     "type": "parent",
+     "description": "id of a parent commit object"
+    },
+    {
+     "flag": "-m",
+     "type": "message",
+     "description": "commit message"
+    },
+    {
+     "flag": "-F",
+     "type": "file",
+     "description": "read commit log message from file"
+    }
+   ]
+  },
+  {
+   "cmd": "git hash-object",
+   "usage": "git hash-object [-t <type>] [-w] [--path=<file> | --no-filters] | or: git hash-object [-t <type>] [-w] --stdin-paths [--no-filters]",
+   "desc": "Compute object ID and optionally create an object from a file",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-hash-object",
+   "options": [
+    {
+     "flag": "-t",
+     "type": "type",
+     "description": "object type"
+    },
+    {
+     "flag": "-w",
+     "description": "write the object into the object database"
+    },
+    {
+     "flag": "--stdin",
+     "description": "read the object from stdin"
+    },
+    {
+     "flag": "--stdin-paths",
+     "description": "read file names from stdin"
+    },
+    {
+     "flag": "--no-filters",
+     "description": "store file as is without filters"
+    },
+    {
+     "flag": "--filters",
+     "description": "opposite of --no-filters"
+    },
+    {
+     "flag": "--literally",
+     "description": "just hash any random garbage to create corrupt objects for debugging Git"
+    },
+    {
+     "flag": "--path",
+     "type": "file",
+     "description": "process file as it were from this path"
+    }
+   ]
+  },
+  {
+   "cmd": "git index-pack",
+   "usage": "git index-pack [-v] [-o <index-file>] [--keep | --keep=<msg>] [--[no-]rev-index] [--verify] [--strict] (<pack-file> | --stdin [--fix-thin] [<pack-file>])",
+   "desc": "Build pack index file for an existing packed archive",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-index-pack",
+   "options": []
+  },
+  {
+   "cmd": "git merge-file",
+   "usage": "git merge-file [<options>] [-L <name1> [-L <orig> [-L <name2>]]] <file1> <orig-file> <file2>",
+   "desc": "Run a three-way file merge",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-merge-file",
+   "options": [
+    {
+     "flag": "--stdout",
+     "short": "-p",
+     "description": "send results to standard output"
+    },
+    {
+     "flag": "--object-id",
+     "description": "use object IDs instead of filenames"
+    },
+    {
+     "flag": "--diff3",
+     "description": "use a diff3 based merge"
+    },
+    {
+     "flag": "--zdiff3",
+     "description": "use a zealous diff3 based merge"
+    },
+    {
+     "flag": "--ours",
+     "description": "for conflicts, use our version"
+    },
+    {
+     "flag": "--theirs",
+     "description": "for conflicts, use their version"
+    },
+    {
+     "flag": "--union",
+     "description": "for conflicts, use a union version"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "do not warn about conflicts"
+    },
+    {
+     "flag": "-L",
+     "type": "name",
+     "description": "set labels for file1/orig-file/file2"
+    }
+   ]
+  },
+  {
+   "cmd": "git merge-index",
+   "usage": "git merge-index [-o] [-q] <merge-program> (-a | [--] [<filename>...])",
+   "desc": "Run a merge for files needing merging",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-merge-index",
+   "options": []
+  },
+  {
+   "cmd": "git mktag",
+   "usage": "git mktag",
+   "desc": "Creates a tag object with extra validation",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-mktag",
+   "options": [
+    {
+     "flag": "--strict",
+     "description": "enable more strict checking"
+    }
+   ]
+  },
+  {
+   "cmd": "git mktree",
+   "usage": "git mktree [-z] [--missing] [--batch]",
+   "desc": "Build a tree-object from ls-tree formatted text",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-mktree",
+   "options": [
+    {
+     "flag": "-z",
+     "description": "input is NUL terminated"
+    },
+    {
+     "flag": "--missing",
+     "description": "allow missing objects"
+    },
+    {
+     "flag": "--batch",
+     "description": "allow creation of more than one tree"
+    }
+   ]
+  },
+  {
+   "cmd": "git multi-pack-index",
+   "usage": "git multi-pack-index [<options>] write [--preferred-pack=<pack>][--refs-snapshot=<path>] | or: git multi-pack-index [<options>] verify | or: git multi-pack-index [<options>] expire | or: git multi-pack-index [<options>] repack [--batch-size=<size>]",
+   "desc": "Write and verify multi-pack-indexes",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-multi-pack-index",
+   "options": []
+  },
+  {
+   "cmd": "git pack-objects",
+   "usage": "git pack-objects --stdout [<options>] [< <ref-list> | < <object-list>] | or: git pack-objects [<options>] <base-name> [< <ref-list> | < <object-list>]",
+   "desc": "Create a packed archive of objects",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-pack-objects",
+   "options": [
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "do not show progress meter"
+    },
+    {
+     "flag": "--progress",
+     "description": "show progress meter"
+    },
+    {
+     "flag": "--all-progress",
+     "description": "show progress meter during object writing phase"
+    },
+    {
+     "flag": "--max-pack-size",
+     "type": "n",
+     "description": "maximum size of each output pack file"
+    },
+    {
+     "flag": "--local",
+     "description": "ignore borrowed objects from alternate object store"
+    },
+    {
+     "flag": "--incremental",
+     "description": "ignore packed objects"
+    },
+    {
+     "flag": "--window",
+     "type": "n",
+     "description": "limit pack window by objects"
+    },
+    {
+     "flag": "--window-memory",
+     "type": "n",
+     "description": "limit pack window by memory in addition to object limit"
+    },
+    {
+     "flag": "--depth",
+     "type": "n",
+     "description": "maximum length of delta chain allowed in the resulting pack"
+    },
+    {
+     "flag": "--reuse-delta",
+     "description": "reuse existing deltas"
+    },
+    {
+     "flag": "--reuse-object",
+     "description": "reuse existing objects"
+    },
+    {
+     "flag": "--threads",
+     "type": "n",
+     "description": "use threads when searching for best delta matches"
+    },
+    {
+     "flag": "--non-empty",
+     "description": "do not create an empty pack output"
+    },
+    {
+     "flag": "--revs",
+     "description": "read revision arguments from standard input"
+    },
+    {
+     "flag": "--unpacked",
+     "description": "limit the objects to those that are not yet packed"
+    },
+    {
+     "flag": "--all",
+     "description": "include objects reachable from any reference"
+    },
+    {
+     "flag": "--reflog",
+     "description": "include objects referred by reflog entries"
+    },
+    {
+     "flag": "--indexed-objects",
+     "description": "include objects referred to by the index"
+    },
+    {
+     "flag": "--stdin-packs",
+     "description": "read packs from stdin"
+    },
+    {
+     "flag": "--stdout",
+     "description": "output pack to stdout"
+    },
+    {
+     "flag": "--include-tag",
+     "description": "include tag objects that refer to objects to be packed"
+    },
+    {
+     "flag": "--cruft",
+     "description": "create a cruft pack"
+    },
+    {
+     "flag": "--sparse",
+     "description": "use the sparse reachability algorithm"
+    },
+    {
+     "flag": "--thin",
+     "description": "create thin packs"
+    },
+    {
+     "flag": "--shallow",
+     "description": "create packs suitable for shallow fetches"
+    },
+    {
+     "flag": "--filter",
+     "type": "args",
+     "description": "object filtering"
+    },
+    {
+     "flag": "--missing",
+     "type": "action",
+     "description": "handling for missing objects"
+    },
+    {
+     "flag": "--delta-islands",
+     "description": "respect islands during delta compression"
+    }
+   ]
+  },
+  {
+   "cmd": "git prune-packed",
+   "usage": "git prune-packed [-n | --dry-run] [-q | --quiet]",
+   "desc": "Remove extra objects that are already in pack files",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-prune-packed",
+   "options": [
+    {
+     "flag": "--dry-run",
+     "short": "-n",
+     "description": "dry run"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "be quiet"
+    }
+   ]
+  },
+  {
+   "cmd": "git read-tree",
+   "usage": "git read-tree [(-m [--trivial] [--aggressive] | --reset | --prefix=<prefix>)",
+   "desc": "Reads tree information into the index",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-read-tree",
+   "options": [
+    {
+     "flag": "--empty",
+     "description": "only empty the index"
+    },
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be verbose"
+    },
+    {
+     "flag": "-m",
+     "description": "perform a merge in addition to a read"
+    },
+    {
+     "flag": "--trivial",
+     "description": "3-way merge if no file level merging required"
+    },
+    {
+     "flag": "--aggressive",
+     "description": "3-way merge in presence of adds and removes"
+    },
+    {
+     "flag": "--reset",
+     "description": "same as -m, but discard unmerged entries"
+    },
+    {
+     "flag": "-u",
+     "description": "update working tree with merge result"
+    },
+    {
+     "flag": "-i",
+     "description": "don't check the working tree after merging"
+    },
+    {
+     "flag": "--dry-run",
+     "short": "-n",
+     "description": "don't update the index or the work tree"
+    },
+    {
+     "flag": "--no-sparse-checkout",
+     "description": "skip applying sparse checkout filter"
+    },
+    {
+     "flag": "--sparse-checkout",
+     "description": "opposite of --no-sparse-checkout"
+    },
+    {
+     "flag": "--debug-unpack",
+     "description": "debug unpack-trees"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "suppress feedback messages"
+    }
+   ]
+  },
+  {
+   "cmd": "git symbolic-ref",
+   "usage": "git symbolic-ref [-m <reason>] <name> <ref> | or: git symbolic-ref [-q] [--short] [--no-recurse] <name> | or: git symbolic-ref --delete [-q] <name>",
+   "desc": "Read, modify and delete symbolic refs",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-symbolic-ref",
+   "options": [
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "suppress error message for non-symbolic (detached) refs"
+    },
+    {
+     "flag": "--delete",
+     "short": "-d",
+     "description": "delete symbolic ref"
+    },
+    {
+     "flag": "--short",
+     "description": "shorten ref output"
+    },
+    {
+     "flag": "--recurse",
+     "description": "recursively dereference (default)"
+    },
+    {
+     "flag": "-m",
+     "type": "reason",
+     "description": "reason of the update"
+    }
+   ]
+  },
+  {
+   "cmd": "git unpack-objects",
+   "usage": "git unpack-objects [-n] [-q] [-r] [--strict]",
+   "desc": "Unpack objects from a packed archive",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-unpack-objects",
+   "options": []
+  },
+  {
+   "cmd": "git update-index",
+   "usage": "git update-index [<options>] [--] [<file>...]",
+   "desc": "Register file contents in the working tree to the index",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-update-index",
+   "options": [
+    {
+     "flag": "-q",
+     "description": "continue refresh even when index needs update"
+    },
+    {
+     "flag": "--add",
+     "description": "do not ignore new files"
+    },
+    {
+     "flag": "--replace",
+     "description": "let files replace directories and vice-versa"
+    },
+    {
+     "flag": "--remove",
+     "description": "notice files missing from worktree"
+    },
+    {
+     "flag": "--unmerged",
+     "description": "refresh even if index contains unmerged entries"
+    },
+    {
+     "flag": "--refresh",
+     "description": "refresh stat information"
+    },
+    {
+     "flag": "--really-refresh",
+     "description": "like --refresh, but ignore assume-unchanged setting"
+    },
+    {
+     "flag": "--chmod",
+     "type": "(+|-)x",
+     "description": "override the executable bit of the listed files"
+    },
+    {
+     "flag": "--assume-unchanged",
+     "description": "mark files as \"not changing\""
+    },
+    {
+     "flag": "--skip-worktree",
+     "description": "mark files as \"index-only\""
+    },
+    {
+     "flag": "--no-skip-worktree",
+     "description": "clear skip-worktree bit"
+    },
+    {
+     "flag": "--info-only",
+     "description": "add to index only; do not add content to object database"
+    },
+    {
+     "flag": "--force-remove",
+     "description": "remove named paths even if present in worktree"
+    },
+    {
+     "flag": "-z",
+     "description": "with --stdin: input lines are terminated by null bytes"
+    },
+    {
+     "flag": "--stdin",
+     "description": "read list of paths to be updated from standard input"
+    },
+    {
+     "flag": "--index-info",
+     "description": "add entries from standard input to the index"
+    },
+    {
+     "flag": "--unresolve",
+     "description": "repopulate stages #2 and #3 for the listed paths"
+    },
+    {
+     "flag": "--again",
+     "short": "-g",
+     "description": "only update entries that differ from HEAD"
+    },
+    {
+     "flag": "--verbose",
+     "description": "report actions to standard output"
+    },
+    {
+     "flag": "--clear-resolve-undo",
+     "description": "(for porcelains) forget saved unresolved conflicts"
+    },
+    {
+     "flag": "--split-index",
+     "description": "enable or disable split index"
+    },
+    {
+     "flag": "--fsmonitor",
+     "description": "enable or disable file system monitor"
+    },
+    {
+     "flag": "--fsmonitor-valid",
+     "description": "mark files as fsmonitor valid"
+    },
+    {
+     "flag": "--no-fsmonitor-valid",
+     "description": "clear fsmonitor valid bit"
+    }
+   ]
+  },
+  {
+   "cmd": "git update-ref",
+   "usage": "git update-ref [<options>] -d <refname> [<old-val>] | or: git update-ref [<options>]    <refname> <new-val> [<old-val>] | or: git update-ref [<options>] --stdin [-z]",
+   "desc": "Update the object name stored in a ref safely",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-update-ref",
+   "options": [
+    {
+     "flag": "-m",
+     "type": "reason",
+     "description": "reason of the update"
+    },
+    {
+     "flag": "-d",
+     "description": "delete the reference"
+    },
+    {
+     "flag": "--no-deref",
+     "description": "update <refname> not the one it points to"
+    },
+    {
+     "flag": "--deref",
+     "description": "opposite of --no-deref"
+    },
+    {
+     "flag": "-z",
+     "description": "stdin has NUL-terminated arguments"
+    },
+    {
+     "flag": "--stdin",
+     "description": "read updates from stdin"
+    },
+    {
+     "flag": "--create-reflog",
+     "description": "create a reflog"
+    }
+   ]
+  },
+  {
+   "cmd": "git write-tree",
+   "usage": "git write-tree [--missing-ok] [--prefix=<prefix>/]",
+   "desc": "Create a tree object from the current index",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-write-tree",
+   "options": [
+    {
+     "flag": "--missing-ok",
+     "description": "allow missing objects"
+    }
+   ]
+  },
+  {
+   "cmd": "git cat-file",
+   "usage": "git cat-file <type> <object> | or: git cat-file (-e | -p) <object> | or: git cat-file (-t | -s) [--allow-unknown-type] <object> | or: git cat-file (--textconv | --filters) | or: git cat-file (--batch | --batch-check | --batch-command) [--batch-all-objects]",
+   "desc": "Provide contents or details of repository objects",
+   "aliases": [],
+   "section": "internals",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-cat-file",
+   "options": [
+    {
+     "flag": "-e",
+     "description": "check if <object> exists"
+    },
+    {
+     "flag": "-p",
+     "description": "pretty-print <object> content"
+    },
+    {
+     "flag": "-t",
+     "description": "show object type (one of 'blob', 'tree', 'commit', 'tag', ...)"
+    },
+    {
+     "flag": "-s",
+     "description": "show object size"
+    },
+    {
+     "flag": "--use-mailmap",
+     "description": "use mail map file"
+    },
+    {
+     "flag": "--mailmap",
+     "description": "alias of --use-mailmap"
+    },
+    {
+     "flag": "--batch",
+     "type": "format",
+     "description": "show full <object> or <rev> contents"
+    },
+    {
+     "flag": "-Z",
+     "description": "stdin and stdout is NUL-terminated"
+    },
+    {
+     "flag": "--batch-all-objects",
+     "description": "with --batch[-check]: ignores stdin, batches all known objects"
+    },
+    {
+     "flag": "--buffer",
+     "description": "buffer --batch output"
+    },
+    {
+     "flag": "--unordered",
+     "description": "do not order objects before emitting them"
+    },
+    {
+     "flag": "--textconv",
+     "description": "run textconv on object's content"
+    },
+    {
+     "flag": "--filters",
+     "description": "run filters on object's content"
+    }
+   ]
+  },
+  {
+   "cmd": "git cherry",
+   "usage": "git cherry [-v] [<upstream> [<head> [<limit>]]]",
+   "desc": "Find commits yet to be applied to upstream",
+   "aliases": [],
+   "section": "rewrite",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-cherry",
+   "options": [
+    {
+     "flag": "--abbrev",
+     "type": "n",
+     "description": "use <n> digits to display object names"
+    },
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be verbose"
+    }
+   ]
+  },
+  {
+   "cmd": "git diff-files",
+   "usage": "git diff-files [-q] [-0 | -1 | -2 | -3 | -c | --cc] [<common-diff-options>] [<path>...]",
+   "desc": "Compares files in the working tree and the index",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-diff-files",
+   "options": []
+  },
+  {
+   "cmd": "git diff-index",
+   "usage": "git diff-index [-m] [--cached] [--merge-base] [<common-diff-options>] <tree-ish> [<path>...]",
+   "desc": "Compare a tree to the working tree or index",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-diff-index",
+   "options": []
+  },
+  {
+   "cmd": "git diff-tree",
+   "usage": "git diff-tree [--stdin] [-m] [-s] [-v] [--no-commit-id] [--pretty]",
+   "desc": "Compares the content and mode of blobs found via two tree objects",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-diff-tree",
+   "options": []
+  },
+  {
+   "cmd": "git for-each-ref",
+   "usage": "git for-each-ref [<options>] [<pattern>] | or: git for-each-ref [--points-at <object>] | or: git for-each-ref [--merged [<commit>]] [--no-merged [<commit>]] | or: git for-each-ref [--contains [<commit>]] [--no-contains [<commit>]]",
+   "desc": "Output information on each ref",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-for-each-ref",
+   "options": [
+    {
+     "flag": "--shell",
+     "short": "-s",
+     "description": "quote placeholders suitably for shells"
+    },
+    {
+     "flag": "--perl",
+     "short": "-p",
+     "description": "quote placeholders suitably for perl"
+    },
+    {
+     "flag": "--python",
+     "description": "quote placeholders suitably for python"
+    },
+    {
+     "flag": "--tcl",
+     "description": "quote placeholders suitably for Tcl"
+    },
+    {
+     "flag": "--omit-empty",
+     "description": "do not output a newline after empty formatted refs"
+    },
+    {
+     "flag": "--count",
+     "type": "n",
+     "description": "show only <n> matched refs"
+    },
+    {
+     "flag": "--sort",
+     "type": "key",
+     "description": "field name to sort on"
+    },
+    {
+     "flag": "--merged",
+     "type": "commit",
+     "description": "print only refs that are merged"
+    },
+    {
+     "flag": "--no-merged",
+     "type": "commit",
+     "description": "print only refs that are not merged"
+    },
+    {
+     "flag": "--contains",
+     "type": "commit",
+     "description": "print only refs which contain the commit"
+    },
+    {
+     "flag": "--ignore-case",
+     "description": "sorting and filtering are case insensitive"
+    },
+    {
+     "flag": "--stdin",
+     "description": "read reference patterns from stdin"
+    }
+   ]
+  },
+  {
+   "cmd": "git for-each-repo",
+   "usage": "git for-each-repo --config=<config> [--] <arguments>",
+   "desc": "Run a Git command on a list of repositories",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-for-each-repo",
+   "options": []
+  },
+  {
+   "cmd": "git get-tar-commit-id",
+   "usage": "git get-tar-commit-id",
+   "desc": "Extract commit ID from an archive created using git-archive",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-get-tar-commit-id",
+   "options": []
+  },
+  {
+   "cmd": "git ls-files",
+   "usage": "git ls-files [<options>] [<file>...]",
+   "desc": "Show information about files in the index and the working tree",
+   "aliases": [],
+   "section": "internals",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-ls-files",
+   "options": [
+    {
+     "flag": "-z",
+     "description": "separate paths with the NUL character"
+    },
+    {
+     "flag": "-t",
+     "description": "identify the file status with tags"
+    },
+    {
+     "flag": "-v",
+     "description": "use lowercase letters for 'assume unchanged' files"
+    },
+    {
+     "flag": "-f",
+     "description": "use lowercase letters for 'fsmonitor clean' files"
+    },
+    {
+     "flag": "--cached",
+     "short": "-c",
+     "description": "show cached files in the output (default)"
+    },
+    {
+     "flag": "--deleted",
+     "short": "-d",
+     "description": "show deleted files in the output"
+    },
+    {
+     "flag": "--modified",
+     "short": "-m",
+     "description": "show modified files in the output"
+    },
+    {
+     "flag": "--others",
+     "short": "-o",
+     "description": "show other files in the output"
+    },
+    {
+     "flag": "--ignored",
+     "short": "-i",
+     "description": "show ignored files in the output"
+    },
+    {
+     "flag": "--stage",
+     "short": "-s",
+     "description": "show staged contents' object name in the output"
+    },
+    {
+     "flag": "--killed",
+     "short": "-k",
+     "description": "show files on the filesystem that need to be removed"
+    },
+    {
+     "flag": "--directory",
+     "description": "show 'other' directories' names only"
+    },
+    {
+     "flag": "--eol",
+     "description": "show line endings of files"
+    },
+    {
+     "flag": "--unmerged",
+     "short": "-u",
+     "description": "show unmerged files in the output"
+    },
+    {
+     "flag": "--resolve-undo",
+     "description": "show resolve-undo information"
+    },
+    {
+     "flag": "--exclude-standard",
+     "description": "add the standard git exclusions"
+    },
+    {
+     "flag": "--full-name",
+     "description": "make the output relative to the project top directory"
+    },
+    {
+     "flag": "--error-unmatch",
+     "description": "if any <file> is not in the index, treat this as an error"
+    },
+    {
+     "flag": "--abbrev",
+     "type": "n",
+     "description": "use <n> digits to display object names"
+    },
+    {
+     "flag": "--debug",
+     "description": "show debugging data"
+    },
+    {
+     "flag": "--deduplicate",
+     "description": "suppress duplicate entries"
+    },
+    {
+     "flag": "--sparse",
+     "description": "show sparse directories in the presence of a sparse index"
+    },
+    {
+     "flag": "--format",
+     "type": "format",
+     "description": "format to use for the output"
+    }
+   ]
+  },
+  {
+   "cmd": "git ls-remote",
+   "usage": "git ls-remote [--heads] [--tags] [--refs] [--upload-pack=<exec>]",
+   "desc": "List references in a remote repository",
+   "aliases": [],
+   "section": "remotes",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-ls-remote",
+   "options": [
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "do not print remote URL"
+    },
+    {
+     "flag": "--tags",
+     "short": "-t",
+     "description": "limit to tags"
+    },
+    {
+     "flag": "--heads",
+     "short": "-h",
+     "description": "limit to heads"
+    },
+    {
+     "flag": "--refs",
+     "description": "do not show peeled tags"
+    },
+    {
+     "flag": "--get-url",
+     "description": "take url.<base>.insteadOf into account"
+    },
+    {
+     "flag": "--sort",
+     "type": "key",
+     "description": "field name to sort on"
+    },
+    {
+     "flag": "--exit-code",
+     "description": "exit with exit code 2 if no matching refs are found"
+    },
+    {
+     "flag": "--symref",
+     "description": "show underlying ref in addition to the object pointed by it"
+    }
+   ]
+  },
+  {
+   "cmd": "git ls-tree",
+   "usage": "git ls-tree [<options>] <tree-ish> [<path>...]",
+   "desc": "List the contents of a tree object",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-ls-tree",
+   "options": [
+    {
+     "flag": "-d",
+     "description": "only show trees"
+    },
+    {
+     "flag": "-r",
+     "description": "recurse into subtrees"
+    },
+    {
+     "flag": "-t",
+     "description": "show trees when recursing"
+    },
+    {
+     "flag": "-z",
+     "description": "terminate entries with NUL byte"
+    },
+    {
+     "flag": "--long",
+     "short": "-l",
+     "description": "include object size"
+    },
+    {
+     "flag": "--name-only",
+     "description": "list only filenames"
+    },
+    {
+     "flag": "--name-status",
+     "description": "list only filenames"
+    },
+    {
+     "flag": "--object-only",
+     "description": "list only objects"
+    },
+    {
+     "flag": "--full-name",
+     "description": "use full path names"
+    },
+    {
+     "flag": "--full-tree",
+     "description": "list entire tree; not just current directory (implies --full-name)"
+    },
+    {
+     "flag": "--format",
+     "type": "format",
+     "description": "format to use for the output"
+    },
+    {
+     "flag": "--abbrev",
+     "type": "n",
+     "description": "use <n> digits to display object names"
+    }
+   ]
+  },
+  {
+   "cmd": "git merge-base",
+   "usage": "git merge-base [-a | --all] <commit> <commit>... | or: git merge-base [-a | --all] --octopus <commit>... | or: git merge-base --is-ancestor <commit> <commit> | or: git merge-base --independent <commit>... | or: git merge-base --fork-point <ref> [<commit>]",
+   "desc": "Find as good common ancestors as possible for a merge",
+   "aliases": [],
+   "section": "branches",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-merge-base",
+   "options": [
+    {
+     "flag": "--all",
+     "short": "-a",
+     "description": "output all common ancestors"
+    },
+    {
+     "flag": "--octopus",
+     "description": "find ancestors for a single n-way merge"
+    },
+    {
+     "flag": "--independent",
+     "description": "list revs not reachable from others"
+    },
+    {
+     "flag": "--is-ancestor",
+     "description": "is the first one ancestor of the other?"
+    },
+    {
+     "flag": "--fork-point",
+     "description": "find where <commit> forked from reflog of <ref>"
+    }
+   ]
+  },
+  {
+   "cmd": "git name-rev",
+   "usage": "git name-rev [<options>] <commit>... | or: git name-rev [<options>] --all | or: git name-rev [<options>] --annotate-stdin",
+   "desc": "Find symbolic names for given revs",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-name-rev",
+   "options": [
+    {
+     "flag": "--name-only",
+     "description": "print only ref-based names (no object names)"
+    },
+    {
+     "flag": "--tags",
+     "description": "only use tags to name the commits"
+    },
+    {
+     "flag": "--all",
+     "description": "list all commits reachable from all refs"
+    },
+    {
+     "flag": "--undefined",
+     "description": "allow to print `undefined` names (default)"
+    },
+    {
+     "flag": "--always",
+     "description": "show abbreviated commit object as fallback"
+    }
+   ]
+  },
+  {
+   "cmd": "git pack-redundant",
+   "usage": "git pack-redundant [--verbose] [--alt-odb] (--all | <pack-filename>...)",
+   "desc": "Find redundant pack files",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-pack-redundant",
+   "options": []
+  },
+  {
+   "cmd": "git rev-list",
+   "usage": "git rev-list [<options>] <commit>... [--] [<path>...]",
+   "desc": "Lists commit objects in reverse chronological order",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-rev-list",
+   "options": []
+  },
+  {
+   "cmd": "git rev-parse",
+   "usage": "git rev-parse --parseopt [<options>] -- [<args>...] | or: git rev-parse --sq-quote [<arg>...] | or: git rev-parse [<options>] [<arg>...]",
+   "desc": "Pick out and massage parameters",
+   "aliases": [],
+   "section": "internals",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-rev-parse",
+   "options": []
+  },
+  {
+   "cmd": "git show-index",
+   "usage": "git show-index [--object-format=<hash-algorithm>]",
+   "desc": "Show packed archive index",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-show-index",
+   "options": []
+  },
+  {
+   "cmd": "git show-ref",
+   "usage": "git show-ref [--head] [-d | --dereference] | or: git show-ref --verify [-q | --quiet] [-d | --dereference] | or: git show-ref --exclude-existing[=<pattern>] | or: git show-ref --exists <ref>",
+   "desc": "List references in a local repository",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-show-ref",
+   "options": [
+    {
+     "flag": "--tags",
+     "description": "only show tags (can be combined with heads)"
+    },
+    {
+     "flag": "--heads",
+     "description": "only show heads (can be combined with tags)"
+    },
+    {
+     "flag": "--exists",
+     "description": "check for reference existence without resolving"
+    },
+    {
+     "flag": "--verify",
+     "description": "stricter reference checking, requires exact ref path"
+    },
+    {
+     "flag": "--head",
+     "description": "show the HEAD reference, even if it would be filtered out"
+    },
+    {
+     "flag": "--abbrev",
+     "type": "n",
+     "description": "use <n> digits to display object names"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "do not print results to stdout (useful with --verify)"
+    }
+   ]
+  },
+  {
+   "cmd": "git unpack-file",
+   "usage": "git unpack-file <blob>",
+   "desc": "Creates a temporary file with a blob's contents",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-unpack-file",
+   "options": []
+  },
+  {
+   "cmd": "git var",
+   "usage": "git var (-l | <variable>)",
+   "desc": "Show a Git logical variable",
+   "aliases": [],
+   "section": "config",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-var",
+   "options": []
+  },
+  {
+   "cmd": "git verify-pack",
+   "usage": "git verify-pack [-v | --verbose] [-s | --stat-only] [--] <pack>.idx...",
+   "desc": "Validate packed Git archive files",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-verify-pack",
+   "options": [
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "verbose"
+    },
+    {
+     "flag": "--stat-only",
+     "short": "-s",
+     "description": "show statistics only"
+    }
+   ]
+  },
+  {
+   "cmd": "git daemon",
+   "usage": "git daemon [--verbose] [--syslog] [--export-all]",
+   "desc": "A really simple server for Git repositories",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-daemon",
+   "options": []
+  },
+  {
+   "cmd": "git fetch-pack",
+   "usage": "git fetch-pack [--all] [--stdin] [--quiet | -q] [--keep | -k] [--thin] [--include-tag] [--upload-pack=<git-upload-pack>] [--depth=<n>] [--no-progress] [--diag-url] [-v] [<host>:]<directory> [<refs>...]",
+   "desc": "Receive missing objects from another repository",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-fetch-pack",
+   "options": []
+  },
+  {
+   "cmd": "git http-backend",
+   "usage": "git http-backend",
+   "desc": "Server side implementation of Git over HTTP",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-http-backend",
+   "options": []
+  },
+  {
+   "cmd": "git send-pack",
+   "usage": "git send-pack [--mirror] [--dry-run] [--force]",
+   "desc": "Push objects over Git protocol to another repository",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-send-pack",
+   "options": [
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be more verbose"
+    },
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "be more quiet"
+    },
+    {
+     "flag": "--all",
+     "description": "push all refs"
+    },
+    {
+     "flag": "--dry-run",
+     "short": "-n",
+     "description": "dry run"
+    },
+    {
+     "flag": "--mirror",
+     "description": "mirror all refs"
+    },
+    {
+     "flag": "--force",
+     "short": "-f",
+     "description": "force updates"
+    },
+    {
+     "flag": "--progress",
+     "description": "force progress reporting"
+    },
+    {
+     "flag": "--thin",
+     "description": "use thin pack"
+    },
+    {
+     "flag": "--atomic",
+     "description": "request atomic transaction on remote side"
+    },
+    {
+     "flag": "--stateless-rpc",
+     "description": "use stateless RPC protocol"
+    },
+    {
+     "flag": "--stdin",
+     "description": "read refs from stdin"
+    },
+    {
+     "flag": "--helper-status",
+     "description": "print status from remote helper"
+    }
+   ]
+  },
+  {
+   "cmd": "git update-server-info",
+   "usage": "git update-server-info [-f | --force]",
+   "desc": "Update auxiliary info file to help dumb servers",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-update-server-info",
+   "options": [
+    {
+     "flag": "--force",
+     "short": "-f",
+     "description": "update the info files from scratch"
+    }
+   ]
+  },
+  {
+   "cmd": "git check-attr",
+   "usage": "git check-attr [--source <tree-ish>] [-a | --all | <attr>...] [--] <pathname>... | or: git check-attr --stdin [-z] [--source <tree-ish>] [-a | --all | <attr>...]",
+   "desc": "Display gitattributes information",
+   "aliases": [],
+   "section": "internals",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-check-attr",
+   "options": [
+    {
+     "flag": "--all",
+     "short": "-a",
+     "description": "report all attributes set on file"
+    },
+    {
+     "flag": "--cached",
+     "description": "use .gitattributes only from the index"
+    },
+    {
+     "flag": "--stdin",
+     "description": "read file names from stdin"
+    },
+    {
+     "flag": "-z",
+     "description": "terminate input and output records by a NUL character"
+    }
+   ]
+  },
+  {
+   "cmd": "git check-ignore",
+   "usage": "git check-ignore [<options>] <pathname>... | or: git check-ignore [<options>] --stdin",
+   "desc": "Debug gitignore / exclude files",
+   "aliases": [],
+   "section": "internals",
+   "common": true,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-check-ignore",
+   "options": [
+    {
+     "flag": "--quiet",
+     "short": "-q",
+     "description": "suppress progress reporting"
+    },
+    {
+     "flag": "--verbose",
+     "short": "-v",
+     "description": "be verbose"
+    },
+    {
+     "flag": "--stdin",
+     "description": "read file names from stdin"
+    },
+    {
+     "flag": "-z",
+     "description": "terminate input and output records by a NUL character"
+    },
+    {
+     "flag": "--no-index",
+     "description": "ignore index when checking"
+    },
+    {
+     "flag": "--index",
+     "description": "opposite of --no-index"
+    }
+   ]
+  },
+  {
+   "cmd": "git check-mailmap",
+   "usage": "git check-mailmap [<options>] <contact>...",
+   "desc": "Show canonical names and email addresses of contacts",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-check-mailmap",
+   "options": [
+    {
+     "flag": "--stdin",
+     "description": "also read contacts from stdin"
+    }
+   ]
+  },
+  {
+   "cmd": "git check-ref-format",
+   "usage": "git check-ref-format [--normalize] [<options>] <refname> | or: git check-ref-format --branch <branchname-shorthand>",
+   "desc": "Ensures that a reference name is well formed",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-check-ref-format",
+   "options": []
+  },
+  {
+   "cmd": "git column",
+   "usage": "git column [<options>]",
+   "desc": "Display data in columns",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-column",
+   "options": [
+    {
+     "flag": "--raw-mode",
+     "type": "n",
+     "description": "layout to use"
+    },
+    {
+     "flag": "--width",
+     "type": "n",
+     "description": "maximum width"
+    },
+    {
+     "flag": "--nl",
+     "type": "string",
+     "description": "padding space on right border"
+    },
+    {
+     "flag": "--padding",
+     "type": "n",
+     "description": "padding space between columns"
+    }
+   ]
+  },
+  {
+   "cmd": "git credential",
+   "usage": "git credential (fill|approve|reject)",
+   "desc": "Retrieve and store user credentials",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-credential",
+   "options": []
+  },
+  {
+   "cmd": "git credential-cache",
+   "usage": "git credential-cache [<options>] <action>",
+   "desc": "Helper to temporarily store passwords in memory",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-credential-cache",
+   "options": [
+    {
+     "flag": "--timeout",
+     "type": "n",
+     "description": "number of seconds to cache credentials"
+    },
+    {
+     "flag": "--socket",
+     "type": "path",
+     "description": "path of cache-daemon socket"
+    }
+   ]
+  },
+  {
+   "cmd": "git credential-store",
+   "usage": "git credential-store [<options>] <action>",
+   "desc": "Helper to store credentials on disk",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-credential-store",
+   "options": [
+    {
+     "flag": "--file",
+     "type": "path",
+     "description": "fetch and store credentials in <path>"
+    }
+   ]
+  },
+  {
+   "cmd": "git fmt-merge-msg",
+   "usage": "git fmt-merge-msg [-m <message>] [--log[=<n>] | --no-log] [--file <file>]",
+   "desc": "Produce a merge commit message",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-fmt-merge-msg",
+   "options": [
+    {
+     "flag": "--log",
+     "type": "n",
+     "description": "populate log with at most <n> entries from shortlog"
+    }
+   ]
+  },
+  {
+   "cmd": "git hook",
+   "usage": "git hook run [--ignore-missing] [--to-stdin=<path>] <hook-name> [-- <hook-args>]",
+   "desc": "Run git hooks",
+   "aliases": [],
+   "section": "config",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-hook",
+   "options": []
+  },
+  {
+   "cmd": "git interpret-trailers",
+   "usage": "git interpret-trailers [--in-place] [--trim-empty]",
+   "desc": "Add or parse structured information in commit messages",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-interpret-trailers",
+   "options": [
+    {
+     "flag": "--in-place",
+     "description": "edit files in place"
+    },
+    {
+     "flag": "--trim-empty",
+     "description": "trim empty trailers"
+    },
+    {
+     "flag": "--only-trailers",
+     "description": "output only the trailers"
+    },
+    {
+     "flag": "--only-input",
+     "description": "do not apply trailer.* configuration variables"
+    },
+    {
+     "flag": "--unfold",
+     "description": "reformat multiline trailer values as single-line values"
+    },
+    {
+     "flag": "--parse",
+     "description": "alias for --only-trailers --only-input --unfold"
+    },
+    {
+     "flag": "--no-divider",
+     "description": "do not treat \"---\" as the end of input"
+    },
+    {
+     "flag": "--divider",
+     "description": "opposite of --no-divider"
+    }
+   ]
+  },
+  {
+   "cmd": "git mailinfo",
+   "usage": "git mailinfo [<options>] <msg> <patch> < mail >info",
+   "desc": "Extracts patch and authorship from a single e-mail message",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-mailinfo",
+   "options": [
+    {
+     "flag": "-k",
+     "description": "keep subject"
+    },
+    {
+     "flag": "-b",
+     "description": "keep non patch brackets in subject"
+    },
+    {
+     "flag": "-u",
+     "description": "re-code metadata to i18n.commitEncoding"
+    },
+    {
+     "flag": "-n",
+     "description": "disable charset re-coding of metadata"
+    },
+    {
+     "flag": "--scissors",
+     "description": "use scissors"
+    },
+    {
+     "flag": "--quoted-cr",
+     "type": "action",
+     "description": "action when quoted CR is found"
+    }
+   ]
+  },
+  {
+   "cmd": "git mailsplit",
+   "usage": "git mailsplit [-d<prec>] [-f<n>] [-b] [--keep-cr] -o<directory> [(<mbox>|<Maildir>)...]",
+   "desc": "Simple UNIX mbox splitter program",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-mailsplit",
+   "options": []
+  },
+  {
+   "cmd": "git merge-one-file",
+   "usage": "git merge-one-file <orig blob> <our blob> <their blob> <path> <orig mode> <our mode> <their mode> | git merge-one-file <orig blob> <our blob> <their blob> <path> <orig mode> <our mode> <their mode>",
+   "desc": "The standard helper program to use with git-merge-index",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-merge-one-file",
+   "options": []
+  },
+  {
+   "cmd": "git patch-id",
+   "usage": "git patch-id [--stable | --unstable | --verbatim]",
+   "desc": "Compute unique ID for a patch",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-patch-id",
+   "options": [
+    {
+     "flag": "--unstable",
+     "description": "use the unstable patch-id algorithm"
+    },
+    {
+     "flag": "--stable",
+     "description": "use the stable patch-id algorithm"
+    },
+    {
+     "flag": "--verbatim",
+     "description": "don't strip whitespace from the patch"
+    }
+   ]
+  },
+  {
+   "cmd": "git sh-i18n",
+   "usage": "git sh-i18n",
+   "desc": "Git's i18n setup code for shell scripts",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-sh-i18n",
+   "options": []
+  },
+  {
+   "cmd": "git sh-setup",
+   "usage": "git sh-setup",
+   "desc": "Common Git shell script setup code",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-sh-setup",
+   "options": []
+  },
+  {
+   "cmd": "git stripspace",
+   "usage": "git stripspace [-s | --strip-comments] | or: git stripspace [-c | --comment-lines]",
+   "desc": "Remove unnecessary whitespace",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://git-scm.com/docs/git-stripspace",
+   "options": [
+    {
+     "flag": "--strip-comments",
+     "short": "-s",
+     "description": "skip and remove all lines starting with comment character"
+    },
+    {
+     "flag": "--comment-lines",
+     "short": "-c",
+     "description": "prepend comment character and space to each line"
+    }
+   ]
+  }
+ ],
+ "recipes": [
+  {
+   "section": "oneliners",
+   "title": "Short, graphical history of every branch",
+   "desc": "One line per commit, branches drawn as a graph.",
+   "code": "git log --oneline --graph --all --decorate",
+   "verify": "git branch -a",
+   "see": "the same branch names that label the graph"
+  },
+  {
+   "section": "oneliners",
+   "title": "What changed in the last commit",
+   "desc": "Names and status of the files, without the full diff.",
+   "code": "git show --stat HEAD",
+   "verify": "git diff --name-status HEAD~1 HEAD",
+   "see": "the same files with A, M or D"
+  },
+  {
+   "section": "oneliners",
+   "title": "Stage everything and commit in one go",
+   "desc": "-a stages tracked files only; new files still need git add.",
+   "code": "git commit -am \"Fix typo in README\"",
+   "verify": "git status --short",
+   "see": "nothing listed for tracked files"
+  },
+  {
+   "section": "oneliners",
+   "title": "Create a branch and switch to it",
+   "desc": "-c creates; the old spelling is git checkout -b.",
+   "code": "git switch -c feature/login",
+   "verify": "git branch --show-current",
+   "see": "feature/login"
+  },
+  {
+   "section": "oneliners",
+   "title": "Push a new branch and track it",
+   "desc": "-u remembers the upstream so later git push and pull need no arguments.",
+   "code": "git push -u origin feature/login",
+   "verify": "git status -sb",
+   "see": "## feature/login...origin/feature/login"
+  },
+  {
+   "section": "oneliners",
+   "title": "Delete branches already merged into main",
+   "desc": "Never deletes main or the current branch.",
+   "code": "git branch --merged main | grep -vE '^\\*|^\\s*main$' | xargs -r git branch -d",
+   "verify": "git branch --merged main",
+   "see": "only main (and the current branch)"
+  },
+  {
+   "section": "oneliners",
+   "title": "Who changed this line, and when",
+   "desc": "Limit blame to a line range with -L.",
+   "code": "git blame -L 10,20 app.py",
+   "verify": "git log -L 10,20:app.py --oneline",
+   "see": "the commits that touched those lines"
+  },
+  {
+   "section": "oneliners",
+   "title": "Find the commit that added a string",
+   "desc": "The pickaxe: commits where the number of matches changed.",
+   "code": "git log -S 'API_KEY' --oneline",
+   "verify": "git show --stat <that commit>",
+   "see": "the file that gained or lost the string"
+  },
+  {
+   "section": "oneliners",
+   "title": "List files Git ignores here",
+   "desc": "Show ignored files and which rule ignores them.",
+   "code": "git status --ignored --short\ngit check-ignore -v build/app.log",
+   "verify": "cat .gitignore",
+   "see": "the pattern check-ignore named"
+  },
+  {
+   "section": "oneliners",
+   "title": "Make a short alias",
+   "desc": "git lg instead of the long log command.",
+   "code": "git config --global alias.lg 'log --oneline --graph --all'",
+   "verify": "git config --global --get alias.lg",
+   "see": "log --oneline --graph --all"
+  },
+  {
+   "section": "rescue",
+   "title": "Undo the last commit, keep the changes",
+   "desc": "The commit is gone, your edits stay staged.",
+   "code": "git reset --soft HEAD~1",
+   "verify": "git status --short",
+   "see": "the files of that commit, staged (green)"
+  },
+  {
+   "section": "rescue",
+   "title": "Fix the last commit message",
+   "desc": "Only for commits you have not pushed yet.",
+   "code": "git commit --amend -m \"Better message\"",
+   "verify": "git log -1 --oneline",
+   "see": "the new message, a new hash"
+  },
+  {
+   "section": "rescue",
+   "title": "Throw away local changes to one file",
+   "desc": "Gone for good: uncommitted edits are not in the reflog.",
+   "code": "git restore app.py",
+   "verify": "git diff app.py",
+   "see": "no output"
+  },
+  {
+   "section": "rescue",
+   "title": "Unstage a file",
+   "desc": "The edit stays in your working tree.",
+   "code": "git restore --staged app.py",
+   "verify": "git status --short app.py",
+   "see": " M app.py (red, not staged)"
+  },
+  {
+   "section": "rescue",
+   "title": "Get back a commit after reset --hard",
+   "desc": "The reflog remembers where HEAD was.",
+   "code": "git reflog\ngit reset --hard HEAD@{1}",
+   "verify": "git log --oneline -3",
+   "see": "the lost commit back on top"
+  },
+  {
+   "section": "rescue",
+   "title": "Undo a pushed commit safely",
+   "desc": "revert adds a new commit that reverses the old one; history stays intact.",
+   "code": "git revert --no-edit <commit>",
+   "verify": "git log --oneline -2",
+   "see": "Revert \"...\" on top"
+  },
+  {
+   "section": "rescue",
+   "title": "Abort a merge or rebase that went wrong",
+   "desc": "Back to exactly where you were before it started.",
+   "code": "git merge --abort\ngit rebase --abort",
+   "verify": "git status",
+   "see": "no merge or rebase in progress"
+  },
+  {
+   "section": "rescue",
+   "title": "Committed on the wrong branch",
+   "desc": "Move the last commit to a new branch and take it off main.",
+   "code": "git branch fix-later\ngit reset --hard HEAD~1\ngit switch fix-later",
+   "verify": "git log --oneline --all --graph -5",
+   "see": "the commit only on fix-later"
+  },
+  {
+   "section": "rescue",
+   "title": "Recover a deleted branch",
+   "desc": "Find its last commit in the reflog and point a branch at it.",
+   "code": "git reflog | grep feature\ngit branch feature <hash>",
+   "verify": "git log --oneline -1 feature",
+   "see": "the branch's last commit"
+  },
+  {
+   "section": "rescue",
+   "title": "Remove a file from Git but keep it on disk",
+   "desc": "For files committed by mistake; add them to .gitignore too.",
+   "code": "git rm --cached .env\necho .env >> .gitignore",
+   "verify": "git status --short",
+   "see": "D  .env staged, .gitignore modified"
+  },
+  {
+   "section": "inspect",
+   "title": "Where does my branch stand against the remote?",
+   "desc": "Fetch first, then compare.",
+   "code": "git fetch\ngit status -sb",
+   "verify": "git rev-list --left-right --count HEAD...@{u}",
+   "see": "ahead and behind counts"
+  },
+  {
+   "section": "inspect",
+   "title": "What would a merge bring in?",
+   "desc": "Commits on feature not yet on main.",
+   "code": "git log --oneline main..feature",
+   "verify": "git rev-list --count main..feature",
+   "see": "the number of those commits"
+  },
+  {
+   "section": "inspect",
+   "title": "Diff between two branches",
+   "desc": "Three dots: changes on feature since it forked from main.",
+   "code": "git diff main...feature --stat",
+   "verify": "git merge-base main feature",
+   "see": "the commit both branches share"
+  },
+  {
+   "section": "inspect",
+   "title": "Find the commit that broke something",
+   "desc": "Binary search; git run can do it automatically with a test script.",
+   "code": "git bisect start\ngit bisect bad\ngit bisect good v1.0\n# test, then mark good or bad until Git names the commit\ngit bisect reset",
+   "verify": "git bisect log",
+   "see": "the good/bad steps and the first bad commit"
+  },
+  {
+   "section": "inspect",
+   "title": "Look inside a commit object",
+   "desc": "Plumbing: the tree, parents, author and message.",
+   "code": "git cat-file -p HEAD",
+   "verify": "git cat-file -t HEAD",
+   "see": "commit"
+  },
+  {
+   "section": "inspect",
+   "title": "Which files does Git track?",
+   "desc": "Everything in the index.",
+   "code": "git ls-files",
+   "verify": "git ls-files | wc -l",
+   "see": "the number of tracked files"
+  },
+  {
+   "section": "inspect",
+   "title": "Search tracked files for a word",
+   "desc": "Faster than grep -r and skips ignored files.",
+   "code": "git grep -n TODO",
+   "verify": "git grep -c TODO",
+   "see": "matches per file"
+  },
+  {
+   "section": "inspect",
+   "title": "Count commits per author",
+   "desc": "Summary of who did how much.",
+   "code": "git shortlog -sn",
+   "verify": "git log --format='%an' | sort | uniq -c",
+   "see": "the same counts"
+  },
+  {
+   "section": "inspect",
+   "title": "Show a file as it was in another commit",
+   "desc": "No checkout needed.",
+   "code": "git show HEAD~3:story.txt",
+   "verify": "git log --oneline -4 -- story.txt",
+   "see": "the commit you looked at"
+  },
+  {
+   "section": "inspect",
+   "title": "How big is the repository?",
+   "desc": "Objects and pack size, human-readable.",
+   "code": "git count-objects -vH",
+   "verify": "du -sh .git",
+   "see": "about the same size"
+  }
+ ]
+}

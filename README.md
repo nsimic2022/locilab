@@ -114,7 +114,11 @@ To switch models later: `./lab install --model qwen3:4b` (downloads it and saves
 |---|---|---|---|---|
 | **Docker** | 5 | Gatehouse · Workshop, Bakery · Dining Hall, Telephone Exchange, Cellar Vaults · Theatre (Compose), Post Office (registries), Watchtower (security), Lighthouse (operations) · Alchemist's Laboratory (BuildKit), Embassy (daemon, contexts), Railway Station (networking), Clocktower (internals), Beehive (Swarm) | 135 | 87 tasks (14 🔧 fix-it) + 15 projects |
 
-Next: Git, Kubernetes and OpenShift towers.
+| **Git** | 4 | Scriptorium · Orchard (branches), Library (history) · Harbour (remotes), Tailor's Shop (undo), Cartographer (rewriting) · Toolshed (stash, worktrees, bisect, tags), Monastery (internals), Guild Hall (team workflow, hooks), Vault (submodules, big repos, purging history) | 90 | 60 tasks (8 🔧 fix-it) + 10 projects |
+
+Next: Kubernetes and OpenShift towers.
+
+Each tower brings its own sandbox (`sandboxes/<kind>/`): Docker tasks run in a Docker-in-Docker container, Git tasks in a small Alpine with Git and local "remote" repositories under `/srv/git`. The terminal opens the kind you used last. Git levels are written in `tools/levels/git_*.py` and built with `python3 -m tools.levels.build_git`; its command reference comes from `tools/git_cli_inventory.py`.
 
 Every task of every tower is tested on a real Docker engine by GitHub Actions (`.github/workflows/towers.yml`): the checks must fail on a fresh sandbox, pass after the reference solution, and every "Check it yourself" command must work. Run the same test locally with `python3 tools/test_tasks.py docker` while the lab runs. Levels 4+ are written in `tools/levels/docker_level*.py` and merged with `python3 -m tools.levels.build_docker`.
 

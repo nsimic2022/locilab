@@ -1,0 +1,6 @@
+{
+  "privileged": false,
+  "ready": "git --version",
+  "reset": "rm -rf /workspace /srv/git /tmp/lab-* && mkdir -p /srv/git && cp -a /opt/seed /workspace && cp /opt/bashrc /root/.bashrc && cp /opt/bashrc /root/.bash_profile && rm -f /root/.gitconfig && : > /root/.bash_history; echo reset",
+  "preload": []
+}

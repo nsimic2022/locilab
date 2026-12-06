@@ -2,6 +2,7 @@
  "tool": "docker",
  "client": "29.9.3",
  "source": "https://docs.docker.com/reference/cli/docker/",
+ "root": "docker",
  "sections": [
   {
    "id": "containers",

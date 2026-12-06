@@ -168,8 +168,25 @@ def spare_running():
     return r["code"] == 0 and r["stdout"].strip() == "true"
 
 
+LAST_KIND_FILE = "/tmp/loci-last-kind"
+
+
+def last_kind():
+    """The kind of the most recent sandbox (the terminal reopens the tower you were working in)."""
+    try:
+        with open(LAST_KIND_FILE) as f:
+            k = f.read().strip()
+            return k if k and os.path.isdir(os.path.join(SANDBOX_DIR, k)) else "docker"
+    except OSError:
+        return "docker"
+
+
 def start_sandbox(kind, setup="", banner="", tag=None, fresh=False):
-    """Reuse the running sandbox (wiped clean in a second or two) unless a fresh one is asked for."""
+    """Reuse the running sandbox (wiped clean in a second or two) unless a fresh one is asked for.
+
+    kind "auto" means: the same kind as last time (docker when there was none)."""
+    if kind == "auto":
+        kind = last_kind()
     cfg = load_config(kind)
     with LOCK:
         STATE.update(preparing=True, error=None)
@@ -199,7 +216,12 @@ def start_sandbox(kind, setup="", banner="", tag=None, fresh=False):
                 # the open terminal gets a brand-new shell: right folder, empty history, new task banner
                 docker("exec", SBX, "sh", "-c", "tmux respawn-pane -k -c /workspace -t lab 2>/dev/null || true", timeout=10)
             STATE.update(kind=kind, tag=tag, started=time.time(), banner=banner)
-            return {"ok": True, "reused": reused, "seconds": round(time.time() - t0, 1), "setup": setup_res}
+            try:
+                with open(LAST_KIND_FILE, "w") as f:
+                    f.write(kind)
+            except OSError:
+                pass
+            return {"ok": True, "kind": kind, "reused": reused, "seconds": round(time.time() - t0, 1), "setup": setup_res}
         except Exception as e:  # noqa: BLE001
             STATE["error"] = str(e)
             raise

@@ -14,7 +14,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 
-SECTIONS = [  # order matters: keys 1-9 on the page jump to the first nine
+# ---------------------------------------------------------------- per-tool configuration
+DOCKER_SECTIONS = [  # order matters: keys 1-9 on the page jump to the first nine
     ("containers", "Containers", "Run, inspect, enter and stop containers"),
     ("images", "Images", "Pull, tag, push, save and remove images"),
     ("build", "Build", "Dockerfiles, BuildKit and the build cache"),
@@ -30,7 +31,7 @@ SECTIONS = [  # order matters: keys 1-9 on the page jump to the first nine
     ("swarm", "Swarm", "Services, stacks, secrets across nodes"),
 ]
 
-TOP = {
+DOCKER_TOP = {
     "containers": "run exec ps container attach commit cp create diff export kill logs pause port rename restart rm start stats stop top unpause update wait",
     "images": "images image pull push tag rmi save load import history search manifest trust",
     "build": "build bake builder buildx",
@@ -41,10 +42,8 @@ TOP = {
     "system": "system info version events inspect context plugin init debug scout",
     "swarm": "swarm node service stack secret config checkpoint",
 }
-SECTION_OF = {name: sec for sec, names in TOP.items() for name in names.split()}
 
-# Commands you will actually type in a normal working week.
-def common_set():
+def docker_common():
     raw = """run exec ps build pull push images login logout search version info inspect attach commit cp create diff
 export history import kill load logs pause port rename restart rm rmi save start stats stop tag top unpause update wait events"""
     out = set(raw.split())
@@ -60,16 +59,55 @@ context ls,context use,context create,context inspect,manifest inspect"""
     return out
 
 
-def url_for(cmd):
-    parts = cmd.split()[1:]
-    return "https://docs.docker.com/reference/cli/docker/" + "/".join(parts) + "/" if parts else "https://docs.docker.com/reference/cli/docker/"
+
+GIT_SECTIONS = [
+    ("basics", "Basics", "Create a repository, stage, commit, look at changes"),
+    ("branches", "Branches", "Branch, switch, merge"),
+    ("history", "History", "Read and search what happened"),
+    ("remotes", "Remotes", "Clone, fetch, pull, push"),
+    ("undo", "Undo", "Take changes back safely"),
+    ("rewrite", "Rewrite", "Rebase, cherry-pick, amend"),
+    ("oneliners", "One-liners", "Small combinations used every day"),
+    ("rescue", "Rescue", "Get out of trouble"),
+    ("inspect", "Inspect", "Find out what is going on"),
+    ("stash", "Stash & worktrees", "Park work, work on two things at once"),
+    ("tags", "Tags & releases", "Mark versions"),
+    ("config", "Config & hooks", "Settings, aliases, attributes"),
+    ("internals", "Internals", "Objects, refs and plumbing"),
+    ("advanced", "Advanced", "Submodules, sparse checkout, bundles, patches"),
+]
+GIT_TOP = {
+    "basics": "init add status commit diff rm mv restore show",
+    "branches": "branch switch checkout merge merge-base",
+    "history": "log blame reflog grep shortlog describe bisect range-diff whatchanged",
+    "remotes": "clone remote fetch pull push ls-remote",
+    "undo": "reset revert clean",
+    "rewrite": "rebase cherry-pick cherry replace filter-branch",
+    "stash": "stash worktree",
+    "tags": "tag archive",
+    "config": "config var help hook",
+    "internals": "cat-file hash-object ls-tree ls-files rev-parse rev-list update-ref symbolic-ref write-tree read-tree commit-tree gc fsck count-objects prune repack pack-objects verify-pack show-ref for-each-ref check-ignore check-attr name-rev mktree update-index",
+    "advanced": "submodule sparse-checkout bundle format-patch am apply notes rerere maintenance scalar fast-export fast-import send-email request-pull",
+}
+GIT_COMMON = set("""init clone add status commit diff log show restore rm mv branch switch checkout merge rebase cherry-pick
+reset revert clean stash tag fetch pull push remote blame reflog grep bisect config cat-file ls-files worktree submodule
+describe shortlog sparse-checkout check-ignore rev-parse archive""".split())
+
+TOOLS = {
+    "docker": {"sections": DOCKER_SECTIONS, "top": DOCKER_TOP, "common": docker_common, "fallback": "system",
+               "url": lambda parts: "https://docs.docker.com/reference/cli/docker/" + "/".join(parts) + ("/" if parts else "")},
+    "git": {"sections": GIT_SECTIONS, "top": GIT_TOP, "common": lambda: GIT_COMMON, "fallback": "advanced",
+            "url": lambda parts: f"https://git-scm.com/docs/git-{parts[0]}" if parts else "https://git-scm.com/docs"},
+}
 
 
 def main(tool):
     cli = json.loads((ROOT / f"docs/reference/{tool}-cli.json").read_text())
     rec_path = ROOT / f"docs/reference/{tool}-recipes.json"
     recipes = json.loads(rec_path.read_text())["recipes"] if rec_path.exists() else []
-    common = common_set()
+    cfg = TOOLS[tool]
+    section_of = {name: sec for sec, names in cfg["top"].items() for name in names.split()}
+    common = cfg["common"]()
     commands = []
 
     def walk(node):
@@ -81,10 +119,10 @@ def main(tool):
                 "usage": sub.get("usage", ""),
                 "desc": sub.get("description", ""),
                 "aliases": [a for a in sub.get("aliases", []) if a != sub["command"]],
-                "section": SECTION_OF.get(path[0], "system"),
+                "section": section_of.get(path[0], cfg["fallback"]),
                 "common": rel in common,
                 "group": bool(sub.get("subcommands")),
-                "url": url_for(sub["command"]),
+                "url": cfg["url"](path),
                 "options": [
                     {k: o[k] for k in ("flag", "short", "type", "description") if o.get(k)}
                     for o in sub.get("options", [])
@@ -93,14 +131,15 @@ def main(tool):
             walk(sub)
 
     walk(cli["root"])
-    known = {s for s, *_ in SECTIONS}
+    known = {s for s, *_ in cfg["sections"]}
     for r in recipes:
         assert r["section"] in known, r
     out = {
         "tool": tool,
         "client": cli.get("client"),
-        "source": "https://docs.docker.com/reference/cli/docker/",
-        "sections": [{"id": s, "title": t, "desc": d} for s, t, d in SECTIONS],
+        "source": cli.get("source", "https://docs.docker.com/reference/cli/docker/"),
+        "root": tool,
+        "sections": [{"id": s, "title": t, "desc": d} for s, t, d in cfg["sections"]],
         "commands": commands,
         "recipes": recipes,
     }

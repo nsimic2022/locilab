@@ -1249,24 +1249,27 @@ function openCustomizer(m, l, onSaved) {
 let refKeys = null;
 const refCache = {};
 // "docker compose -f x up" -> "docker compose"; follows subcommands as far as they exist.
+// The root word (docker, git, ...) is taken from the known commands.
 function commandPaths(text, known) {
+  const root = known.root || "docker";
   const out = new Set();
   for (const seg of String(text).split(/\|\||&&|;|\||\$\(|\n|`/)) {
     const toks = seg.trim().split(/\s+/);
-    const i = toks.indexOf("docker");
+    const i = toks.indexOf(root);
     if (i < 0) continue;
-    let cur = "docker";
+    let cur = root;
     for (const t of toks.slice(i + 1)) {
       if (t.startsWith("-")) continue;
       if (known.has(`${cur} ${t}`)) cur = `${cur} ${t}`;
       else break;
     }
-    if (cur !== "docker") out.add(cur);
+    if (cur !== root) out.add(cur);
   }
   return out;
 }
 function refIndex(ref, m, p) {
   const known = new Set(ref.commands.map((c) => c.cmd));
+  known.root = ref.root || ref.commands[0]?.cmd.split(" ")[0] || "docker";
   const canon = {}; // alias -> every name of the same command
   for (const c of ref.commands) for (const n of [c.cmd, ...c.aliases]) canon[n] = [c.cmd, ...c.aliases];
   const names = (c) => canon[c] || [c];
