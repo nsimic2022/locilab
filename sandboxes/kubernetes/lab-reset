@@ -21,6 +21,7 @@ kubectl delete deploy,rs,sts,ds,job,cronjob,ing,cm,secret,pvc,netpol,role,rolebi
 kubectl delete svc -n default --field-selector metadata.name!=kubernetes --wait=false >/dev/null 2>&1
 kubectl get sa -n default -o name | grep -vx serviceaccount/default | xargs -r kubectl delete -n default >/dev/null 2>&1
 kubectl delete pods --all -n default --force --grace-period=0 >/dev/null 2>&1
+kubectl wait --for=delete pod --all -n default --timeout=60s >/dev/null 2>&1
 for k in $CLUSTER; do
   kubectl get $k -o name 2>/dev/null | grep -vxF -f $BASE | grep -vE 'system:|k3s|helm|local-path|coredns|klipper|cattle' \
     | xargs -r kubectl delete --wait=false >/dev/null 2>&1

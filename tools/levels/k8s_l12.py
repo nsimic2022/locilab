@@ -186,7 +186,7 @@ TOWER = {
                       hint="kubectl get pod radar -o wide, or -o jsonpath='{.status.podIP}'",
                       solution="kubectl get pod radar -o wide\nkubectl get pod radar -o jsonpath='{.status.podIP}' > /workspace/ip.txt",
                       setup=write("/workspace/radar.yaml", POD_YAML) + " && kubectl apply -f /workspace/radar.yaml >/dev/null && kubectl wait --for=condition=Ready pod/radar --timeout=120s >/dev/null",
-                      checks=[check("ip.txt holds radar's IP", "[ \"$(cat /workspace/ip.txt 2>/dev/null)\" = \"$(kubectl get pod radar -o jsonpath='{.status.podIP}')\" ] && echo match", "^match$", "kubectl get pod radar -o wide", "the IP column")])),
+                      checks=[check("ip.txt holds radar's IP", "[ -s /workspace/ip.txt ] && [ \"$(cat /workspace/ip.txt 2>/dev/null)\" = \"$(kubectl get pod radar -o jsonpath='{.status.podIP}')\" ] && echo match", "^match$", "kubectl get pod radar -o wide", "the IP column")])),
             spot("kubeconfig", "Radio frequency card clipped to the dashboard", "radio", ["#ef476f", "#118ab2"],
                  "kubeconfig holds clusters, users and contexts; a context picks a cluster, a user and a default namespace",
                  {"sight": "A laminated card listing frequencies per airport",
