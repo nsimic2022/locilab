@@ -18,7 +18,9 @@ Endpoints
   POST /exec                   {cmd, target: "sandbox"|"toolbox", timeout}
   GET  /history                last commands typed in the sandbox terminal
   POST /reset                  remove sandbox, keep the image cache
+  POST /type                   {text} -> paste into the terminal's tmux session (not run)
 """
+import hashlib
 import json
 import os
 import subprocess
@@ -82,13 +84,33 @@ def ensure_mirror():
     return r["code"] == 0
 
 
+def context_hash(kind):
+    """Fingerprint of sandboxes/<kind>/: any change there means a new image."""
+    h = hashlib.sha256()
+    base = os.path.join(SANDBOX_DIR, kind)
+    for root, dirs, files in sorted(os.walk(base)):
+        dirs.sort()
+        for f in sorted(files):
+            fp = os.path.join(root, f)
+            h.update(os.path.relpath(fp, base).encode() + b"\0")
+            with open(fp, "rb") as fh:
+                h.update(fh.read())
+    return h.hexdigest()[:12]
+
+
 def ensure_image(kind):
-    img = f"loci/sbx-{kind}"
+    """Build loci/sbx-<kind>:<hash> once; rebuild automatically after the sandbox files change."""
+    repo = f"loci/sbx-{kind}"
+    img = f"{repo}:{context_hash(kind)}"
     if docker("image", "inspect", img, timeout=15)["code"] == 0:
         return img
     r = docker("build", "-t", img, os.path.join(SANDBOX_DIR, kind), timeout=1200)
     if r["code"] != 0:
         raise RuntimeError("building the sandbox image failed:\n" + (r["stderr"] or r["stdout"])[-3000:])
+    old = docker("images", repo, "--format", "{{.Repository}}:{{.Tag}}", timeout=15)["stdout"].split()
+    stale = [t for t in old if t != img]
+    if stale:
+        docker("rmi", *stale, timeout=120)  # fails harmlessly while an old sandbox still uses it
     return img
 
 
@@ -173,6 +195,9 @@ def start_sandbox(kind, setup="", banner="", tag=None, fresh=False):
             setup_res = None
             if setup:
                 setup_res = docker("exec", "-w", "/workspace", SBX, "bash", "-c", setup, timeout=600)
+            if reused:
+                # the open terminal gets a brand-new shell: right folder, empty history, new task banner
+                docker("exec", SBX, "sh", "-c", "tmux respawn-pane -k -c /workspace -t lab 2>/dev/null || true", timeout=10)
             STATE.update(kind=kind, tag=tag, started=time.time(), banner=banner)
             return {"ok": True, "reused": reused, "seconds": round(time.time() - t0, 1), "setup": setup_res}
         except Exception as e:  # noqa: BLE001
@@ -207,6 +232,24 @@ def prewarm():
                     warm_spare(kind)
             except Exception as e:  # noqa: BLE001
                 print(f"sandbox image {kind} failed: {e}", flush=True)
+
+
+def type_into_terminal(text):
+    """Paste text at the prompt of the web terminal (tmux session "lab" in the sandbox).
+
+    Bracketed paste puts even several lines on the prompt without running them:
+    the learner reads the command and presses Enter."""
+    text = text.strip("\n")
+    if not text:
+        raise ValueError("nothing to type")
+    if not sandbox_running():
+        return {"ok": False, "error": "No sandbox is running yet. Open the terminal first."}
+    r = docker("exec", SBX, "tmux", "set-buffer", "-b", "loci", "--", text, timeout=10)
+    if r["code"] == 0:
+        r = docker("exec", SBX, "tmux", "paste-buffer", "-p", "-d", "-b", "loci", "-t", "lab", timeout=10)
+    if r["code"] != 0:
+        return {"ok": False, "error": "The terminal is not ready for typing (reopen it, or copy instead).", "details": (r.get("stderr") or "")[:300]}
+    return {"ok": True}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -266,6 +309,8 @@ class Handler(BaseHTTPRequestHandler):
                     self._send(400, {"error": "empty command"})
                     return
                 self._send(200, exec_in(body.get("target", "sandbox"), cmd, body.get("timeout", 60)))
+            elif self.path == "/type":
+                self._send(200, type_into_terminal(str(body.get("text", ""))))
             elif self.path == "/reset":
                 docker("rm", "-fv", SBX, SPARE, timeout=60)
                 SPARE_STATE.update(ready=False)

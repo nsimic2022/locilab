@@ -1,0 +1,185 @@
+{
+  "about": "Hand-written recipes for the Docker reference page. Each one is a small, real task. tools/build_reference.py merges them into modules/reference/docker.json.",
+  "recipes": [
+    {
+      "section": "oneliners",
+      "title": "Stop every running container",
+      "desc": "Feed the IDs from ps -q into stop; -r skips the call when nothing runs.",
+      "code": "docker ps -q | xargs -r docker stop"
+    },
+    {
+      "section": "oneliners",
+      "title": "Remove all stopped containers",
+      "desc": "Prune asks no questions with -f; only stopped containers go.",
+      "code": "docker container prune -f"
+    },
+    {
+      "section": "oneliners",
+      "title": "Shell into the newest container",
+      "desc": "-l picks the latest created container, -q prints only its ID.",
+      "code": "docker exec -it $(docker ps -lq) sh"
+    },
+    {
+      "section": "oneliners",
+      "title": "Throwaway container that cleans up after itself",
+      "desc": "--rm deletes the container when the command exits.",
+      "code": "docker run --rm -it alpine:3.20 sh"
+    },
+    {
+      "section": "oneliners",
+      "title": "Show running containers as a neat table",
+      "desc": "Go templates choose the columns you care about.",
+      "code": "docker ps --format 'table {{.Names}}\\t{{.Image}}\\t{{.Status}}\\t{{.Ports}}'"
+    },
+    {
+      "section": "oneliners",
+      "title": "Get a container's IP address",
+      "desc": "Walk every network the container is attached to.",
+      "code": "docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' web"
+    },
+    {
+      "section": "oneliners",
+      "title": "List images sorted by size",
+      "desc": "Print size and name, then sort human-readable sizes.",
+      "code": "docker images --format '{{.Size}}\\t{{.Repository}}:{{.Tag}}' | sort -h"
+    },
+    {
+      "section": "oneliners",
+      "title": "Copy a file out of a container",
+      "desc": "cp works on stopped containers too.",
+      "code": "docker cp web:/etc/nginx/nginx.conf ./nginx.conf"
+    },
+    {
+      "section": "oneliners",
+      "title": "Move an image to another machine without a registry",
+      "desc": "save writes a tar to stdout; load reads it back on the other side.",
+      "code": "docker save nginx:alpine | gzip > nginx.tar.gz\ngunzip -c nginx.tar.gz | docker load"
+    },
+    {
+      "section": "oneliners",
+      "title": "Serve the current folder with nginx",
+      "desc": "Bind-mount read-only and publish port 8080.",
+      "code": "docker run -d --name site -p 8080:80 -v \"$PWD\":/usr/share/nginx/html:ro nginx:alpine"
+    },
+    {
+      "section": "debugging",
+      "title": "Follow the last lines of a log",
+      "desc": "Start from the last 50 lines, keep streaming, show timestamps.",
+      "code": "docker logs -f --tail 50 -t web"
+    },
+    {
+      "section": "debugging",
+      "title": "Why did my container exit?",
+      "desc": "Exit code, OOM flag and error message from the last run.",
+      "code": "docker inspect -f 'exit={{.State.ExitCode}} oom={{.State.OOMKilled}} err={{.State.Error}}' web\ndocker logs --tail 20 web"
+    },
+    {
+      "section": "debugging",
+      "title": "Get a shell in an image whose CMD crashes",
+      "desc": "Override the entrypoint so the container stays alive for you.",
+      "code": "docker run --rm -it --entrypoint sh api:dev"
+    },
+    {
+      "section": "debugging",
+      "title": "What changed inside a container?",
+      "desc": "A = added, C = changed, D = deleted, compared with the image.",
+      "code": "docker diff web"
+    },
+    {
+      "section": "debugging",
+      "title": "Watch live resource use",
+      "desc": "One snapshot instead of a live screen with --no-stream.",
+      "code": "docker stats --no-stream"
+    },
+    {
+      "section": "debugging",
+      "title": "See the processes inside a container",
+      "desc": "top runs ps on the host side, so the image needs no tools.",
+      "code": "docker top web"
+    },
+    {
+      "section": "debugging",
+      "title": "Test name resolution between containers",
+      "desc": "A throwaway busybox on the same network pings by name.",
+      "code": "docker network create lab\ndocker run -d --name db --network lab redis:7-alpine\ndocker run --rm --network lab busybox ping -c 2 db"
+    },
+    {
+      "section": "debugging",
+      "title": "Is the health check passing?",
+      "desc": "Status plus the output of the last probes.",
+      "code": "docker inspect -f '{{.State.Health.Status}}' web\ndocker inspect -f '{{json .State.Health.Log}}' web | jq"
+    },
+    {
+      "section": "debugging",
+      "title": "Watch what the daemon is doing",
+      "desc": "Live events for one container: create, start, die, health.",
+      "code": "docker events --filter container=web"
+    },
+    {
+      "section": "debugging",
+      "title": "See how an image was built",
+      "desc": "Every layer with the instruction that made it and its size.",
+      "code": "docker history --no-trunc nginx:alpine"
+    },
+    {
+      "section": "cleanup",
+      "title": "Where did my disk go?",
+      "desc": "Space used by images, containers, volumes and build cache.",
+      "code": "docker system df -v"
+    },
+    {
+      "section": "cleanup",
+      "title": "Remove dangling images",
+      "desc": "Untagged leftovers from rebuilds.",
+      "code": "docker image prune -f"
+    },
+    {
+      "section": "cleanup",
+      "title": "Clear the build cache",
+      "desc": "Frees space; the next build runs every step again.",
+      "code": "docker builder prune -f"
+    },
+    {
+      "section": "cleanup",
+      "title": "Remove a container together with its anonymous volumes",
+      "desc": "-v deletes volumes that only this container used.",
+      "code": "docker rm -fv web"
+    },
+    {
+      "section": "cleanup",
+      "title": "Clean everything unused (careful)",
+      "desc": "Stopped containers, unused networks, all unused images, build cache. Never on a shared host.",
+      "code": "docker system prune -a"
+    },
+    {
+      "section": "security",
+      "title": "Run as a non-root user",
+      "desc": "Pick a UID at run time; the image's USER does the same at build time.",
+      "code": "docker run --rm --user 1000:1000 alpine:3.20 id"
+    },
+    {
+      "section": "security",
+      "title": "Read-only root filesystem",
+      "desc": "Writes fail except in the tmpfs you allow.",
+      "code": "docker run --rm --read-only --tmpfs /tmp alpine:3.20 sh -c 'touch /tmp/ok && touch /nope'"
+    },
+    {
+      "section": "security",
+      "title": "Drop all capabilities, add back only one",
+      "desc": "Least privilege: without capabilities even root cannot chown; ping gets back only NET_RAW.",
+      "code": "docker run --rm --cap-drop ALL alpine:3.20 chown nobody /tmp\ndocker run --rm --cap-drop ALL --cap-add NET_RAW busybox ping -c 1 127.0.0.1"
+    },
+    {
+      "section": "security",
+      "title": "Limit memory, CPU and processes",
+      "desc": "A runaway container cannot starve the host.",
+      "code": "docker run -d --name capped --memory 128m --cpus 0.5 --pids-limit 100 nginx:alpine"
+    },
+    {
+      "section": "security",
+      "title": "Block privilege escalation",
+      "desc": "setuid binaries can no longer gain more rights.",
+      "code": "docker run --rm --security-opt no-new-privileges alpine:3.20 id"
+    }
+  ]
+}

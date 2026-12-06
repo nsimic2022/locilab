@@ -6,6 +6,7 @@
 //   #/t/<tower>/p/<apartment>   apartment project (multi-step task)
 //   #/t/<tower>/walk/<apt>      walk an apartment (recall test)
 //   #/t/<tower>/review          spaced-repetition review
+//   #/t/<tower>/ref[/<query>]   searchable command reference, linked back to the tower
 
 import { iconSVG } from "./icons.js";
 import { apartmentSVG } from "./plan.js";
@@ -50,6 +51,24 @@ async function copy(text) {
     toast("Copied");
   } catch {
     toast("Copy failed: select the text instead");
+  }
+}
+// Put a command at the terminal prompt (pasted, not run): the learner reads it and presses Enter.
+async function typeInTerminal(text) {
+  const split = $("#split");
+  if (split.classList.contains("term-hidden")) $("#term-toggle").click();
+  try {
+    const r = await api("type", { method: "POST", body: { text } });
+    if (!r.ok) throw new Error(r.error || "terminal not ready");
+    toast("In the terminal: press Enter to run it");
+    const f = $("#term-frame");
+    f.focus();
+    try {
+      f.contentWindow.focus();
+    } catch {}
+  } catch (e) {
+    await copy(text);
+    toast(`${e.message}. Copied instead.`);
   }
 }
 const store = {
@@ -266,6 +285,7 @@ async function renderTower(id, mode) {
           <span class="seg"><a href="#/t/${esc(id)}" ${mode !== "list" ? 'aria-current="page"' : ""}>Tower</a><a href="#/t/${esc(id)}/list" ${mode === "list" ? 'aria-current="page"' : ""}>List</a></span>
           ${nextUp ? `<a class="btn red" href="#/t/${esc(id)}/l/${esc(nextUp.lesson.id)}">Continue: ${esc(nextUp.lesson.object)}</a>` : ""}
           <a class="btn ghost" href="#/t/${esc(id)}/review">Review${due ? ` (${due} due)` : ""}</a>
+          <a class="btn ghost" href="#/t/${esc(id)}/ref" title="Every command, searchable, linked to its place in the tower">Reference</a>
         </div>
       </div>
       <div class="stats">
@@ -463,10 +483,11 @@ function stepLearn({ l, host, nextBtn }) {
   host.innerHTML = `
     <h2>Learn</h2>
     <div class="body-text">${rich(l.body)}</div>
-    ${cmds.length ? `<div class="cmds">${cmds.map((c, i) => `<div class="cmd"><code>${esc(c.cmd)}</code><button class="btn ghost small" data-copy="${i}" type="button">Copy</button><span class="desc">${rich(c.desc)}</span></div>`).join("")}</div>` : ""}
+    ${cmds.length ? `<div class="cmds">${cmds.map((c, i) => `<div class="cmd"><code>${esc(c.cmd)}</code><span class="row tight"><button class="btn ghost small" data-copy="${i}" type="button">Copy</button><button class="btn ghost small" data-type="${i}" type="button" title="Paste at the terminal prompt">▶ Terminal</button></span><span class="desc">${rich(c.desc)}</span></div>`).join("")}</div>` : ""}
     ${l.source ? `<p class="small">Official docs: <a href="${esc(l.source)}" target="_blank" rel="noopener">${esc(l.source.replace(/^https:\/\//, ""))}</a></p>` : ""}
     ${nextBtn()}`;
   host.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => copy(cmds[+b.dataset.copy].cmd)));
+  host.querySelectorAll("[data-type]").forEach((b) => (b.onclick = () => typeInTerminal(cmds[+b.dataset.type].cmd)));
 }
 
 function cardHTML(c, reveal) {
@@ -766,6 +787,227 @@ async function renderReview(id) {
   draw();
 }
 
+// ---------- reference (cheat sheet) ----------
+// Every command of the tool, searchable, keyboard-driven. Each command shows where it lives in
+// the tower (object number + name), a star once you have used it in a passed task, and can be
+// pasted straight into the terminal.
+let refKeys = null;
+const refCache = {};
+// "docker compose -f x up" -> "docker compose"; follows subcommands as far as they exist.
+function commandPaths(text, known) {
+  const out = new Set();
+  for (const seg of String(text).split(/\|\||&&|;|\||\$\(|\n|`/)) {
+    const toks = seg.trim().split(/\s+/);
+    const i = toks.indexOf("docker");
+    if (i < 0) continue;
+    let cur = "docker";
+    for (const t of toks.slice(i + 1)) {
+      if (t.startsWith("-")) continue;
+      if (known.has(`${cur} ${t}`)) cur = `${cur} ${t}`;
+      else break;
+    }
+    if (cur !== "docker") out.add(cur);
+  }
+  return out;
+}
+function refIndex(ref, m, p) {
+  const known = new Set(ref.commands.map((c) => c.cmd));
+  const canon = {}; // alias -> every name of the same command
+  for (const c of ref.commands) for (const n of [c.cmd, ...c.aliases]) canon[n] = [c.cmd, ...c.aliases];
+  const names = (c) => canon[c] || [c];
+  const links = {};
+  for (const x of m._lessons)
+    for (const c of x.lesson.commands || [])
+      for (const path of commandPaths(c.cmd, known))
+        for (const n of names(path)) {
+          links[n] ||= [];
+          if (!links[n].some((y) => y.lesson.id === x.lesson.id)) links[n].push(x);
+        }
+  const used = new Set();
+  const solved = [];
+  for (const x of m._lessons) if (x.lesson.task && p.tasks[x.lesson.id]) solved.push(x.lesson.task.solution);
+  for (const lv of m.levels) for (const ap of lv.apartments) if (ap.project && p.tasks[`project-${ap.id}`]) solved.push(ap.project.solution);
+  for (const sol of solved) for (const path of commandPaths(sol || "", known)) names(path).forEach((n) => used.add(n));
+  return { known, links, used, names };
+}
+
+async function renderReference(id, initialQuery) {
+  const [m, p] = await Promise.all([getModule(id), getProgress(id)]);
+  crumbs([["Library", "#/"], [m.title, `#/t/${id}`], ["Reference"]]);
+  let ref = refCache[id];
+  if (!ref) {
+    try {
+      ref = refCache[id] = await api(`reference/${id}`);
+    } catch (e) {
+      view.innerHTML = `<div class="center"><h1>No reference yet</h1><p class="muted">${esc(e.message)}</p><a class="btn" href="#/t/${esc(id)}">Back to the tower</a></div>`;
+      return;
+    }
+  }
+  const ix = refIndex(ref, m, p);
+  const scope = { all: store.get("ref.all", false) };
+  const slug = (c) => "ref-" + c.replace(/\s+/g, "-");
+  const linkChips = (x) =>
+    x
+      .slice(0, 4)
+      .map((y) => `<a class="ref-loc" href="#/t/${esc(id)}/l/${esc(y.lesson.id)}" title="${esc(y.ap.name)} · ${esc(y.room.name)}"><b>${num(m, y.lesson)}</b>${esc(y.lesson.object)}</a>`)
+      .join("") + (x.length > 4 ? `<span class="muted small">+${x.length - 4}</span>` : "");
+  const itemHTML = (c) => {
+    const loc = ix.links[c.cmd] || [];
+    const used = ix.used.has(c.cmd);
+    return `<article class="ref-item${c.common ? "" : " rare"}" id="${slug(c.cmd)}" data-cmd="${esc(c.cmd)}">
+      <div class="ref-top">
+        <code class="ref-cmd">${esc(c.cmd)}</code>${used ? `<span class="ref-star" title="You used this in a passed task">★</span>` : ""}
+        <span class="ref-desc">${esc(c.desc)}</span>
+      </div>
+      ${loc.length ? `<div class="ref-locs"><span class="muted small">In the tower:</span>${linkChips(loc)}</div>` : ""}
+      <div class="ref-usage"><code>${esc(c.usage)}</code>
+        <span class="row tight"><button class="btn ghost small" data-rcopy type="button">Copy</button><button class="btn ghost small" data-rtype type="button" title="Paste at the terminal prompt">▶ Terminal</button></span>
+      </div>
+      <div class="ref-foot">
+        ${c.aliases.length ? `<span class="muted small">Same as ${c.aliases.map((a) => `<code>${esc(a)}</code>`).join(", ")}</span>` : ""}
+        ${c.options.length ? `<details data-opts><summary>${c.options.length} option${c.options.length > 1 ? "s" : ""}</summary></details>` : ""}
+        <a class="small" href="${esc(c.url)}" target="_blank" rel="noopener">docs ↗</a>
+      </div>
+    </article>`;
+  };
+  const recipeHTML = (r, i) => {
+    const paths = [...commandPaths(r.code, ix.known)];
+    const loc = [...new Map(paths.flatMap((pp) => ix.links[pp] || []).map((y) => [y.lesson.id, y])).values()];
+    return `<article class="ref-item recipe" data-recipe="${i}">
+      <div class="ref-top"><strong class="ref-title">${esc(r.title)}</strong><span class="ref-desc">${esc(r.desc)}</span></div>
+      <pre class="ref-code">${esc(r.code)}</pre>
+      <div class="ref-foot">
+        <span class="row tight"><button class="btn ghost small" data-rcopy type="button">Copy</button><button class="btn ghost small" data-rtype type="button" title="Paste at the terminal prompt">▶ Terminal</button></span>
+        ${paths.length ? `<span class="ref-uses">${paths.map((pp) => `<button class="chip" data-goto="${esc(pp)}" type="button">${esc(pp)}</button>`).join("")}</span>` : ""}
+        ${loc.length ? `<span class="ref-locs">${linkChips(loc)}</span>` : ""}
+      </div>
+    </article>`;
+  };
+  const usedCount = ref.commands.filter((c) => ix.used.has(c.cmd)).length;
+  view.innerHTML = `
+    <section class="ref-bar">
+      <div class="ref-search">
+        <input id="ref-q" type="search" placeholder="Search commands, flags, recipes…" autocomplete="off" spellcheck="false" value="${esc(initialQuery)}" aria-label="Search the reference">
+        <kbd>/</kbd>
+        <span class="seg"><a href="javascript:void 0" data-scope="common">Common</a><a href="javascript:void 0" data-scope="all">All ${ref.commands.length}</a></span>
+        <span class="muted small" id="ref-count"></span>
+      </div>
+      <nav class="ref-nav">${ref.sections
+        .map((s, i) => `<button class="chip" data-sec="${s.id}" type="button">${i < 9 ? `<kbd>${i + 1}</kbd>` : ""}${esc(s.title)}</button>`)
+        .join("")}</nav>
+    </section>
+    <p class="muted small ref-intro">${esc(m.title)} CLI ${esc(ref.client || "")} · ★ ${usedCount} used in passed tasks · numbers are objects in the tower · <kbd>/</kbd> search, <kbd>Esc</kbd> clear, <kbd>1</kbd>–<kbd>9</kbd> jump · from <a href="${esc(ref.source)}" target="_blank" rel="noopener">the official CLI reference</a></p>
+    <div id="ref-body">${ref.sections
+      .map((s) => {
+        const cmds = ref.commands.filter((c) => c.section === s.id);
+        const recs = ref.recipes.map((r, i) => [r, i]).filter(([r]) => r.section === s.id);
+        if (!cmds.length && !recs.length) return "";
+        return `<section class="ref-sec" id="sec-${s.id}" data-sec="${s.id}"><h2>${esc(s.title)} <span class="muted small">${esc(s.desc)}</span></h2>
+          ${recs.map(([r, i]) => recipeHTML(r, i)).join("")}${cmds.map(itemHTML).join("")}
+          <p class="empty ref-none" hidden>Nothing here matches.</p></section>`;
+      })
+      .join("")}</div>`;
+
+  const q = $("#ref-q");
+  const byCmd = Object.fromEntries(ref.commands.map((c) => [c.cmd, c]));
+  const textOf = (el) => (el.dataset.recipe != null ? ref.recipes[+el.dataset.recipe].code : byCmd[el.dataset.cmd].cmd + " ");
+  const hay = new Map();
+  view.querySelectorAll(".ref-item").forEach((el) => {
+    if (el.dataset.recipe != null) {
+      const r = ref.recipes[+el.dataset.recipe];
+      hay.set(el, `${r.title} ${r.desc} ${r.code}`.toLowerCase());
+    } else {
+      const c = byCmd[el.dataset.cmd];
+      const locs = (ix.links[c.cmd] || []).map((y) => `${num(m, y.lesson)} ${y.lesson.object}`).join(" ");
+      hay.set(el, `${c.cmd} ${c.aliases.join(" ")} ${c.desc} ${locs} ${c.options.map((o) => `${o.flag} ${o.short || ""} ${o.description || ""}`).join(" ")}`.toLowerCase());
+    }
+  });
+  function apply() {
+    const words = q.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    let shown = 0;
+    view.querySelectorAll(".ref-sec").forEach((sec) => {
+      let n = 0;
+      sec.querySelectorAll(".ref-item").forEach((el) => {
+        const inScope = scope.all || words.length || !el.classList.contains("rare");
+        const ok = inScope && words.every((w) => hay.get(el).includes(w));
+        el.hidden = !ok;
+        if (ok) n++;
+      });
+      sec.hidden = !n && !!words.length;
+      sec.querySelector(".ref-none").hidden = !!n;
+      shown += n;
+    });
+    $("#ref-count").textContent = `${shown} shown`;
+    view.querySelectorAll("[data-scope]").forEach((a) => a.setAttribute("aria-current", (a.dataset.scope === "all") === scope.all ? "page" : "false"));
+    history.replaceState(null, "", `#/t/${id}/ref${q.value.trim() ? "/" + encodeURIComponent(q.value.trim()) : ""}`);
+  }
+  let deb;
+  q.oninput = () => (clearTimeout(deb), (deb = setTimeout(apply, 80)));
+  view.querySelectorAll("[data-scope]").forEach(
+    (a) =>
+      (a.onclick = (e) => {
+        e.preventDefault();
+        scope.all = a.dataset.scope === "all";
+        store.set("ref.all", scope.all);
+        apply();
+      })
+  );
+  const jump = (secId) => {
+    const el = $(`#sec-${secId}`);
+    if (!el || el.hidden) return;
+    const bar = $(".ref-bar").getBoundingClientRect().bottom;
+    view.scrollTo({ top: view.scrollTop + el.getBoundingClientRect().top - bar - 6, behavior: "smooth" });
+  };
+  view.querySelectorAll(".ref-nav [data-sec]").forEach((b) => (b.onclick = () => jump(b.dataset.sec)));
+  $("#ref-body").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const item = b.closest(".ref-item");
+    if (b.hasAttribute("data-rcopy")) copy(textOf(item).trim());
+    else if (b.hasAttribute("data-rtype")) typeInTerminal(textOf(item));
+    else if (b.dataset.goto) {
+      const target = $(`#${slug(b.dataset.goto)}`);
+      if (target) {
+        if (target.hidden) (q.value = ""), (scope.all = true), apply();
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        target.classList.add("flash");
+        setTimeout(() => target.classList.remove("flash"), 1600);
+      }
+    }
+  });
+  // options tables are built only when opened: 1,700+ rows would slow the page
+  $("#ref-body").addEventListener("toggle", (e) => {
+    const d = e.target;
+    if (!d.matches?.("details[data-opts]") || !d.open || d.dataset.built) return;
+    d.dataset.built = 1;
+    const c = byCmd[d.closest(".ref-item").dataset.cmd];
+    d.insertAdjacentHTML(
+      "beforeend",
+      `<table class="ref-opts"><tbody>${c.options
+        .map((o) => `<tr><td><code>${esc(o.short ? `${o.short}, ` : "")}${esc(o.flag)}</code>${o.type ? ` <span class="muted small">${esc(o.type)}</span>` : ""}</td><td>${esc(o.description || "")}</td></tr>`)
+        .join("")}</tbody></table>`
+    );
+  }, true);
+  refKeys = (e) => {
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+    if (e.key === "Escape" && document.activeElement === q) {
+      q.value = "";
+      apply();
+      q.blur();
+      return;
+    }
+    if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "/") {
+      e.preventDefault();
+      q.focus();
+      q.select();
+    } else if (/^[1-9]$/.test(e.key) && ref.sections[+e.key - 1]) jump(ref.sections[+e.key - 1].id);
+  };
+  document.addEventListener("keydown", refKeys);
+  apply();
+  if (initialQuery) q.focus();
+}
+
 function renderNotFound() {
   crumbs([["Library", "#/"], ["Not found"]]);
   view.innerHTML = `<div class="center"><h1>Not found</h1><a class="btn" href="#/">Back to the library</a></div>`;
@@ -774,6 +1016,7 @@ function renderNotFound() {
 // ---------- router ----------
 async function route() {
   if (disposeTower) disposeTower(), (disposeTower = null);
+  if (refKeys) document.removeEventListener("keydown", refKeys), (refKeys = null);
   stopWatch();
   clearInterval(ls.timer);
   ls.timer = null;
@@ -787,6 +1030,7 @@ async function route() {
     else if (a === "t" && kind === "p") await renderProject(id, sub);
     else if (a === "t" && kind === "walk") await renderWalk(id, sub);
     else if (a === "t" && kind === "review") await renderReview(id);
+    else if (a === "t" && kind === "ref") await renderReference(id, decodeURIComponent(sub || ""));
     else renderNotFound();
   } catch (e) {
     view.innerHTML = `<div class="center"><h1>Something went wrong</h1><p class="errors">${esc(e.message)}</p><a class="btn" href="#/">Back to the library</a></div>`;

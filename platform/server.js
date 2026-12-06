@@ -14,6 +14,8 @@
 //   POST /api/explain                    local LLM grades a Feynman-style explanation
 //   POST /api/exec                       run a command in the sandbox
 //   POST /api/reset                      remove the sandbox
+//   GET  /api/reference/:id              searchable command reference for a tower
+//   POST /api/type                       type a command into the terminal (not run)
 
 import http from "node:http";
 import fs from "node:fs/promises";
@@ -84,6 +86,7 @@ const toolbox = {
   sandbox: (kind, setup, banner, tag, fresh) => postJSON(`${TOOLBOX_URL}/sandbox`, { kind, setup, banner, tag, fresh }, 1_500_000),
   status: () => fetch(`${TOOLBOX_URL}/sandbox`, { signal: AbortSignal.timeout(10000) }).then((r) => r.json()),
   history: () => fetch(`${TOOLBOX_URL}/history`, { signal: AbortSignal.timeout(15000) }).then((r) => r.json()),
+  type: (text) => postJSON(`${TOOLBOX_URL}/type`, { text }, 15000),
   reset: (full) => postJSON(`${TOOLBOX_URL}/reset`, { full: !!full }, 330_000),
 };
 
@@ -360,6 +363,21 @@ async function api(req, res, url) {
   if (head === "reset" && req.method === "POST") {
     const { full } = await readBody(req);
     return send(res, 200, await toolbox.reset(full));
+  }
+
+  if (head === "reference" && req.method === "GET" && id) {
+    if (!/^[a-z0-9-]+$/.test(id)) return send(res, 400, { error: "Bad id" });
+    try {
+      return send(res, 200, JSON.parse(await fs.readFile(path.join(MODULES_DIR, "reference", `${id}.json`), "utf8")));
+    } catch {
+      return send(res, 404, { error: "No reference for this tower yet" });
+    }
+  }
+
+  if (head === "type" && req.method === "POST") {
+    const { text } = await readBody(req);
+    if (typeof text !== "string" || !text.trim() || text.length > 4000) return send(res, 400, { error: "Nothing to type" });
+    return send(res, 200, await toolbox.type(text));
   }
 
   if (head === "sandbox" && req.method === "GET") return send(res, 200, await toolbox.status());

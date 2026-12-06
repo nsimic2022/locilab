@@ -118,6 +118,16 @@ Level 4 of the Docker tower (Compose, registries, security, operations) comes ne
 
 Towers are JSON files in `modules/`; import more from the Library page. Progress lives in `data/progress.json`. Back up that file to keep your history.
 
+## Reference
+
+Every tower has a **Reference** page (button on the tower page): all 276 Docker commands from the official CLI reference plus 30 hand-written recipes (one-liners, debugging, cleanup, security).
+
+- `/` searches commands, flags and recipes; `Esc` clears; `1`–`9` jump to a section. **Common** shows the everyday commands, **All** shows everything.
+- Each command shows **where it lives in the tower** (object number and name, click to open it) and a ★ once you have used it in a passed task.
+- **▶ Terminal** pastes the command at the terminal prompt without running it: read it, edit it, press Enter. The same button is on every command in the lessons.
+
+The data is built with `python3 tools/build_reference.py docker` from `docs/reference/docker-cli.json` and `docs/reference/docker-recipes.json`.
+
 ## Troubleshooting
 
 - **"Lab" dot is red**: the controller is not running. Run `./lab start`.

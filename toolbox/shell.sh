@@ -16,4 +16,6 @@ if ! running; then
     exec bash -l
   fi
 fi
-exec docker exec -it -e TERM=xterm-256color -w /workspace loci-sbx bash -l
+# tmux (invisible) lets Loci Lab paste commands at your prompt; older sandbox images fall back to plain bash.
+exec docker exec -it -e TERM=xterm-256color -w /workspace loci-sbx \
+  sh -c 'if command -v tmux >/dev/null; then exec tmux new-session -A -s lab -c /workspace bash -l; else exec bash -l; fi'
