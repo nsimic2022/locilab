@@ -1,6 +1,6 @@
-# Toolbox: the machine you practise on.
-# Every CLI the course needs lives here. Phase 1 ships the Docker tooling;
-# later phases add kubectl, kind, oc, terraform, ansible, aws/az CLIs.
+# Toolbox: the sandbox controller and the web terminal.
+# It drives the lab engine (an isolated Docker daemon) and builds a fresh
+# sandbox container for every lesson or task (see sandboxes/).
 FROM debian:bookworm-slim
 
 ARG TTYD_VERSION=1.7.7
@@ -25,8 +25,8 @@ RUN arch="$(uname -m)" \
 COPY exec_server.py /opt/lab/exec_server.py
 COPY entrypoint.sh /opt/lab/entrypoint.sh
 COPY bashrc /root/.bashrc
-COPY seed/ /opt/seed/
-RUN chmod +x /opt/lab/entrypoint.sh
+COPY shell.sh /opt/lab/shell.sh
+RUN chmod +x /opt/lab/entrypoint.sh /opt/lab/shell.sh
 
 WORKDIR /workspace
 EXPOSE 7681 7700

@@ -1,19 +1,20 @@
 # Loci Lab
 
-Learn DevOps tools with the memory-palace (method of loci) technique, plus real practice.
+Learn DevOps tools with the memory-palace (method of loci) technique, plus real practice in fresh sandboxes.
 
-Every tool is a building, and every concept is a room in it. You walk through the rooms in a fixed order, and in each room you learn in six steps:
+**Every tool is a tower.** You start at the top and walk down a spiral staircase: level 1 has one apartment, level 2 has two, level 3 three, and so on, for as many levels as the tool needs. **Every apartment is a chapter** of the official documentation, with its own unique floor plan. **Every object** in it (a red umbrella in the hallway, a doorbell, a teapot) holds **exactly one concept**, described through all the senses: sight, sound, touch, smell, taste, weight, motion, size.
 
-1. **Image**: a vivid, absurd scene that ties the place to the concept
-2. **Key points**: the facts that matter
-3. **Commands**: the CLI, with memory hooks for the flags
-4. **Cards**: active recall with spaced repetition (1, 3, 7, 16, 35 days)
-5. **Task**: a real command in a real lab, checked automatically
-6. **Explain**: you write it in your own words and a local LLM grades it (Feynman technique)
+Each object is a lesson in five steps:
 
-Each room has three levels: **Basics**, **Under the hood** and **Exam**. **Walk the palace** is a recall test that takes you room by room. **Review** brings back the cards that are due.
+1. **Visualize**: the senses one by one, then the link between object and concept
+2. **Learn**: a short explanation from the official docs, at most two commands, a link to the source page
+3. **Cards**: active recall with spaced repetition (1, 3, 7, 16, 35 days)
+4. **Practice**: a task in a **fresh sandbox container** built just for that task; you work in the terminal and press **Check**
+5. **Explain**: write it in your own words; your local LLM grades it (Feynman technique)
 
-Everything runs on your machine. The grading is done by your own Ollama model, so it works offline after the first build.
+Apartments end with a **project** that combines the whole chapter. **Walk this apartment** tests recall object by object (also in reverse, from concept to object). Every tower can also be browsed as a classic **list** of chapters, topics and lessons.
+
+The rules for building towers are in [`docs/LOCI-RULES.md`](docs/LOCI-RULES.md), and the format is in [`modules/SCHEMA.md`](modules/SCHEMA.md).
 
 ## Requirements
 
@@ -51,7 +52,7 @@ On the Windows or macOS app, set the environment variable `OLLAMA_HOST=0.0.0.0` 
 ```bash
 ./lab install         # curl, Docker Engine + Compose, Ollama, model qwen3:1.7b
 ./lab doctor          # checks docker, compose, ports, Ollama, model and GPU
-./lab start docker    # builds and starts platform + toolbox + an isolated Docker daemon
+./lab start           # builds and starts platform + sandbox controller + lab engine
 ```
 
 Installer options:
@@ -80,52 +81,47 @@ Then open **http://localhost:4321**.
 |---|---|
 | `./lab install` | install Docker, Compose, Ollama and the model |
 | `./lab connect <host>` | use an Ollama that already runs elsewhere |
-| `./lab start docker` | start the platform and the Docker lab profile |
+| `./lab start` | start the platform, the controller and the engine |
 | `./lab status` | containers, Ollama and model status |
-| `./lab reset` | remove every lab container, network and volume (`--full` removes images too) |
+| `./lab reset` | remove the current sandbox (`--full` also clears cached images) |
 | `./lab logs platform` | follow a service's logs |
 | `./lab stop` | stop everything |
 
-To switch models later: `./lab install --model qwen3:4b` (downloads it and saves the choice), then `./lab start docker` again.
+To switch models later: `./lab install --model qwen3:4b` (downloads it and saves the choice), then `./lab start` again.
 
 ## How it fits together
 
 ```
- browser ── http://localhost:4321 ──► platform (Node, host network)
-                                        │  ├── modules/*.json, data/progress.json
-                                        │  ├── Ollama  127.0.0.1:11434  (grading)
-                                        │  └── exec API 127.0.0.1:7700 ─┐
- browser ── http://localhost:7681 ──► toolbox (ttyd + CLIs) ◄───────────┘
-                                        │ DOCKER_HOST=tcp://dind:2375
-                                        ▼
-                                      dind (isolated Docker daemon, profile "docker")
+ browser ── http://localhost:4321 ──► platform (Node, host network) ──► Ollama (local or on your LAN)
+    │                                    │  modules/*.json, data/progress.json
+    │                                    └── controller 127.0.0.1:7700 ─┐
+    └──── http://localhost:7681 ──► toolbox: web terminal + sandbox controller
+                                         │ DOCKER_HOST=tcp://engine:2375
+                                         ▼
+                                       engine (isolated Docker daemon)
+                                         ├── loci-mirror  (cache of Docker Hub images)
+                                         └── loci-sbx     (the fresh sandbox of the current task)
 ```
 
-- **platform** runs on the host network, so it reaches your existing Ollama at `127.0.0.1:11434` without any change to Ollama.
-- **toolbox** is the machine you practise on. It has a web terminal (the Terminal button) and a small exec API that runs the commands you submit for tasks.
-- **dind** is a separate Docker daemon. Lab containers never touch the containers on your own machine, and `./lab reset` wipes them cleanly. Ports you publish in the lab are reachable from the toolbox as `http://dind:<port>`.
-- The exec API and the terminal can run any command, so they are bound to **127.0.0.1 only**. Do not publish them further.
+- **platform** runs on the host network, so it reaches Ollama on this machine or anywhere on your LAN (`./lab connect`).
+- **toolbox** holds the web terminal and the sandbox controller. For every task it removes the old sandbox, builds a new one from `sandboxes/<kind>/`, runs the task's setup, and the terminal opens inside it. **Check** runs the task's checks inside the sandbox.
+- **engine** is a separate Docker daemon. Sandboxes and their containers never touch the containers on your own machine. A pull-through cache keeps images, so fresh sandboxes start fast after the first pull.
+- The controller and the terminal can run any command, so they are bound to **127.0.0.1 only**. From another computer, use an SSH tunnel: `ssh -L 4321:localhost:4321 -L 7681:localhost:7681 user@lab-machine`.
 
-## Modules
+## Towers
 
-Modules are JSON files in `modules/`. The format is in [`modules/SCHEMA.md`](modules/SCHEMA.md). You can also import one from the Library page. Re-importing a module with the same `id` replaces it and keeps your progress.
+| Tower | Levels | Apartments | Objects | Tasks |
+|---|---|---|---|---|
+| **Docker** | 3 (of 4 planned) | Gatehouse · Workshop, Bakery · Dining Hall, Telephone Exchange, Cellar Vaults | 54 | 39 + 6 projects |
 
-Progress lives in `data/progress.json`. Back up that file to keep your history.
+Level 4 of the Docker tower (Compose, registries, security, operations) comes next, then Git, Kubernetes and OpenShift towers.
 
-## Roadmap
-
-| Phase | Content | Lab profile |
-|---|---|---|
-| **1 (this)** | Platform, web terminal, local LLM grading, **Docker** module (9 rooms × 3 levels, 73 cards, 27 checked tasks) | `docker` |
-| 2 | Linux/bash, Git, Kubernetes | `k8s` (kind) |
-| 3 | OpenShift (CRC), Terraform, Ansible, CI/CD, cloud CLIs via Floci, Prometheus/Grafana | `openshift`, `cloud` |
-
-Only one heavy profile runs at a time, which keeps the lab within 32 GB of RAM next to the model on the GPU.
+Towers are JSON files in `modules/`; import more from the Library page. Progress lives in `data/progress.json`. Back up that file to keep your history.
 
 ## Troubleshooting
 
-- **"Lab" dot is red**: the toolbox is not running. Run `./lab start docker`.
-- **"Lab" dot is orange**: the toolbox is up but the Docker daemon is not. Run `./lab start docker` (not just `docker compose up`).
-- **LLM dot is red or orange**: Ollama is not running, or the model is missing (`ollama pull qwen3:1.7b`). Everything except grading still works.
-- **A task needs earlier state** (e.g. the `plate` container): press **Prepare the lab** on the task.
-- **Interactive commands** (`-it`, `sh`) time out in the task box. Use the Terminal for those.
+- **"Lab" dot is red**: the controller is not running. Run `./lab start`.
+- **"Lab" dot is orange**: the controller is up, the engine is still starting.
+- **First "Start fresh sandbox" takes minutes**: the sandbox image is being built once (the controller also builds it in the background right after `./lab start`). Later starts take seconds.
+- **LLM dot is red or orange**: Ollama is not reachable, or the model is missing. Use `./lab connect <host>` for an Ollama on another machine. Everything except tutor feedback and explanation grading still works.
+- **Terminal says "No sandbox yet"**: press Start fresh sandbox on a lesson or task, or Reconnect above the terminal.

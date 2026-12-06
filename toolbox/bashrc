@@ -6,7 +6,5 @@ cd /workspace 2>/dev/null
 
 if [ -z "$LAB_GREETED" ]; then
   export LAB_GREETED=1
-  echo "Loci Lab toolbox. Docker daemon: \$DOCKER_HOST=$DOCKER_HOST"
-  echo "Containers you publish are reachable here as http://dind:<port>"
-  echo "Practice files: /workspace"
+  echo "Loci Lab toolbox (engine: $DOCKER_HOST). Sandboxes: docker ps --filter name=loci-"
 fi
