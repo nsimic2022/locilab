@@ -36,7 +36,7 @@ def parse(path):
     i = 0
     while i < len(lines):
         ln = lines[i]
-        if ln and not ln.startswith(" "):
+        if ln and not ln[0].isspace():
             section = ln.rstrip(":")
         elif section == "Usage" and ln.strip():
             node["usage"] = ln.strip()

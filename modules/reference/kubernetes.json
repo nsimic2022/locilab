@@ -1,0 +1,1844 @@
+{
+ "tool": "kubernetes",
+ "client": "v1.31.4+k3s1",
+ "source": "https://kubernetes.io/docs/reference/kubectl/generated/",
+ "root": "kubernetes",
+ "sections": [
+  {
+   "id": "basics",
+   "title": "Basics",
+   "desc": "Create, list, change and delete objects"
+  },
+  {
+   "id": "workloads",
+   "title": "Workloads",
+   "desc": "Roll out, scale and update"
+  },
+  {
+   "id": "troubleshoot",
+   "title": "Troubleshoot",
+   "desc": "Logs, exec, describe, debug"
+  },
+  {
+   "id": "oneliners",
+   "title": "One-liners",
+   "desc": "Small combinations used every day"
+  },
+  {
+   "id": "rescue",
+   "title": "Fix it",
+   "desc": "When something is broken"
+  },
+  {
+   "id": "inspect",
+   "title": "Inspect",
+   "desc": "Find out what is going on"
+  },
+  {
+   "id": "cluster",
+   "title": "Cluster & nodes",
+   "desc": "Nodes, taints, drains"
+  },
+  {
+   "id": "config",
+   "title": "Config & access",
+   "desc": "Contexts, RBAC checks, API discovery"
+  },
+  {
+   "id": "advanced",
+   "title": "Advanced",
+   "desc": "Kustomize, diff, patch, replace"
+  }
+ ],
+ "commands": [
+  {
+   "cmd": "kubectl create",
+   "usage": "kubectl create -f FILENAME [options]",
+   "desc": "Create a resource from a file or from stdin.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": true,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create clusterrole",
+   "usage": "kubectl create clusterrole NAME --verb=verb --resource=resource.group [--resource-name=resourcename] [--dry-run=server|client|none] [options]",
+   "desc": "Create a cluster role.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_clusterrole/",
+   "options": [
+    {
+     "flag": "--aggregation-rule",
+     "description": "An aggregation label selector for combining ClusterRoles."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create clusterrolebinding",
+   "usage": "kubectl create clusterrolebinding NAME --clusterrole=NAME [--user=username] [--group=groupname] [--serviceaccount=namespace:serviceaccountname] [--dry-run=server|client|none] [options]",
+   "desc": "Create a cluster role binding for a particular cluster role.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_clusterrolebinding/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create configmap",
+   "usage": "kubectl create configmap NAME [--from-file=[key=]source] [--from-literal=key1=value1] [--dry-run=server|client|none] [options]",
+   "desc": "Create a config map based on a file, directory, or specified literal value.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_configmap/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create cronjob",
+   "usage": "kubectl create cronjob NAME --image=image --schedule='0/5 * * * ?' -- [COMMAND] [args...] [flags] [options]",
+   "desc": "Create a cron job with the specified name.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_cronjob/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create deployment",
+   "usage": "kubectl create deployment NAME --image=image -- [COMMAND] [args...] [options]",
+   "desc": "Create a deployment with the specified name.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_deployment/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create ingress",
+   "usage": "kubectl create ingress NAME --rule=host/path=service:port[,tls[=secret]]  [options]",
+   "desc": "Create an ingress with the specified name.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_ingress/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create job",
+   "usage": "kubectl create job NAME --image=image [--from=cronjob/name] -- [COMMAND] [args...] [options]",
+   "desc": "Create a job with the specified name.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_job/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create namespace",
+   "usage": "kubectl create namespace NAME [--dry-run=server|client|none] [options]",
+   "desc": "Create a namespace with the specified name.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_namespace/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create poddisruptionbudget",
+   "usage": "kubectl create poddisruptionbudget NAME --selector=SELECTOR --min-available=N [--dry-run=server|client|none] [options]",
+   "desc": "Create a pod disruption budget with the specified name, selector, and desired minimum available pods.",
+   "aliases": [],
+   "section": "basics",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_poddisruptionbudget/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create priorityclass",
+   "usage": "kubectl create priorityclass NAME --value=VALUE --global-default=BOOL [--dry-run=server|client|none] [options]",
+   "desc": "Create a priority class with the specified name, value, globalDefault and description.",
+   "aliases": [],
+   "section": "basics",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_priorityclass/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create quota",
+   "usage": "kubectl create quota NAME [--hard=key1=value1,key2=value2] [--scopes=Scope1,Scope2] [--dry-run=server|client|none] [options]",
+   "desc": "Create a resource quota with the specified name, hard limits, and optional scopes.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_quota/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create role",
+   "usage": "kubectl create role NAME --verb=verb --resource=resource.group/subresource [--resource-name=resourcename] [--dry-run=server|client|none] [options]",
+   "desc": "Create a role with single rule.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_role/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create rolebinding",
+   "usage": "kubectl create rolebinding NAME --clusterrole=NAME|--role=NAME [--user=username] [--group=groupname] [--serviceaccount=namespace:serviceaccountname] [--dry-run=server|client|none] [options]",
+   "desc": "Create a role binding for a particular role or cluster role.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_rolebinding/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create secret",
+   "usage": "kubectl create secret (docker-registry | generic | tls) [options]",
+   "desc": "Create a secret with specified type.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": true,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl create secret docker-registry",
+   "usage": "kubectl create secret docker-registry NAME --docker-username=user --docker-password=password --docker-email=email [--docker-server=string] [--from-file=[key=]source] [--dry-run=server|client|none] [options]",
+   "desc": "Create a new secret for use with Docker registries.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret/kubectl_create_secret_docker-registry/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create secret generic",
+   "usage": "kubectl create secret generic NAME [--type=string] [--from-file=[key=]source] [--from-literal=key1=value1] [--dry-run=server|client|none] [options]",
+   "desc": "Create a secret based on a file, directory, or specified literal value.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret/kubectl_create_secret_generic/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create secret tls",
+   "usage": "kubectl create secret tls NAME --cert=path/to/cert/file --key=path/to/key/file [--dry-run=server|client|none] [options]",
+   "desc": "Create a TLS secret from the given public/private key pair.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_secret/kubectl_create_secret_tls/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create service",
+   "usage": "kubectl create service [flags] [options]",
+   "desc": "Create a service using a specified subcommand.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": true,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_service/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl create service clusterip",
+   "usage": "kubectl create service clusterip NAME [--tcp=<port>:<targetPort>] [--dry-run=server|client|none] [options]",
+   "desc": "Create a ClusterIP service with the specified name.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_service/kubectl_create_service_clusterip/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create service externalname",
+   "usage": "kubectl create service externalname NAME --external-name external.name [--dry-run=server|client|none] [options]",
+   "desc": "Create an ExternalName service with the specified name.",
+   "aliases": [],
+   "section": "basics",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_service/kubectl_create_service_externalname/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create service loadbalancer",
+   "usage": "kubectl create service loadbalancer NAME [--tcp=port:targetPort] [--dry-run=server|client|none] [options]",
+   "desc": "Create a LoadBalancer service with the specified name.",
+   "aliases": [],
+   "section": "basics",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_service/kubectl_create_service_loadbalancer/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create service nodeport",
+   "usage": "kubectl create service nodeport NAME [--tcp=port:targetPort] [--dry-run=server|client|none] [options]",
+   "desc": "Create a NodePort service with the specified name.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_service/kubectl_create_service_nodeport/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create serviceaccount",
+   "usage": "kubectl create serviceaccount NAME [--dry-run=server|client|none] [options]",
+   "desc": "Create a service account with the specified name.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_serviceaccount/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl create token",
+   "usage": "kubectl create token SERVICE_ACCOUNT_NAME [options]",
+   "desc": "Request a service account token.",
+   "aliases": [],
+   "section": "basics",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_create/kubectl_create_token/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl expose",
+   "usage": "kubectl expose (-f FILENAME | TYPE NAME) [--port=port] [--protocol=TCP|UDP|SCTP] [--target-port=number-or-name] [--name=name] [--external-ip=external-ip-of-service] [--type=type] [options]",
+   "desc": "Expose a resource as a new Kubernetes service.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_expose/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl run",
+   "usage": "kubectl run NAME --image=image [--env=\"key=value\"] [--port=port] [--dry-run=server|client] [--overrides=inline-json] [--command] -- [COMMAND] [args...] [options]",
+   "desc": "Create and run a particular image in a pod.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_run/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl set",
+   "usage": "kubectl set SUBCOMMAND [options]",
+   "desc": "Configure application resources.",
+   "aliases": [],
+   "section": "workloads",
+   "common": true,
+   "group": true,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl set env",
+   "usage": "kubectl set env RESOURCE/NAME KEY_1=VAL_1 ... KEY_N=VAL_N [options]",
+   "desc": "Update environment variables on a pod template.",
+   "aliases": [],
+   "section": "workloads",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_env/",
+   "options": [
+    {
+     "flag": "--all",
+     "description": "If true, select all resources in the namespace of the specified resource types"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl set image",
+   "usage": "kubectl set image (-f FILENAME | TYPE NAME) CONTAINER_NAME_1=CONTAINER_IMAGE_1 ... CONTAINER_NAME_N=CONTAINER_IMAGE_N [options]",
+   "desc": "Update existing container image(s) of resources.",
+   "aliases": [],
+   "section": "workloads",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_image/",
+   "options": [
+    {
+     "flag": "--all",
+     "description": "Select all resources, in the namespace of the specified resource types"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl set resources",
+   "usage": "kubectl set resources (-f FILENAME | TYPE NAME)  ([--limits=LIMITS & --requests=REQUESTS] [options]",
+   "desc": "Specify compute resource requirements (CPU, memory) for any resource that defines a pod template.  If a pod is successfully scheduled, it is guaranteed the amount of resource requested, but may burst up to its specified limits.",
+   "aliases": [],
+   "section": "workloads",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_resources/",
+   "options": [
+    {
+     "flag": "--all",
+     "description": "Select all resources, in the namespace of the specified resource types"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl set selector",
+   "usage": "kubectl set selector (-f FILENAME | TYPE NAME) EXPRESSIONS [--resource-version=version] [options]",
+   "desc": "Set the selector on a resource. Note that the new selector will overwrite the old selector if the resource had one prior to the invocation of 'set selector'.",
+   "aliases": [],
+   "section": "workloads",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_selector/",
+   "options": [
+    {
+     "flag": "--all",
+     "description": "Select all resources in the namespace of the specified resource types"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl set serviceaccount",
+   "usage": "kubectl set serviceaccount (-f FILENAME | TYPE NAME) SERVICE_ACCOUNT [options]",
+   "desc": "Update the service account of pod template resources.",
+   "aliases": [],
+   "section": "workloads",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_serviceaccount/",
+   "options": [
+    {
+     "flag": "--all",
+     "description": "Select all resources, in the namespace of the specified resource types"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl set subject",
+   "usage": "kubectl set subject (-f FILENAME | TYPE NAME) [--user=username] [--group=groupname] [--serviceaccount=namespace:serviceaccountname] [--dry-run=server|client|none] [options]",
+   "desc": "Update the user, group, or service account in a role binding or cluster role binding.",
+   "aliases": [],
+   "section": "workloads",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_set/kubectl_set_subject/",
+   "options": [
+    {
+     "flag": "--all",
+     "description": "Select all resources, in the namespace of the specified resource types"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl explain",
+   "usage": "kubectl explain TYPE [--recursive=FALSE|TRUE] [--api-version=api-version-group] [--output=plaintext|plaintext-openapiv2] [options]",
+   "desc": "Describe fields and structure of various resources.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_explain/",
+   "options": [
+    {
+     "flag": "--api-version",
+     "description": "Use given api-version (group/version) of the resource."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl get",
+   "usage": "kubectl get [(-o|--output=)json|yaml|name|go-template|go-template-file|template|templatefile|jsonpath|jsonpath-as-json|jsonpath-file|custom-columns|custom-columns-file|wide] (TYPE[.VERSION][.GROUP] [NAME | -l label] | TYPE[.VERSION][.GROUP]/NAME ...) [flags] [options]",
+   "desc": "Display one or many resources.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_get/",
+   "options": [
+    {
+     "flag": "--all-namespaces",
+     "short": "-A",
+     "description": "If present, list the requested object(s) across all namespaces. Namespace in current context is ignored even if specified with --namespace."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl edit",
+   "usage": "kubectl edit (RESOURCE/NAME | -f FILENAME) [options]",
+   "desc": "Edit a resource from the default editor.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_edit/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl delete",
+   "usage": "kubectl delete ([-f FILENAME] | [-k DIRECTORY] | TYPE [(NAME | -l label | --all)]) [options]",
+   "desc": "Delete resources by file names, stdin, resources and names, or by resources and label selector.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_delete/",
+   "options": [
+    {
+     "flag": "--all",
+     "description": "Delete all resources, in the namespace of the specified resource types."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl rollout",
+   "usage": "kubectl rollout SUBCOMMAND [options]",
+   "desc": "Manage the rollout of one or many resources.",
+   "aliases": [],
+   "section": "workloads",
+   "common": true,
+   "group": true,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl rollout history",
+   "usage": "kubectl rollout history (TYPE NAME | TYPE/NAME) [flags] [options]",
+   "desc": "View previous rollout revisions and configurations.",
+   "aliases": [],
+   "section": "workloads",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_history/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl rollout pause",
+   "usage": "kubectl rollout pause RESOURCE [options]",
+   "desc": "Mark the provided resource as paused.",
+   "aliases": [],
+   "section": "workloads",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_pause/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl rollout restart",
+   "usage": "kubectl rollout restart RESOURCE [options]",
+   "desc": "Restart a resource.",
+   "aliases": [],
+   "section": "workloads",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_restart/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl rollout resume",
+   "usage": "kubectl rollout resume RESOURCE [options]",
+   "desc": "Resume a paused resource.",
+   "aliases": [],
+   "section": "workloads",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_resume/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl rollout status",
+   "usage": "kubectl rollout status (TYPE NAME | TYPE/NAME) [flags] [options]",
+   "desc": "Show the status of the rollout.",
+   "aliases": [],
+   "section": "workloads",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_status/",
+   "options": [
+    {
+     "flag": "--filename",
+     "short": "-f",
+     "description": "Filename, directory, or URL to files identifying the resource to get from a server."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl rollout undo",
+   "usage": "kubectl rollout undo (TYPE NAME | TYPE/NAME) [flags] [options]",
+   "desc": "Roll back to a previous rollout.",
+   "aliases": [],
+   "section": "workloads",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_undo/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl scale",
+   "usage": "kubectl scale [--resource-version=version] [--current-replicas=count] --replicas=COUNT (-f FILENAME | TYPE NAME) [options]",
+   "desc": "Set a new size for a deployment, replica set, replication controller, or stateful set.",
+   "aliases": [],
+   "section": "workloads",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_scale/",
+   "options": [
+    {
+     "flag": "--all",
+     "description": "Select all resources in the namespace of the specified resource types"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl autoscale",
+   "usage": "kubectl autoscale (-f FILENAME | TYPE NAME | TYPE/NAME) [--min=MINPODS] --max=MAXPODS [--cpu-percent=CPU] [options]",
+   "desc": "Creates an autoscaler that automatically chooses and sets the number of pods that run in a Kubernetes cluster.",
+   "aliases": [],
+   "section": "workloads",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_autoscale/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl certificate",
+   "usage": "kubectl certificate SUBCOMMAND [options]",
+   "desc": "Modify certificate resources.",
+   "aliases": [],
+   "section": "cluster",
+   "common": false,
+   "group": true,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_certificate/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl certificate approve",
+   "usage": "kubectl certificate approve (-f FILENAME | NAME) [options]",
+   "desc": "Approve a certificate signing request.",
+   "aliases": [],
+   "section": "cluster",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_certificate/kubectl_certificate_approve/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl certificate deny",
+   "usage": "kubectl certificate deny (-f FILENAME | NAME) [options]",
+   "desc": "Deny a certificate signing request.",
+   "aliases": [],
+   "section": "cluster",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_certificate/kubectl_certificate_deny/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl cluster-info",
+   "usage": "kubectl cluster-info [flags] [options]",
+   "desc": "Display addresses of the control plane and services with label kubernetes.io/cluster-service=true. To further debug and diagnose cluster problems, use 'kubectl cluster-info dump'.",
+   "aliases": [],
+   "section": "cluster",
+   "common": true,
+   "group": true,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_cluster-info/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl cluster-info dump",
+   "usage": "kubectl cluster-info dump [flags] [options]",
+   "desc": "Dump cluster information out suitable for debugging and diagnosing cluster problems.  By default, dumps everything to stdout. You can optionally specify a directory with --output-directory.  If you specify a directory, Kubernetes will build a set of files in that directory.  By default, only dumps things in the current namespace and 'kube-system' namespace, but you can switch to a different namespace with the --namespaces flag, or specify --all-namespaces to dump all namespaces.",
+   "aliases": [],
+   "section": "cluster",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_cluster-info/kubectl_cluster-info_dump/",
+   "options": [
+    {
+     "flag": "--all-namespaces",
+     "short": "-A",
+     "description": "If true, dump all namespaces.  If true, --namespaces is ignored."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl top",
+   "usage": "kubectl top [flags] [options]",
+   "desc": "Display resource (CPU/memory) usage.",
+   "aliases": [],
+   "section": "troubleshoot",
+   "common": true,
+   "group": true,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_top/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl top node",
+   "usage": "kubectl top node [NAME | -l label] [options]",
+   "desc": "Display resource (CPU/memory) usage of nodes.",
+   "aliases": [],
+   "section": "troubleshoot",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_top/kubectl_top_node/",
+   "options": [
+    {
+     "flag": "--no-headers",
+     "description": "If present, print output without headers"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl top pod",
+   "usage": "kubectl top pod [NAME | -l label] [options]",
+   "desc": "Display resource (CPU/memory) usage of pods.",
+   "aliases": [],
+   "section": "troubleshoot",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_top/kubectl_top_pod/",
+   "options": [
+    {
+     "flag": "--all-namespaces",
+     "short": "-A",
+     "description": "If present, list the requested object(s) across all namespaces. Namespace in current context is ignored even if specified with --namespace."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl cordon",
+   "usage": "kubectl cordon NODE [options]",
+   "desc": "Mark node as unschedulable.",
+   "aliases": [],
+   "section": "cluster",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_cordon/",
+   "options": [
+    {
+     "flag": "--dry-run",
+     "description": "Must be \"none\", \"server\", or \"client\". If client strategy, only print the object that would be sent, without sending it. If server strategy, submit server-side request without persisting the resource."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl uncordon",
+   "usage": "kubectl uncordon NODE [options]",
+   "desc": "Mark node as schedulable.",
+   "aliases": [],
+   "section": "cluster",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_uncordon/",
+   "options": [
+    {
+     "flag": "--dry-run",
+     "description": "Must be \"none\", \"server\", or \"client\". If client strategy, only print the object that would be sent, without sending it. If server strategy, submit server-side request without persisting the resource."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl drain",
+   "usage": "kubectl drain NODE [options]",
+   "desc": "Drain node in preparation for maintenance.",
+   "aliases": [],
+   "section": "cluster",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_drain/",
+   "options": [
+    {
+     "flag": "--chunk-size",
+     "description": "Return large lists in chunks rather than all at once. Pass 0 to disable. This flag is beta and may change in the future."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl taint",
+   "usage": "kubectl taint NODE NAME KEY_1=VAL_1:TAINT_EFFECT_1 ... KEY_N=VAL_N:TAINT_EFFECT_N [options]",
+   "desc": "Update the taints on one or more nodes.",
+   "aliases": [],
+   "section": "cluster",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_taint/",
+   "options": [
+    {
+     "flag": "--all",
+     "description": "Select all nodes in the cluster"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl describe",
+   "usage": "kubectl describe (-f FILENAME | TYPE [NAME_PREFIX | -l label] | TYPE/NAME) [options]",
+   "desc": "Show details of a specific resource or group of resources.",
+   "aliases": [],
+   "section": "troubleshoot",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_describe/",
+   "options": [
+    {
+     "flag": "--all-namespaces",
+     "short": "-A",
+     "description": "If present, list the requested object(s) across all namespaces. Namespace in current context is ignored even if specified with --namespace."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl logs",
+   "usage": "kubectl logs [-f] [-p] (POD | TYPE/NAME) [-c CONTAINER] [options]",
+   "desc": "Print the logs for a container in a pod or specified resource. If the pod has only one container, the container name is optional.",
+   "aliases": [],
+   "section": "troubleshoot",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_logs/",
+   "options": [
+    {
+     "flag": "--all-containers",
+     "description": "Get all containers' logs in the pod(s)."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl attach",
+   "usage": "kubectl attach (POD | TYPE/NAME) -c CONTAINER [options]",
+   "desc": "Attach to a process that is already running inside an existing container.",
+   "aliases": [],
+   "section": "troubleshoot",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_attach/",
+   "options": [
+    {
+     "flag": "--container",
+     "short": "-c",
+     "description": "Container name. If omitted, use the kubectl.kubernetes.io/default-container annotation for selecting the container to be attached or the first container in the pod will be chosen"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl exec",
+   "usage": "kubectl exec (POD | TYPE/NAME) [-c CONTAINER] [flags] -- COMMAND [args...] [options]",
+   "desc": "Execute a command in a container.",
+   "aliases": [],
+   "section": "troubleshoot",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_exec/",
+   "options": [
+    {
+     "flag": "--container",
+     "short": "-c",
+     "description": "Container name. If omitted, use the kubectl.kubernetes.io/default-container annotation for selecting the container to be attached or the first container in the pod will be chosen"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl port-forward",
+   "usage": "kubectl port-forward TYPE/NAME [options] [LOCAL_PORT:]REMOTE_PORT [...[LOCAL_PORT_N:]REMOTE_PORT_N]",
+   "desc": "Forward one or more local ports to a pod.",
+   "aliases": [],
+   "section": "troubleshoot",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_port-forward/",
+   "options": [
+    {
+     "flag": "--address",
+     "description": "Addresses to listen on (comma separated). Only accepts IP addresses or localhost as a value. When localhost is supplied, kubectl will try to bind on both 127.0.0.1 and ::1 and will fail if neither of these addresses are available to bind."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl proxy",
+   "usage": "kubectl proxy [--port=PORT] [--www=static-dir] [--www-prefix=prefix] [--api-prefix=prefix] [options]",
+   "desc": "Creates a proxy server or application-level gateway between localhost and the Kubernetes API server. It also allows serving static content over specified HTTP path. All incoming data enters through one port and gets forwarded to the remote Kubernetes API server port, except for the path matching the static content path.",
+   "aliases": [],
+   "section": "troubleshoot",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_proxy/",
+   "options": [
+    {
+     "flag": "--accept-hosts",
+     "description": "Regular expression for hosts that the proxy should accept."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl cp",
+   "usage": "kubectl cp <file-spec-src> <file-spec-dest> [options]",
+   "desc": "Copy files and directories to and from containers.",
+   "aliases": [],
+   "section": "troubleshoot",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_cp/",
+   "options": [
+    {
+     "flag": "--container",
+     "short": "-c",
+     "description": "Container name. If omitted, use the kubectl.kubernetes.io/default-container annotation for selecting the container to be attached or the first container in the pod will be chosen"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl auth",
+   "usage": "kubectl auth [flags] [options]",
+   "desc": "Inspect authorization.",
+   "aliases": [],
+   "section": "config",
+   "common": true,
+   "group": true,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl auth can-i",
+   "usage": "kubectl auth can-i VERB [TYPE | TYPE/NAME | NONRESOURCEURL] [options]",
+   "desc": "Check whether an action is allowed.",
+   "aliases": [],
+   "section": "config",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_can-i/",
+   "options": [
+    {
+     "flag": "--all-namespaces",
+     "short": "-A",
+     "description": "If true, check the specified action in all namespaces."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl auth reconcile",
+   "usage": "kubectl auth reconcile -f FILENAME [options]",
+   "desc": "Reconciles rules for RBAC role, role binding, cluster role, and cluster role binding objects.",
+   "aliases": [],
+   "section": "config",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_reconcile/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl auth whoami",
+   "usage": "kubectl auth whoami [options]",
+   "desc": "Experimental: Check who you are and your attributes (groups, extra).",
+   "aliases": [],
+   "section": "config",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_auth/kubectl_auth_whoami/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl debug",
+   "usage": "kubectl debug (POD | TYPE[[.VERSION].GROUP]/NAME) [ -- COMMAND [args...] ] [options]",
+   "desc": "Debug cluster resources using interactive debugging containers.",
+   "aliases": [],
+   "section": "troubleshoot",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_debug/",
+   "options": [
+    {
+     "flag": "--arguments-only",
+     "description": "If specified, everything after -- will be passed to the new container as Args instead of Command."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl events",
+   "usage": "kubectl events [(-o|--output=)json|yaml|name|go-template|go-template-file|template|templatefile|jsonpath|jsonpath-as-json|jsonpath-file] [--for TYPE/NAME] [--watch] [--types=Normal,Warning] [options]",
+   "desc": "Display events.",
+   "aliases": [],
+   "section": "troubleshoot",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_events/",
+   "options": [
+    {
+     "flag": "--all-namespaces",
+     "short": "-A",
+     "description": "If present, list the requested object(s) across all namespaces. Namespace in current context is ignored even if specified with --namespace."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl diff",
+   "usage": "kubectl diff -f FILENAME [options]",
+   "desc": "Diff configurations specified by file name or stdin between the current online configuration, and the configuration as it would be if applied.",
+   "aliases": [],
+   "section": "advanced",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_diff/",
+   "options": [
+    {
+     "flag": "--concurrency",
+     "description": "Number of objects to process in parallel when diffing against the live version. Larger number = faster, but more memory, I/O and CPU over that shorter period of time."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl apply",
+   "usage": "kubectl apply (-f FILENAME | -k DIRECTORY) [options]",
+   "desc": "Apply a configuration to a resource by file name or stdin. The resource name must be specified. This resource will be created if it doesn't exist yet. To use 'apply', always create the resource initially with either 'apply' or 'create --save-config'.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": true,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/",
+   "options": [
+    {
+     "flag": "--all",
+     "description": "Select all resources in the namespace of the specified resource types."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl apply edit-last-applied",
+   "usage": "kubectl apply edit-last-applied (RESOURCE/NAME | -f FILENAME) [options]",
+   "desc": "Edit the latest last-applied-configuration annotations of resources from the default editor.",
+   "aliases": [],
+   "section": "basics",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/kubectl_apply_edit-last-applied/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl apply set-last-applied",
+   "usage": "kubectl apply set-last-applied -f FILENAME [options]",
+   "desc": "Set the latest last-applied-configuration annotations by setting it to match the contents of a file. This results in the last-applied-configuration being updated as though 'kubectl apply -f<file> ' was run, without updating any other parts of the object.",
+   "aliases": [],
+   "section": "basics",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/kubectl_apply_set-last-applied/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl apply view-last-applied",
+   "usage": "kubectl apply view-last-applied (TYPE [NAME | -l label] | TYPE/NAME | -f FILENAME) [options]",
+   "desc": "View the latest last-applied-configuration annotations by type/name or file.",
+   "aliases": [],
+   "section": "basics",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_apply/kubectl_apply_view-last-applied/",
+   "options": [
+    {
+     "flag": "--all",
+     "description": "Select all resources in the namespace of the specified resource types"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl patch",
+   "usage": "kubectl patch (-f FILENAME | TYPE NAME) [-p PATCH|--patch-file FILE] [options]",
+   "desc": "Update fields of a resource using strategic merge patch, a JSON merge patch, or a JSON patch.",
+   "aliases": [],
+   "section": "advanced",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_patch/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl replace",
+   "usage": "kubectl replace -f FILENAME [options]",
+   "desc": "Replace a resource by file name or stdin.",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_replace/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl wait",
+   "usage": "kubectl wait ([-f FILENAME] | resource.group/resource.name | resource.group [(-l label | --all)]) [--for=delete|--for condition=available|--for=jsonpath='{}'[=value]] [options]",
+   "desc": "Experimental: Wait for a specific condition on one or many resources.",
+   "aliases": [],
+   "section": "workloads",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_wait/",
+   "options": [
+    {
+     "flag": "--all",
+     "description": "Select all resources in the namespace of the specified resource types"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl kustomize",
+   "usage": "kubectl kustomize DIR [flags] [options]",
+   "desc": "Build a set of KRM resources using a 'kustomization.yaml' file. The DIR argument must be a path to a directory containing 'kustomization.yaml', or a git repository URL with a path suffix specifying same with respect to the repository root. If DIR is omitted, '.' is assumed.",
+   "aliases": [],
+   "section": "advanced",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_kustomize/",
+   "options": [
+    {
+     "flag": "--as-current-user",
+     "description": "use the uid and gid of the command executor to run the function in the container"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl label",
+   "usage": "kubectl label [--overwrite] (-f FILENAME | TYPE NAME) KEY_1=VAL_1 ... KEY_N=VAL_N [--resource-version=version] [options]",
+   "desc": "Update the labels on a resource.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_label/",
+   "options": [
+    {
+     "flag": "--all",
+     "description": "Select all resources, in the namespace of the specified resource types"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl annotate",
+   "usage": "kubectl annotate [--overwrite] (-f FILENAME | TYPE NAME) KEY_1=VAL_1 ... KEY_N=VAL_N [--resource-version=version] [options]",
+   "desc": "Update the annotations on one or more resources.",
+   "aliases": [],
+   "section": "basics",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_annotate/",
+   "options": [
+    {
+     "flag": "--all",
+     "description": "Select all resources, in the namespace of the specified resource types."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl api-resources",
+   "usage": "kubectl api-resources [flags] [options]",
+   "desc": "Print the supported API resources on the server.",
+   "aliases": [],
+   "section": "config",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_api-resources/",
+   "options": [
+    {
+     "flag": "--api-group",
+     "description": "Limit to resources in the specified API group."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl api-versions",
+   "usage": "kubectl api-versions [options]",
+   "desc": "Print the supported API versions on the server, in the form of \"group/version\".",
+   "aliases": [],
+   "section": "config",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_api-versions/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl config",
+   "usage": "kubectl config SUBCOMMAND [options]",
+   "desc": "Modify kubeconfig files using subcommands like \"kubectl config set current-context my-context\".",
+   "aliases": [],
+   "section": "config",
+   "common": true,
+   "group": true,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl config current-context",
+   "usage": "kubectl config current-context [flags] [options]",
+   "desc": "Display the current-context.",
+   "aliases": [],
+   "section": "config",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_current-context/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl config delete-cluster",
+   "usage": "kubectl config delete-cluster NAME [options]",
+   "desc": "Delete the specified cluster from the kubeconfig.",
+   "aliases": [],
+   "section": "config",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_delete-cluster/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl config delete-context",
+   "usage": "kubectl config delete-context NAME [options]",
+   "desc": "Delete the specified context from the kubeconfig.",
+   "aliases": [],
+   "section": "config",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_delete-context/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl config delete-user",
+   "usage": "kubectl config delete-user NAME [options]",
+   "desc": "Delete the specified user from the kubeconfig.",
+   "aliases": [],
+   "section": "config",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_delete-user/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl config get-clusters",
+   "usage": "kubectl config get-clusters [flags] [options]",
+   "desc": "Display clusters defined in the kubeconfig.",
+   "aliases": [],
+   "section": "config",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_get-clusters/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl config get-contexts",
+   "usage": "kubectl config get-contexts [(-o|--output=)name)] [options]",
+   "desc": "Display one or many contexts from the kubeconfig file.",
+   "aliases": [],
+   "section": "config",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_get-contexts/",
+   "options": [
+    {
+     "flag": "--no-headers",
+     "description": "When using the default or custom-column output format, don't print headers (default print headers)."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl config get-users",
+   "usage": "kubectl config get-users [flags] [options]",
+   "desc": "Display users defined in the kubeconfig.",
+   "aliases": [],
+   "section": "config",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_get-users/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl config rename-context",
+   "usage": "kubectl config rename-context CONTEXT_NAME NEW_NAME [options]",
+   "desc": "Renames a context from the kubeconfig file.",
+   "aliases": [],
+   "section": "config",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_rename-context/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl config set",
+   "usage": "kubectl config set PROPERTY_NAME PROPERTY_VALUE [options]",
+   "desc": "Set an individual value in a kubeconfig file.",
+   "aliases": [],
+   "section": "config",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_set/",
+   "options": [
+    {
+     "flag": "--set-raw-bytes",
+     "description": "When writing a []byte PROPERTY_VALUE, write the given string directly without base64 decoding."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl config set-cluster",
+   "usage": "kubectl config set-cluster NAME [--server=server] [--certificate-authority=path/to/certificate/authority] [--insecure-skip-tls-verify=true] [--tls-server-name=example.com] [options]",
+   "desc": "Set a cluster entry in kubeconfig.",
+   "aliases": [],
+   "section": "config",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_set-cluster/",
+   "options": [
+    {
+     "flag": "--certificate-authority",
+     "description": "Path to certificate-authority file for the cluster entry in kubeconfig"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl config set-context",
+   "usage": "kubectl config set-context [NAME | --current] [--cluster=cluster_nickname] [--user=user_nickname] [--namespace=namespace] [options]",
+   "desc": "Set a context entry in kubeconfig.",
+   "aliases": [],
+   "section": "config",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_set-context/",
+   "options": [
+    {
+     "flag": "--cluster",
+     "description": "cluster for the context entry in kubeconfig"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl config set-credentials",
+   "usage": "kubectl config set-credentials NAME [--client-certificate=path/to/certfile] [--client-key=path/to/keyfile] [--token=bearer_token] [--username=basic_user] [--password=basic_password] [--auth-provider=provider_name] [--auth-provider-arg=key=value] [--exec-command=exec_command] [--exec-api-version=exec_api_version] [--exec-arg=arg] [--exec-env=key=value] [options]",
+   "desc": "Set a user entry in kubeconfig.",
+   "aliases": [],
+   "section": "config",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_set-credentials/",
+   "options": [
+    {
+     "flag": "--auth-provider",
+     "description": "Auth provider for the user entry in kubeconfig"
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl config unset",
+   "usage": "kubectl config unset PROPERTY_NAME [options]",
+   "desc": "Unset an individual value in a kubeconfig file.",
+   "aliases": [],
+   "section": "config",
+   "common": false,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_unset/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl config use-context",
+   "usage": "kubectl config use-context CONTEXT_NAME [options]",
+   "desc": "Set the current-context in a kubeconfig file.",
+   "aliases": [],
+   "section": "config",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_use-context/",
+   "options": []
+  },
+  {
+   "cmd": "kubectl config view",
+   "usage": "kubectl config view [flags] [options]",
+   "desc": "Display merged kubeconfig settings or a specified kubeconfig file.",
+   "aliases": [],
+   "section": "config",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_config/kubectl_config_view/",
+   "options": [
+    {
+     "flag": "--allow-missing-template-keys",
+     "description": "If true, ignore any errors in templates when a field or map key is missing in the template. Only applies to golang and jsonpath output formats."
+    }
+   ]
+  },
+  {
+   "cmd": "kubectl version",
+   "usage": "kubectl version [flags] [options]",
+   "desc": "Print the client and server version information for the current context.",
+   "aliases": [],
+   "section": "config",
+   "common": true,
+   "group": false,
+   "url": "https://kubernetes.io/docs/reference/kubectl/generated/kubectl_version/",
+   "options": [
+    {
+     "flag": "--client",
+     "description": "If true, shows client version only (no server required)."
+    }
+   ]
+  }
+ ],
+ "recipes": [
+  {
+   "section": "oneliners",
+   "title": "Everything in a namespace at a glance",
+   "desc": "The common workload and network objects in one list.",
+   "code": "kubectl get all,cm,secret,pvc,ingress -n default",
+   "verify": "kubectl get pods -n default",
+   "see": "the same Pods as in the 'all' list"
+  },
+  {
+   "section": "oneliners",
+   "title": "Generate YAML instead of typing it",
+   "desc": "Any create or run command can print its manifest.",
+   "code": "kubectl create deployment web --image=nginx:alpine --replicas=2 --dry-run=client -o yaml > web.yaml",
+   "verify": "kubectl apply -f web.yaml --dry-run=server",
+   "see": "deployment.apps/web created (server dry run)"
+  },
+  {
+   "section": "oneliners",
+   "title": "Switch the default namespace",
+   "desc": "Stop typing -n on every command.",
+   "code": "kubectl config set-context --current --namespace=shop",
+   "verify": "kubectl config view --minify -o jsonpath='{..namespace}'",
+   "see": "shop"
+  },
+  {
+   "section": "oneliners",
+   "title": "Pod names and their nodes",
+   "desc": "Custom columns are often clearer than -o wide.",
+   "code": "kubectl get pods -o custom-columns=NAME:.metadata.name,NODE:.spec.nodeName,IP:.status.podIP",
+   "verify": "kubectl get pods -o wide",
+   "see": "the same nodes and IPs"
+  },
+  {
+   "section": "oneliners",
+   "title": "Every image running in the cluster",
+   "desc": "jsonpath range over all Pods' containers.",
+   "code": "kubectl get pods -A -o jsonpath='{range .items[*]}{.spec.containers[*].image}{\"\\n\"}{end}' | sort | uniq -c",
+   "verify": "kubectl get deploy -A -o wide",
+   "see": "the IMAGES column agrees"
+  },
+  {
+   "section": "oneliners",
+   "title": "Watch a rollout to the end",
+   "desc": "Blocks until all replicas are updated and ready.",
+   "code": "kubectl set image deploy/web nginx=nginx:1.27-alpine\nkubectl rollout status deploy/web",
+   "verify": "kubectl rollout history deploy/web",
+   "see": "a new revision"
+  },
+  {
+   "section": "oneliners",
+   "title": "Restart all Pods of a Deployment",
+   "desc": "A rolling restart, e.g. after changing a ConfigMap used as env.",
+   "code": "kubectl rollout restart deploy/web",
+   "verify": "kubectl get pods -l app=web",
+   "see": "fresh AGE on every Pod"
+  },
+  {
+   "section": "oneliners",
+   "title": "A throwaway shell inside the cluster",
+   "desc": "Test DNS and Services from a Pod that cleans itself up.",
+   "code": "kubectl run tmp --rm -it --image=busybox:1.36 --restart=Never -- sh",
+   "verify": "kubectl get pod tmp",
+   "see": "NotFound after you exit"
+  },
+  {
+   "section": "oneliners",
+   "title": "Copy a file out of a Pod",
+   "desc": "kubectl cp needs tar inside the container.",
+   "code": "kubectl cp web-7d9f:/etc/nginx/nginx.conf ./nginx.conf",
+   "verify": "ls -l nginx.conf",
+   "see": "the file is here"
+  },
+  {
+   "section": "oneliners",
+   "title": "Decode a Secret",
+   "desc": "Values are only base64 in the API.",
+   "code": "kubectl get secret db -o jsonpath='{.data.password}' | base64 -d",
+   "verify": "kubectl describe secret db",
+   "see": "password: N bytes (value hidden)"
+  },
+  {
+   "section": "rescue",
+   "title": "Pod stuck in CrashLoopBackOff",
+   "desc": "Read the crashed run's output and the exit code.",
+   "code": "kubectl logs POD --previous\nkubectl describe pod POD | grep -A5 'Last State'",
+   "verify": "kubectl get pod POD",
+   "see": "RESTARTS stops climbing after the fix"
+  },
+  {
+   "section": "rescue",
+   "title": "Pod stuck in Pending",
+   "desc": "The scheduler says why in the events.",
+   "code": "kubectl describe pod POD | tail -5",
+   "verify": "kubectl get events --field-selector reason=FailedScheduling",
+   "see": "Insufficient cpu/memory, untolerated taint or selector mismatch"
+  },
+  {
+   "section": "rescue",
+   "title": "ImagePullBackOff",
+   "desc": "Fix the image reference on the controller, not the Pod.",
+   "code": "kubectl describe pod POD | grep -E 'Image:|Failed'\nkubectl set image deploy/web web=nginx:alpine",
+   "verify": "kubectl rollout status deploy/web",
+   "see": "successfully rolled out"
+  },
+  {
+   "section": "rescue",
+   "title": "Roll back a bad deployment",
+   "desc": "Return to the previous ReplicaSet.",
+   "code": "kubectl rollout history deploy/web\nkubectl rollout undo deploy/web",
+   "verify": "kubectl rollout status deploy/web",
+   "see": "successfully rolled out"
+  },
+  {
+   "section": "rescue",
+   "title": "Service has no endpoints",
+   "desc": "Compare the selector with the Pods' labels.",
+   "code": "kubectl describe svc web | grep -E 'Selector|Endpoints'\nkubectl get pods --show-labels",
+   "verify": "kubectl get endpointslices -l kubernetes.io/service-name=web",
+   "see": "Pod IPs listed"
+  },
+  {
+   "section": "rescue",
+   "title": "Forbidden: cannot list resource",
+   "desc": "Grant exactly the missing verb, then check.",
+   "code": "kubectl create role pod-reader --verb=get,list,watch --resource=pods\nkubectl create rolebinding app-reads --role=pod-reader --serviceaccount=default:app",
+   "verify": "kubectl auth can-i list pods --as=system:serviceaccount:default:app",
+   "see": "yes"
+  },
+  {
+   "section": "rescue",
+   "title": "Namespace stuck in Terminating",
+   "desc": "Something inside still has a finalizer; find it first.",
+   "code": "kubectl api-resources --verbs=list --namespaced -o name | xargs -n1 kubectl get -n stuck --ignore-not-found --show-kind",
+   "verify": "kubectl get ns stuck -o jsonpath='{.status.conditions}'",
+   "see": "which content or finalizer blocks deletion"
+  },
+  {
+   "section": "rescue",
+   "title": "Free a node for maintenance",
+   "desc": "Cordon and evict, respecting PodDisruptionBudgets.",
+   "code": "kubectl drain NODE --ignore-daemonsets --delete-emptydir-data\n# ... maintenance ...\nkubectl uncordon NODE",
+   "verify": "kubectl get nodes",
+   "see": "Ready, no SchedulingDisabled"
+  },
+  {
+   "section": "rescue",
+   "title": "OOMKilled container",
+   "desc": "Confirm, then raise the limit or fix the leak.",
+   "code": "kubectl describe pod POD | grep -B2 -A3 OOMKilled\nkubectl set resources deploy/web --limits=memory=256Mi",
+   "verify": "kubectl get pods -l app=web",
+   "see": "RESTARTS stays put"
+  },
+  {
+   "section": "rescue",
+   "title": "Debug a container without a shell",
+   "desc": "Attach an ephemeral container with tools.",
+   "code": "kubectl debug -it POD --image=busybox:1.36 --target=main",
+   "verify": "kubectl get pod POD -o jsonpath='{.spec.ephemeralContainers[*].name}'",
+   "see": "the debugger container's name"
+  },
+  {
+   "section": "inspect",
+   "title": "Newest events first",
+   "desc": "The quickest overview of what just happened.",
+   "code": "kubectl get events --sort-by=.lastTimestamp | tail -20",
+   "verify": "kubectl get events --field-selector type=Warning",
+   "see": "only the problems"
+  },
+  {
+   "section": "inspect",
+   "title": "What can this ServiceAccount do?",
+   "desc": "Impersonate it and list permissions.",
+   "code": "kubectl auth can-i --list --as=system:serviceaccount:default:app",
+   "verify": "kubectl get rolebindings -o wide",
+   "see": "the bindings that grant those rules"
+  },
+  {
+   "section": "inspect",
+   "title": "Read the docs for any field",
+   "desc": "Offline API documentation from the cluster.",
+   "code": "kubectl explain deployment.spec.strategy.rollingUpdate",
+   "verify": "kubectl explain deployment.spec --recursive | head -30",
+   "see": "the field tree"
+  },
+  {
+   "section": "inspect",
+   "title": "Which Pods does a Service send traffic to?",
+   "desc": "EndpointSlices list the ready Pod IPs.",
+   "code": "kubectl get endpointslices -l kubernetes.io/service-name=web -o wide",
+   "verify": "kubectl get pods -l app=web -o wide",
+   "see": "the same IPs"
+  },
+  {
+   "section": "inspect",
+   "title": "What would apply change?",
+   "desc": "A diff against the live objects before you apply.",
+   "code": "kubectl diff -f web.yaml",
+   "verify": "kubectl apply -f web.yaml --dry-run=server",
+   "see": "configured or unchanged"
+  },
+  {
+   "section": "inspect",
+   "title": "Resource requests on a node",
+   "desc": "How full the node is, by requests.",
+   "code": "kubectl describe node NODE | grep -A8 'Allocated resources'",
+   "verify": "kubectl get pods -A -o wide --field-selector spec.nodeName=NODE",
+   "see": "the Pods counted there"
+  },
+  {
+   "section": "inspect",
+   "title": "A Pod's QoS class and restarts",
+   "desc": "Two fields that explain many evictions and crashes.",
+   "code": "kubectl get pods -o custom-columns=NAME:.metadata.name,QOS:.status.qosClass,RESTARTS:.status.containerStatuses[0].restartCount",
+   "verify": "kubectl describe pod POD | grep QoS",
+   "see": "Guaranteed, Burstable or BestEffort"
+  },
+  {
+   "section": "inspect",
+   "title": "Who owns this Pod?",
+   "desc": "Follow ownerReferences up to the Deployment.",
+   "code": "kubectl get pod POD -o jsonpath='{.metadata.ownerReferences[0].kind}/{.metadata.ownerReferences[0].name}'",
+   "verify": "kubectl get rs -o wide",
+   "see": "the ReplicaSet and its Deployment"
+  },
+  {
+   "section": "inspect",
+   "title": "Every resource type and its short name",
+   "desc": "What kubectl get accepts.",
+   "code": "kubectl api-resources -o wide | head -40",
+   "verify": "kubectl api-resources --namespaced=false",
+   "see": "cluster-wide kinds like nodes and PVs"
+  },
+  {
+   "section": "inspect",
+   "title": "Helm releases and their values",
+   "desc": "What's installed and how it was configured.",
+   "code": "helm list -A\nhelm get values RELEASE -n NAMESPACE",
+   "verify": "helm history RELEASE -n NAMESPACE",
+   "see": "revisions with status"
+  }
+ ]
+}
