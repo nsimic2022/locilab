@@ -8,7 +8,7 @@ if [ -f .env ]; then set -a; . ./.env; set +a; fi
 
 OLLAMA_URL="${OLLAMA_URL:-http://127.0.0.1:11434}"
 OLLAMA_MODEL="${OLLAMA_MODEL:-qwen3:1.7b}"
-PROFILES=(docker)   # phase 2 adds k8s, phase 3 adds openshift
+PROFILES=(docker)   # sandboxes come per module; more kinds arrive with later towers
 
 usage() {
   cat <<EOF
@@ -25,12 +25,11 @@ Usage: ./lab <command> [options]
                     use an existing Ollama, e.g. ./lab connect 192.168.1.50
                     (picks its first qwen model unless you name one; saved in .env)
   doctor            check that everything the lab needs is in place
-  start <profile>   start the platform and one lab profile
-                    profiles: ${PROFILES[*]}   (k8s, openshift: coming in later phases)
+  start             start the platform, the sandbox controller and the lab engine
   stop              stop everything
   status            show containers, Ollama and model status
-  reset [--full]    remove lab containers, networks and volumes (--full: images too)
-  logs [service]    follow logs (platform, toolbox, dind)
+  reset [--full]    remove the current sandbox (--full: also cached images)
+  logs [service]    follow logs (platform, toolbox, engine)
   open              print the URLs
 
 LLM: $OLLAMA_MODEL at $OLLAMA_URL    Platform: http://localhost:4321
@@ -324,7 +323,7 @@ EOT
   OLLAMA_URL="$url"; OLLAMA_MODEL="$model"
   c_ok "Using $model at $url (saved in .env)"
   if have docker && compose ps -q platform 2>/dev/null | grep -q .; then
-    echo "  Apply it to the running lab: ./lab start docker"
+    echo "  Apply it to the running lab: ./lab start"
   fi
 }
 
@@ -378,8 +377,8 @@ cmd_install() {
   c_step "Done"
   if [ -z "$ollama_url" ] && ! is_remote_ollama; then gpu_report || true; fi
   [ "$ADDED_TO_GROUP" = 1 ] && c_warn "You were added to the docker group. Log out and back in (or run: newgrp docker) to use docker without sudo."
-  [ "$NEEDS_REBOOT" = 1 ] && c_warn "Reboot to load the NVIDIA driver, then run: ./lab start docker"
-  [ "$NEEDS_REBOOT" = 1 ] || echo "Next: ./lab start docker"
+  [ "$NEEDS_REBOOT" = 1 ] && c_warn "Reboot to load the NVIDIA driver, then run: ./lab start"
+  [ "$NEEDS_REBOOT" = 1 ] || echo "Next: ./lab start"
 }
 
 # ---------- commands ----------
@@ -389,25 +388,20 @@ case "$cmd" in
   install) cmd_install "$@" ;;
   connect) cmd_connect "$@" ;;
   start)
-    profile="${1:-docker}"
-    case "$profile" in
-      docker) ;;
-      k8s|openshift) echo "Profile '$profile' arrives in a later phase."; exit 1 ;;
-      *) echo "Unknown profile '$profile'"; usage; exit 1 ;;
-    esac
     have docker || die "Docker is not installed. Run: ./lab install"
     pick_docker
     $DOCKER info >/dev/null 2>&1 || die "Cannot reach the Docker daemon. Run: ./lab install (or: systemctl start docker)"
-    compose --profile "$profile" up -d --build --remove-orphans
+    compose up -d --build --remove-orphans
     echo
     check_ollama || true
     echo
-    echo "Loci Lab is up: http://localhost:4321   (profile: $profile)"
+    echo "Loci Lab is up: http://localhost:4321"
+    echo "The first start builds the sandbox image in the background (1-3 min); the first Start button waits for it."
     ;;
   stop)
-    pick_docker; compose --profile docker down ;;
+    pick_docker; compose down ;;
   status)
-    pick_docker; compose --profile docker ps; echo; check_ollama || true ;;
+    pick_docker; compose ps; echo; check_ollama || true ;;
   doctor)
     ok=1
     pick_docker
@@ -427,7 +421,7 @@ case "$cmd" in
     fi
     check_ollama || ok=0
     is_remote_ollama || gpu_report || true
-    if [ "$ok" = 1 ]; then echo "All good. Next: ./lab start docker"
+    if [ "$ok" = 1 ]; then echo "All good. Next: ./lab start"
     else echo; echo "Fix the items marked [!]. Most are handled by: ./lab install"; exit 1; fi
     ;;
   reset)
@@ -436,7 +430,7 @@ case "$cmd" in
       | grep -q reset-done && echo "Lab reset." || die "Reset failed: is the lab running?"
     ;;
   logs)
-    pick_docker; compose --profile docker logs -f ${1:-} ;;
+    pick_docker; compose logs -f ${1:-} ;;
   open)
     echo "Platform: http://localhost:4321"
     echo "Terminal: http://localhost:7681"

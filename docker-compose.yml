@@ -1,11 +1,11 @@
 # Loci Lab
-#   platform  - the learning app (http://localhost:4321), on the host network so it
-#               can reach your existing Ollama at 127.0.0.1:11434 without changing it
-#   toolbox   - the machine you practise on: web terminal (7681) + exec API (7700)
-#   dind      - an isolated Docker daemon for the Docker module (profile: docker),
-#               so lab containers never touch the containers on your own machine
+#   platform  - the learning app (http://localhost:4321). Host network, so it reaches
+#               an Ollama on this machine or anywhere on your LAN (see ./lab connect)
+#   toolbox   - sandbox controller (7700) + web terminal (7681)
+#   engine    - an isolated Docker daemon. Every lesson or task gets a FRESH sandbox
+#               container inside it; nothing touches the containers on your machine.
 #
-# Start with ./lab start docker   (see README.md)
+# Start with ./lab start   (see README.md)
 
 name: loci-lab
 
@@ -29,26 +29,24 @@ services:
     build: ./toolbox
     hostname: lab
     environment:
-      DOCKER_HOST: "tcp://dind:2375"
+      DOCKER_HOST: "tcp://engine:2375"
     ports:
-      # 127.0.0.1 only: the exec API runs any command it receives.
+      # 127.0.0.1 only: the controller runs any command it receives.
       - "127.0.0.1:7681:7681"
       - "127.0.0.1:7700:7700"
     volumes:
-      - workspace:/workspace
+      - ./sandboxes:/opt/sandboxes:ro
+    depends_on: [engine]
     networks: [lab]
     restart: unless-stopped
 
-  dind:
+  engine:
     image: docker:27-dind
-    profiles: ["docker"]
     privileged: true
     environment:
       DOCKER_TLS_CERTDIR: ""   # plain TCP on 2375, reachable only inside the lab network
     volumes:
-      - dind-data:/var/lib/docker
-      # Same path as in the toolbox, so `-v /workspace/...` bind mounts resolve.
-      - workspace:/workspace
+      - engine-data:/var/lib/docker   # sandbox images + registry mirror cache survive restarts
     networks: [lab]
     restart: unless-stopped
 
@@ -56,5 +54,4 @@ networks:
   lab: {}
 
 volumes:
-  workspace: {}
-  dind-data: {}
+  engine-data: {}

@@ -1,0 +1,8 @@
+{
+  "description": "A fresh Docker host (Docker-in-Docker) with the practice files in /workspace.",
+  "privileged": true,
+  "mirror": true,
+  "ready": "docker info >/dev/null 2>&1",
+  "readyTimeout": 60,
+  "snapshot": "echo '## containers'; docker ps -a --format '{{.Names}}  {{.Image}}  {{.Status}}  {{.Ports}}'; echo '## images'; docker images --format '{{.Repository}}:{{.Tag}}'; echo '## volumes'; docker volume ls -q; echo '## networks'; docker network ls --format '{{.Name}}' | grep -vE '^(bridge|host|none)$'"
+}

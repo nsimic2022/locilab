@@ -5,35 +5,39 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Loci Lab</title>
   <link rel="stylesheet" href="/styles.css">
+  <script type="importmap">{ "imports": { "three": "/vendor/three.module.min.js" } }</script>
 </head>
 <body>
   <header class="top">
-    <a class="brand" href="#/">
+    <a class="brand" href="#/" title="Library">
       <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
-        <rect x="3" y="3" width="26" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="2.5"/>
-        <path d="M3 14h12M15 3v20M15 23h14M21 14v9" fill="none" stroke="currentColor" stroke-width="2.5"/>
-        <circle cx="9" cy="9" r="2.6" fill="var(--path)"/>
+        <path d="M16 3 L22 9 H10Z M8 10 H24 V15 H8Z M5 16 H27 V22 H5Z M2 23 H30 V29 H2Z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+        <circle cx="16" cy="12.5" r="1.8" fill="var(--path)"/>
       </svg>
       <span>Loci Lab</span>
     </a>
-    <nav class="crumbs" id="crumbs"></nav>
+    <button class="btn ghost small" id="back" type="button" title="Back up one level (Esc)">← Back</button>
+    <nav class="crumbs" id="crumbs" aria-label="Where you are"></nav>
     <div class="status" id="status" title="Lab status">
-      <span class="dot" id="st-toolbox"></span><span class="st-label">Lab</span>
+      <span class="dot" id="st-toolbox"></span><span class="st-label" id="st-lab-label">Lab</span>
       <span class="dot" id="st-llm"></span><span class="st-label" id="st-llm-label">LLM</span>
     </div>
-    <button class="btn ghost" id="term-toggle" type="button">Terminal</button>
+    <button class="btn ghost small" id="term-toggle" type="button" title="Show or hide the terminal">Terminal</button>
   </header>
 
-  <main id="view" class="view"></main>
-
-  <aside class="drawer" id="drawer" aria-hidden="true">
-    <div class="drawer-head">
-      <strong>Terminal</strong>
-      <span class="muted small">bash in the toolbox · containers publish to <code>http://dind:&lt;port&gt;</code></span>
-      <button class="btn ghost" id="term-close" type="button">Close</button>
-    </div>
-    <iframe id="term-frame" title="Lab terminal"></iframe>
-  </aside>
+  <div class="split" id="split">
+    <main id="view" class="view"></main>
+    <div class="resizer" id="resizer" role="separator" aria-orientation="vertical" title="Drag to resize"></div>
+    <aside class="termpane" id="termpane" aria-label="Sandbox terminal">
+      <div class="term-head">
+        <span class="dot" id="st-sbx"></span>
+        <strong id="term-title">Sandbox</strong>
+        <span class="muted small" id="term-sub">no sandbox yet</span>
+        <button class="btn ghost small" id="term-reload" type="button" title="Reconnect the terminal">Reconnect</button>
+      </div>
+      <iframe id="term-frame" title="Sandbox terminal"></iframe>
+    </aside>
+  </div>
 
   <div class="toast" id="toast" role="status"></div>
   <script src="/app.js" type="module"></script>

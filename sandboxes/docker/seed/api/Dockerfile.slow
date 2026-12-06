@@ -1,0 +1,6 @@
+# Cache-unfriendly on purpose: every code change reinstalls the "dependencies".
+FROM python:3.12-alpine
+WORKDIR /app
+COPY . .
+RUN apk add --no-cache curl
+CMD ["python", "app.py"]
