@@ -87,11 +87,30 @@ const store = {
 };
 
 // ---------- data ----------
-const cache = { modules: {}, progress: {} };
+const cache = { modules: {}, progress: {}, custom: {} };
 async function getModule(id) {
-  if (!cache.modules[id]) cache.modules[id] = index(await api(`modules/${id}`));
+  if (!cache.modules[id]) {
+    const [mod, custom] = await Promise.all([api(`modules/${id}`), api(`custom/${id}`).catch(() => ({ spots: {} }))]);
+    cache.custom[id] = custom;
+    cache.modules[id] = applyCustom(index(mod), custom);
+  }
   return cache.modules[id];
 }
+// Your own image, name and text on a binding place replace the given ones everywhere.
+function applyCustom(m, c) {
+  for (const { lesson: l } of m._lessons) {
+    l._orig ||= { object: l.object };
+    const u = c.spots?.[l.id] || {};
+    l.object = u.object || l._orig.object;
+    l.image = u.image ? `/api/custom-img/${m.id}/${u.image}` : null;
+    l.mine = u.text || "";
+    l.only = !!(u.only && u.text);
+    l.custom = !!(u.object || u.image || u.text);
+  }
+  return m;
+}
+// The picture of an object: yours if you added one, otherwise the drawn icon.
+const pic = (l, size) => (l.image ? `<img class="own-pic" src="${esc(l.image)}" width="${size}" height="${size}" alt="${esc(l.object)}" loading="lazy">` : iconSVG(l.icon, l.colors, size));
 // Flatten the tower: every lesson knows its level, apartment and room, in walking order.
 function index(m) {
   m._lessons = [];
@@ -372,7 +391,7 @@ async function renderApartment(id, aptId) {
       <nav class="side-list" aria-label="Objects in walking order">${ap.rooms
         .map(
           (room) => `<div class="room-col"><h3>${esc(room.name)}</h3>${(room.spots || [])
-            .map((l) => `<a href="#/t/${esc(id)}/l/${esc(l.id)}"><span class="num-badge">${num(m, l)}</span>${iconSVG(l.icon, l.colors, 26)}<span>${esc(l.object)}</span><span class="mark ${lessonState(p, l)}" style="margin-left:auto">${starred(p, l) ? "★" : ""}${lessonDone(p, l) ? " ✓" : ""}</span></a>`)
+            .map((l) => `<a href="#/t/${esc(id)}/l/${esc(l.id)}"><span class="num-badge">${num(m, l)}</span>${pic(l, 26)}<span>${esc(l.object)}</span><span class="mark ${lessonState(p, l)}" style="margin-left:auto">${starred(p, l) ? "★" : ""}${lessonDone(p, l) ? " ✓" : ""}</span></a>`)
             .join("")}</div>`
         )
         .join("")}</nav>
@@ -401,10 +420,10 @@ async function renderLesson(id, lessonId) {
   const sk = (s) => `${l.id}|${s}`;
   view.innerHTML = `
     <section class="lesson-head">
-      <div class="pic">${iconSVG(l.icon, l.colors, 92)}<span class="num-badge big">${num(m, l)}</span>${starred(p, l) ? '<span class="pic-star">★</span>' : ""}</div>
+      <div class="pic">${pic(l, 92)}<span class="num-badge big">${num(m, l)}</span>${starred(p, l) ? '<span class="pic-star">★</span>' : ""}</div>
       <div>
         <span class="kicker">${esc(ap.name)} · ${esc(room.name)} · object ${x.n + 1 - m._lessons.findIndex((y) => y.ap === ap)} of ${ap.rooms.reduce((n, r) => n + (r.spots || []).length, 0)}</span>
-        <h1>${esc(l.object)}</h1>
+        <div class="title-row"><h1>${esc(l.object)}</h1><button class="btn ghost small" id="make-mine" type="button" title="Use your own image, name or text on this place">✎ ${l.custom ? "Edit my version" : "Make it yours"}</button></div>
         <div class="concept-line">${rich(l.concept)}</div>
       </div>
     </section>
@@ -437,17 +456,19 @@ async function renderLesson(id, lessonId) {
   };
   const nextBtn = (label = "Next step") => `<div class="nav-steps"><span></span><button class="btn" id="next" type="button">${label} →</button></div>`;
   const ctx = { m, p, l, x, id, host: $("#step"), markDone, goNext, nextBtn, rerender: () => renderLesson(id, lessonId) };
+  $("#make-mine").onclick = () => openCustomizer(m, l, () => renderLesson(id, lessonId));
   [stepVisualize, stepLearn, stepCards, stepPractice, stepExplain][ls.step](ctx);
   $("#next")?.addEventListener("click", goNext);
 }
 
 function stepVisualize({ l, host, nextBtn, rerender, markDone }) {
-  const senses = l.senses || [];
+  const senses = l.only ? [] : l.senses || [];
   const shown = senses.slice(0, ls.sense);
   const all = ls.sense >= senses.length;
   host.innerHTML = `
     <h2>Visualize</h2>
     <p class="muted small">Close your eyes after each line and feel it before you go on. One object, one concept: every sense below points to the same thing.</p>
+    ${l.mine ? `<div class="mine"><b>Your picture</b><span>${esc(l.mine)}</span></div>` : ""}
     <div class="senses">${shown.map((s) => `<div class="sense" style="--c:${SENSE_COLOR[s.sense] || "var(--line)"}"><b>${SENSE_LABEL[s.sense] || esc(s.sense)}</b><span>${rich(s.text)}</span></div>`).join("")}</div>
     ${all ? `<div class="link-line">${rich(l.link)}</div>` : ""}
     <div class="row">${
@@ -738,9 +759,9 @@ async function renderWalk(id, aptId) {
     const { l, room } = items[st.i];
     const front = st.reverse
       ? `<div class="concept-line">${rich(l.concept)}</div><p class="muted">Which object in the ${esc(room.name.toLowerCase())} holds this? See it, hear it, feel it.</p>`
-      : `<span class="num-badge big">${num(m, l)}</span>${iconSVG(l.icon, l.colors, 120)}<div class="big">${esc(l.object)}</div><p class="muted">You are in the ${esc(room.name.toLowerCase())}. What does this object hold?</p>`;
+      : `<span class="num-badge big">${num(m, l)}</span>${pic(l, 120)}<div class="big">${esc(l.object)}</div><p class="muted">You are in the ${esc(room.name.toLowerCase())}. What does this object hold?</p>`;
     const back = st.reverse
-      ? `${iconSVG(l.icon, l.colors, 120)}<div class="big">${esc(l.object)}</div><div>${rich(l.link)}</div>`
+      ? `${pic(l, 120)}<div class="big">${esc(l.object)}</div>${l.mine ? `<div class="mine">${esc(l.mine)}</div>` : ""}<div>${rich(l.link)}</div>`
       : `<div class="concept-line">${rich(l.concept)}</div><div>${rich(l.link)}</div>`;
     view.innerHTML = `<div class="center">
       <div class="row" style="justify-content:space-between"><span class="muted">${esc(ap.name)} · object ${st.i + 1} of ${items.length}</span>
@@ -769,7 +790,7 @@ async function renderReview(id) {
     }
     const c = queue[i];
     view.innerHTML = `<div class="center"><div class="progress"><span style="width:${(i / queue.length) * 100}%"></span></div>
-      <div class="row">${iconSVG(c.x.lesson.icon, c.x.lesson.colors, 48)}<span class="muted small">${i + 1} / ${queue.length} · ${esc(c.x.ap.name)} · ${esc(c.x.room.name)} · ${esc(c.x.lesson.object)}</span></div>
+      <div class="row">${pic(c.x.lesson, 48)}<span class="muted small">${i + 1} / ${queue.length} · ${esc(c.x.ap.name)} · ${esc(c.x.room.name)} · ${esc(c.x.lesson.object)}</span></div>
       ${cardHTML(c, reveal)}</div>`;
     $("#reveal")?.addEventListener("click", () => ((reveal = true), draw()));
     view.querySelectorAll("[data-g]").forEach(
@@ -785,6 +806,125 @@ async function renderReview(id) {
     );
   };
   draw();
+}
+
+// ---------- make a binding place yours ----------
+// Shrink an image file to at most 640 px and return it as a data URL (WebP, else JPEG).
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    if (!/^image\/(png|jpeg|webp|gif|bmp|avif)$/.test(file.type)) return reject(new Error("Use a PNG, JPEG, WebP or GIF image"));
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 640 / Math.max(img.width, img.height));
+      const cv = document.createElement("canvas");
+      cv.width = Math.max(1, Math.round(img.width * k));
+      cv.height = Math.max(1, Math.round(img.height * k));
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url);
+      let out = cv.toDataURL("image/webp", 0.86);
+      if (!out.startsWith("data:image/webp")) out = cv.toDataURL("image/jpeg", 0.88);
+      resolve(out);
+    };
+    img.onerror = () => (URL.revokeObjectURL(url), reject(new Error("That file could not be read as an image")));
+    img.src = url;
+  });
+}
+
+function openCustomizer(m, l, onSaved) {
+  const u = cache.custom[m.id]?.spots?.[l.id] || {};
+  let image; // undefined = unchanged, null = remove, string = new data URL
+  const dlg = document.createElement("dialog");
+  dlg.className = "customizer";
+  dlg.innerHTML = `
+    <form method="dialog">
+      <h2>Make this place yours</h2>
+      <p class="muted small">Place ${num(m, l)} binds: <strong>${rich(l.concept)}</strong>. Your own image and words stick better than ours. You can always restore the original.</p>
+      <div class="cz-grid">
+        <div class="cz-drop" id="cz-drop" tabindex="0" title="Drop an image, paste one, or click to choose">
+          <div id="cz-prev">${pic(l, 160)}</div>
+          <span class="muted small">Drop an image here, paste with Ctrl+V, or click to choose</span>
+          <input type="file" id="cz-file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+        </div>
+        <div class="cz-fields">
+          <label>Object name<input id="cz-name" maxlength="60" value="${esc(u.object || "")}" placeholder="${esc(l._orig.object)}"></label>
+          <label>Your picture in words
+            <textarea id="cz-text" maxlength="800" rows="6" placeholder="What do you see, hear, smell, feel? Make it vivid, odd, personal, and tie it to: ${esc(l.concept)}">${esc(u.text || "")}</textarea></label>
+          <label class="cz-check"><input type="checkbox" id="cz-only" ${u.only ? "checked" : ""}> Show only my words (hide the given senses)</label>
+        </div>
+      </div>
+      <p class="errors" id="cz-err" hidden></p>
+      <div class="row cz-actions">
+        <button class="btn ghost small" id="cz-rmimg" type="button" ${u.image ? "" : "hidden"}>Remove my image</button>
+        ${l.custom ? `<button class="btn ghost small" id="cz-restore" type="button">Restore original</button>` : ""}
+        <span style="flex:1"></span>
+        <button class="btn ghost" value="cancel">Cancel</button>
+        <button class="btn" id="cz-save" type="button">Save</button>
+      </div>
+    </form>`;
+  document.body.appendChild(dlg);
+  dlg.addEventListener("close", () => dlg.remove());
+  const err = (msg) => {
+    const e = $("#cz-err", dlg);
+    e.textContent = msg || "";
+    e.hidden = !msg;
+  };
+  const take = async (file) => {
+    if (!file) return;
+    try {
+      err("");
+      image = await shrinkImage(file);
+      $("#cz-prev", dlg).innerHTML = `<img class="own-pic" src="${image}" width="160" height="160" alt="">`;
+      $("#cz-rmimg", dlg).hidden = false;
+    } catch (e) {
+      err(e.message);
+    }
+  };
+  const drop = $("#cz-drop", dlg);
+  drop.onclick = () => $("#cz-file", dlg).click();
+  drop.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), $("#cz-file", dlg).click());
+  $("#cz-file", dlg).onchange = (e) => take(e.target.files[0]);
+  drop.ondragover = (e) => (e.preventDefault(), drop.classList.add("over"));
+  drop.ondragleave = () => drop.classList.remove("over");
+  drop.ondrop = (e) => (e.preventDefault(), drop.classList.remove("over"), take(e.dataTransfer.files[0]));
+  dlg.addEventListener("paste", (e) => {
+    const f = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith("image/"));
+    if (f) e.preventDefault(), take(f);
+  });
+  $("#cz-rmimg", dlg).onclick = () => {
+    image = null;
+    $("#cz-prev", dlg).innerHTML = iconSVG(l.icon, l.colors, 160);
+    $("#cz-rmimg", dlg).hidden = true;
+  };
+  const done = (c) => {
+    cache.custom[m.id] = c;
+    applyCustom(m, c);
+    dlg.close();
+    onSaved();
+  };
+  $("#cz-restore", dlg)?.addEventListener("click", async () => {
+    try {
+      done(await api(`custom/${m.id}/${l.id}`, { method: "DELETE" }));
+      toast("Original restored");
+    } catch (e) {
+      err(e.message);
+    }
+  });
+  $("#cz-save", dlg).onclick = async (e) => {
+    const b = e.currentTarget;
+    b.disabled = true;
+    const body = { object: $("#cz-name", dlg).value, text: $("#cz-text", dlg).value, only: $("#cz-only", dlg).checked };
+    if (image !== undefined) body.image = image;
+    try {
+      done(await api(`custom/${m.id}/${l.id}`, { method: "PUT", body }));
+      toast("Saved: this place is yours now");
+    } catch (e2) {
+      err(e2.message);
+      b.disabled = false;
+    }
+  };
+  dlg.showModal();
+  $("#cz-text", dlg).focus();
 }
 
 // ---------- reference (cheat sheet) ----------

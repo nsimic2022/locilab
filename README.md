@@ -118,6 +118,12 @@ Level 4 of the Docker tower (Compose, registries, security, operations) comes ne
 
 Towers are JSON files in `modules/`; import more from the Library page. Progress lives in `data/progress.json`. Back up that file to keep your history.
 
+## Make a place yours
+
+On every object page, **✎ Make it yours** lets you replace what sits on that binding place: your own image (choose a file, drag it in, or paste with Ctrl+V; it is shrunk to 640 px), your own object name, and your own picture in words. Tick *Show only my words* to hide the given senses. Your version appears everywhere: floor plan, lists, walks and reviews. **Restore original** brings ours back.
+
+Your images and texts live in `data/custom/` next to your progress, so back that folder up too.
+
 ## Reference
 
 Every tower has a **Reference** page (button on the tower page): all 276 Docker commands from the official CLI reference plus 30 hand-written recipes (one-liners, debugging, cleanup, security).

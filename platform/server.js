@@ -16,6 +16,10 @@
 //   POST /api/reset                      remove the sandbox
 //   GET  /api/reference/:id              searchable command reference for a tower
 //   POST /api/type                       type a command into the terminal (not run)
+//   GET  /api/custom/:id                 your own pictures/text on the binding places of a tower
+//   PUT  /api/custom/:id/:spot           save your name/text (and image as data URL) for one place
+//   DELETE /api/custom/:id/:spot         back to the original object
+//   GET  /api/custom-img/:id/:file       your uploaded image
 
 import http from "node:http";
 import fs from "node:fs/promises";
@@ -305,6 +309,33 @@ const TUTOR =
 
 const clip = (s, n = 4000) => (s && s.length > n ? s.slice(0, n) + "\n…[truncated]" : s || "");
 
+// ---------- your own images and text on the binding places ----------
+const CUSTOM_DIR = path.join(DATA_DIR, "custom");
+const IMG_TYPES = { png: "image/png", jpg: "image/jpeg", webp: "image/webp", gif: "image/gif" };
+function sniffImage(buf) {
+  if (buf.length > 8 && buf[0] === 0x89 && buf.toString("ascii", 1, 4) === "PNG") return "png";
+  if (buf.length > 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return "jpg";
+  if (buf.length > 12 && buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP") return "webp";
+  if (buf.length > 6 && buf.toString("ascii", 0, 3) === "GIF") return "gif";
+  return null; // SVG and everything else refused: an image must not carry script
+}
+const customFile = (id) => path.join(CUSTOM_DIR, `${id}.json`);
+async function loadCustom(id) {
+  try {
+    return JSON.parse(await fs.readFile(customFile(id), "utf8"));
+  } catch {
+    return { spots: {} };
+  }
+}
+async function saveCustom(id, c) {
+  await fs.mkdir(CUSTOM_DIR, { recursive: true });
+  await fs.writeFile(customFile(id), JSON.stringify(c, null, 2));
+}
+async function removeImage(id, file) {
+  if (file) await fs.rm(path.join(CUSTOM_DIR, id, path.basename(file)), { force: true });
+}
+const clean = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+
 // ---------- routes ----------
 async function api(req, res, url) {
   const parts = url.pathname.split("/").filter(Boolean).slice(1); // drop "api"
@@ -363,6 +394,59 @@ async function api(req, res, url) {
   if (head === "reset" && req.method === "POST") {
     const { full } = await readBody(req);
     return send(res, 200, await toolbox.reset(full));
+  }
+
+  if (head === "custom-img" && req.method === "GET") {
+    const file = parts[2];
+    if (!ID_RE.test(id || "") || !/^[a-z0-9-]+\.(png|jpg|webp|gif)$/.test(file || "")) return send(res, 400, { error: "Bad path" });
+    try {
+      const buf = await fs.readFile(path.join(CUSTOM_DIR, id, file));
+      return send(res, 200, buf, { "Content-Type": IMG_TYPES[file.split(".").pop()], "Cache-Control": "max-age=31536000, immutable", "X-Content-Type-Options": "nosniff" });
+    } catch {
+      return send(res, 404, { error: "Image not found" });
+    }
+  }
+
+  if (head === "custom") {
+    if (!ID_RE.test(id || "")) return send(res, 400, { error: "Bad id" });
+    const spot = parts[2];
+    if (req.method === "GET" && !spot) return send(res, 200, await loadCustom(id));
+    if (!spot || !/^[a-z0-9][a-z0-9-]{0,60}$/.test(spot)) return send(res, 400, { error: "Bad place id" });
+    const c = await loadCustom(id);
+    const cur = c.spots[spot] || {};
+    if (req.method === "DELETE") {
+      await removeImage(id, cur.image);
+      delete c.spots[spot];
+      await saveCustom(id, c);
+      return send(res, 200, c);
+    }
+    if (req.method === "PUT") {
+      const b = await readBody(req, 8_000_000);
+      const next = { ...cur };
+      for (const [k, n] of [["object", 60], ["text", 800]]) if (k in b) next[k] = clean(b[k], n);
+      if ("only" in b) next.only = !!b.only;
+      if (b.image === null) {
+        await removeImage(id, cur.image);
+        delete next.image;
+      } else if (typeof b.image === "string") {
+        const mt = /^data:image\/[a-z+]+;base64,([A-Za-z0-9+/=]+)$/.exec(b.image);
+        const buf = mt ? Buffer.from(mt[1], "base64") : null;
+        const ext = buf && sniffImage(buf);
+        if (!ext) return send(res, 400, { error: "Use a PNG, JPEG, WebP or GIF image" });
+        if (buf.length > 5_000_000) return send(res, 413, { error: "Image too large (max 5 MB)" });
+        await fs.mkdir(path.join(CUSTOM_DIR, id), { recursive: true });
+        const name = `${spot}-${Date.now().toString(36)}.${ext}`;
+        await fs.writeFile(path.join(CUSTOM_DIR, id, name), buf);
+        await removeImage(id, cur.image);
+        next.image = name;
+      }
+      for (const k of ["object", "text"]) if (!next[k]) delete next[k];
+      if (!next.only) delete next.only;
+      if (Object.keys(next).length) c.spots[spot] = next;
+      else delete c.spots[spot];
+      await saveCustom(id, c);
+      return send(res, 200, c);
+    }
   }
 
   if (head === "reference" && req.method === "GET" && id) {

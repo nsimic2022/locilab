@@ -272,3 +272,23 @@ kbd { font-family: var(--mono); font-size: 12px; padding: 1px 6px; border: 1px s
 .ref-opts td { border-top: 1px solid var(--line-soft); padding: 5px 8px; vertical-align: top; }
 .ref-opts td:first-child { white-space: nowrap; width: 1%; }
 .ref-opts code { background: none; padding: 0; }
+
+/* ---------- your own pictures and words on a binding place ---------- */
+.own-pic { object-fit: cover; border-radius: 14%; display: block; }
+.title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.title-row h1 { margin: 0; }
+.mine { display: grid; gap: 4px; padding: 12px 14px; margin-bottom: 12px; border-radius: var(--radius); border: 2px dashed var(--path); white-space: pre-wrap; font-size: 16px; }
+.mine b { font-size: 13px; color: var(--path); font-weight: 800; }
+.customizer { border: none; border-radius: 10px; padding: 0; width: min(760px, 94vw); background: var(--bg); color: var(--ink); box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+.customizer::backdrop { background: rgba(10, 14, 30, .55); }
+.customizer form { padding: 22px 24px; display: grid; gap: 12px; }
+.customizer h2 { margin: 0; }
+.cz-grid { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 18px; }
+@media (max-width: 640px) { .cz-grid { grid-template-columns: 1fr; } }
+.cz-drop { display: grid; justify-items: center; align-content: center; gap: 10px; text-align: center; padding: 14px; border: 2px dashed var(--line-soft); border-radius: 10px; cursor: pointer; background: var(--paper); }
+.cz-drop.over, .cz-drop:hover { border-color: var(--path); }
+.cz-fields { display: grid; gap: 12px; align-content: start; }
+.cz-fields label { display: grid; gap: 5px; font-weight: 600; font-size: 14px; }
+.cz-fields input:not([type=checkbox]), .cz-fields textarea { font: inherit; font-weight: 400; font-size: 15px; padding: 8px 10px; border: 1.5px solid var(--line-soft); border-radius: var(--radius); background: var(--bg); color: var(--ink); resize: vertical; }
+.cz-fields .cz-check { display: flex; gap: 8px; align-items: center; font-weight: 500; }
+.cz-actions { align-items: center; }

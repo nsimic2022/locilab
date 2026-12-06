@@ -284,7 +284,9 @@ export function apartmentSVG(apt, state = () => "new", opts = {}) {
       <title>${esc(s.lesson.object)}</title>
       <ellipse cx="${s.cx}" cy="${s.cy + half - 2}" rx="${half * 0.75}" ry="${half * 0.16}" fill="rgba(0,0,0,.16)"/>
       <circle cx="${s.cx}" cy="${s.cy}" r="${half + 7}" class="spot-ring"/>
-      <g filter="url(#drop)">${iconGroup(s.lesson.icon, s.lesson.colors, s.cx - half, s.cy - half, s.size)}</g>
+      ${s.lesson.image
+        ? `<clipPath id="own-${esc(s.lesson.id)}"><rect x="${s.cx - half}" y="${s.cy - half}" width="${s.size}" height="${s.size}" rx="${s.size * 0.18}"/></clipPath><image href="${esc(s.lesson.image)}" x="${s.cx - half}" y="${s.cy - half}" width="${s.size}" height="${s.size}" preserveAspectRatio="xMidYMid slice" clip-path="url(#own-${esc(s.lesson.id)})"/>`
+        : `<g filter="url(#drop)">${iconGroup(s.lesson.icon, s.lesson.colors, s.cx - half, s.cy - half, s.size)}</g>`}
       <circle cx="${s.cx - half - 2}" cy="${s.cy - half + 2}" r="${s.n > 99 ? 19 : 16}" class="spot-num"/>
       <text x="${s.cx - half - 2}" y="${s.cy - half + 8}" class="spot-num-t" text-anchor="middle">${s.n}</text>
       ${opts.starred && opts.starred(s.lesson) ? `<text x="${s.cx + half + 2}" y="${s.cy + half - 2}" class="spot-star" text-anchor="middle">★</text>` : ""}
