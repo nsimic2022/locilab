@@ -1,0 +1,28 @@
+#!/bin/bash
+# Make OpenShift Local look local: api.crc.testing and *.apps-crc.testing resolve to this sandbox,
+# and small forwarders carry 6443/80/443 to the bridge on the host (./lab connect-openshift).
+err() { echo "$*" > /etc/lab-error; echo "$*" >&2; }
+GW="${OPENSHIFT_GW:-}"
+if [ -z "${OPENSHIFT_KUBEADMIN_PASSWORD:-}" ] || [ -z "$GW" ]; then
+  err "OpenShift is not connected. On the lab machine run: ./lab connect-openshift"
+  exec sleep infinity
+fi
+upstream=$(awk '/^nameserver/{print $2; exit}' /etc/resolv.conf)
+cat > /etc/dnsmasq.d/crc.conf <<CONF
+address=/crc.testing/127.0.0.1
+address=/apps-crc.testing/127.0.0.1
+server=${upstream:-1.1.1.1}
+no-resolv
+listen-address=127.0.0.1
+bind-interfaces
+CONF
+dnsmasq
+echo "nameserver 127.0.0.1" > /etc/resolv.conf
+fwd() { while true; do socat TCP-LISTEN:$1,bind=127.0.0.1,fork,reuseaddr TCP:$GW:$2; sleep 1; done; }
+fwd 6443 16443 & fwd 80 10080 & fwd 443 10443 &
+for i in $(seq 60); do
+  if lab-login >/tmp/lab-login.log 2>&1; then rm -f /etc/lab-error; break; fi
+  err "Cannot log in to OpenShift Local: $(tail -1 /tmp/lab-login.log). Is CRC running (crc status)? Then run ./lab connect-openshift again."
+  sleep 2
+done
+exec sleep infinity

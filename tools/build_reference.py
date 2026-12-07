@@ -124,11 +124,45 @@ def k8s_url(parts):
     base = "https://kubernetes.io/docs/reference/kubectl/generated/"
     return base + "".join("kubectl_" + "_".join(parts[: i + 1]) + "/" for i in range(len(parts))) if parts else base
 
+OCP_SECTIONS = [
+    ("basics", "Basics", "Log in, projects, create, list, change and delete"),
+    ("apps", "Apps & routes", "new-app, expose, routes, oc set, rollouts"),
+    ("builds", "Builds & images", "BuildConfigs, S2I, image streams, tags"),
+    ("troubleshoot", "Troubleshoot", "Logs, rsh, rsync, debug, events"),
+    ("oneliners", "One-liners", "Small combinations used every day"),
+    ("rescue", "Fix it", "When something is broken"),
+    ("security", "Security", "SCCs, roles, groups, can-i"),
+    ("admin", "Cluster admin", "oc adm: operators, nodes, upgrades, must-gather"),
+    ("config", "Config & API", "kubeconfig, API discovery, explain"),
+    ("advanced", "Advanced", "Templates, kustomize, patch, replace, plugins"),
+]
+OCP_TOP = {
+    "basics": "login logout whoami project projects new-project status get describe create delete apply edit label annotate",
+    "apps": "new-app expose rollout rollback scale autoscale set wait run",
+    "builds": "new-build start-build cancel-build import-image tag image registry",
+    "troubleshoot": "logs exec rsh rsync debug port-forward proxy cp attach events",
+    "security": "auth policy create-token",
+    "admin": "adm cluster-info",
+    "config": "config api-resources api-versions explain version extract completion",
+    "advanced": "process kustomize diff patch replace plugin observe idle",
+}
+OCP_COMMON = set("""login logout whoami project projects new-project status get describe create delete apply edit label annotate
+new-app expose rollout rollback scale set logs exec rsh rsync debug port-forward cp events new-build start-build cancel-build
+import-image tag explain api-resources extract process patch version""".split()) | {
+    "create " + x for x in "route deployment configmap secret quota serviceaccount".split()} | {
+    "create route " + x for x in "edge passthrough reencrypt".split()} | {
+    "set " + x for x in "env probe volume triggers image serviceaccount resources".split()} | {
+    "rollout " + x for x in "status undo history restart".split()} | {
+    "adm " + x for x in "policy groups top must-gather inspect upgrade node-logs".split()} | {
+    "adm policy " + x for x in "add-role-to-user add-role-to-group add-scc-to-user who-can remove-role-from-user add-cluster-role-to-user".split()} | {
+    "adm groups new", "adm groups add-users", "adm top pods", "adm top node", "auth can-i", "image mirror", "registry login"}
 
 TOOLS = {
     "docker": {"sections": DOCKER_SECTIONS, "top": DOCKER_TOP, "common": docker_common, "fallback": "system",
                "url": lambda parts: "https://docs.docker.com/reference/cli/docker/" + "/".join(parts) + ("/" if parts else "")},
     "kubernetes": {"sections": K8S_SECTIONS, "top": K8S_TOP, "common": lambda: K8S_COMMON, "fallback": "advanced", "url": k8s_url},
+    "openshift": {"sections": OCP_SECTIONS, "top": OCP_TOP, "common": lambda: OCP_COMMON, "fallback": "advanced",
+                  "url": lambda parts: "https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/cli_tools/openshift-cli-oc"},
     "git": {"sections": GIT_SECTIONS, "top": GIT_TOP, "common": lambda: GIT_COMMON, "fallback": "advanced",
             "url": lambda parts: f"https://git-scm.com/docs/git-{parts[0]}" if parts else "https://git-scm.com/docs"},
 }

@@ -1,5 +1,7 @@
 # Runs every task of every tower against a real Docker engine:
 # fresh sandbox -> checks must fail -> solution -> checks must pass -> verify commands must work.
+# The OpenShift tower needs a real OpenShift (OpenShift Local on the learner's machine), so CI only
+# builds its sandbox and checks the client tools; its tasks run there with ./lab selftest openshift.
 name: towers
 
 on:
@@ -69,3 +71,26 @@ jobs:
         with:
           name: test-${{ matrix.tower }}
           path: data/test-*.json
+
+  openshift-sandbox:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the OpenShift sandbox
+        run: docker build -t loci-oc sandboxes/openshift
+      - name: Client tools work, and an unconnected sandbox says how to connect
+        run: |
+          docker run --rm --entrypoint sh loci-oc -c 'oc version --client && kubectl version --client && helm version --short && dnsmasq --version | head -1 && socat -V | head -2 && jq --version'
+          docker run -d --name oc-plain loci-oc
+          sleep 3
+          docker exec oc-plain cat /etc/lab-error | tee /dev/stderr | grep -q 'connect-openshift'
+          docker rm -f oc-plain
+      - name: oc command inventory (for the reference page)
+        run: |
+          docker run -d --name oc-inv --entrypoint sleep loci-oc infinity
+          KUBECTL="docker exec oc-inv oc" NAME=oc OUT=openshift \
+            SOURCE="https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/cli_tools/openshift-cli-oc" \
+            python3 tools/kubectl_cli_inventory.py
+          echo "OC-INVENTORY-BEGIN $(gzip -c docs/reference/openshift-cli.json | base64 -w0) OC-INVENTORY-END"

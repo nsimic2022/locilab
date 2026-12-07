@@ -16,6 +16,10 @@ import subprocess
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 KUBECTL = shlex.split(os.environ.get("KUBECTL", "kubectl"))
+# the same walker reads oc (a kubectl with OpenShift commands): NAME=oc OUT=openshift SOURCE=...
+NAME = os.environ.get("NAME", "kubectl")
+OUT = os.environ.get("OUT", "kubernetes")
+SOURCE = os.environ.get("SOURCE", "https://kubernetes.io/docs/reference/kubectl/generated/")
 CMD = re.compile(r"^\s{2}([a-z][a-z0-9-]*)\s{2,}(.+)$")
 FLAG = re.compile(r"^\s{4}(?:(-\w), )?(--[a-z0-9-]+)(?:=(.*?))?:\s*$")
 SKIP = {"completion", "plugin", "alpha"}
@@ -28,7 +32,7 @@ def helptext(path):
 
 def parse(path):
     lines = helptext(path).splitlines()
-    node = {"command": "kubectl " + " ".join(path) if path else "kubectl", "usage": "", "description": "",
+    node = {"command": NAME + " " + " ".join(path) if path else NAME, "usage": "", "description": "",
             "aliases": [], "options": [], "subcommands": []}
     if lines:
         node["description"] = lines[0].strip()
@@ -39,7 +43,7 @@ def parse(path):
         if section == "Aliases" and ln.strip() and not ln.strip().endswith(":"):
             # kubectl prints aliases unindented: "poddisruptionbudget, pdb"
             names = [a.strip() for a in ln.split(",") if a.strip()]
-            node["aliases"] = ["kubectl " + " ".join(path[:-1] + [a]) for a in names if path and a != path[-1]]
+            node["aliases"] = [NAME + " " + " ".join(path[:-1] + [a]) for a in names if path and a != path[-1]]
             section = "Aliases-done"
         elif ln and not ln[0].isspace():
             section = ln.rstrip(":")
@@ -65,9 +69,9 @@ def main():
     except Exception:  # noqa: BLE001
         version = "unknown"
     root = parse([])
-    out = {"client": version, "source": "https://kubernetes.io/docs/reference/kubectl/generated/", "root": root}
+    out = {"client": version, "source": SOURCE, "root": root}
     os.makedirs(os.path.join(ROOT, "docs", "reference"), exist_ok=True)
-    with open(os.path.join(ROOT, "docs", "reference", "kubernetes-cli.json"), "w") as f:
+    with open(os.path.join(ROOT, "docs", "reference", f"{OUT}-cli.json"), "w") as f:
         json.dump(out, f, indent=1)
     n = 0
 
@@ -77,7 +81,7 @@ def main():
         for c in nd["subcommands"]:
             count(c)
     count(root)
-    print(f"kubectl {version}: {n - 1} commands")
+    print(f"{NAME} {version}: {n - 1} commands")
 
 
 if __name__ == "__main__":

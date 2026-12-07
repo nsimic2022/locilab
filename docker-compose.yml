@@ -30,6 +30,9 @@ services:
     hostname: lab
     environment:
       DOCKER_HOST: "tcp://engine:2375"
+      # OpenShift tower: set by ./lab connect-openshift (empty = not connected)
+      OPENSHIFT_KUBEADMIN_PASSWORD: "${OPENSHIFT_KUBEADMIN_PASSWORD:-}"
+      OPENSHIFT_DEVELOPER_PASSWORD: "${OPENSHIFT_DEVELOPER_PASSWORD:-}"
     ports:
       # 127.0.0.1 only: the controller runs any command it receives.
       - "127.0.0.1:7681:7681"

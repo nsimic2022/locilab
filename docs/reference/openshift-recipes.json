@@ -1,0 +1,253 @@
+{
+ "about": "Hand-written OpenShift recipes for the reference page; every recipe has a command that checks its result.",
+ "recipes": [
+  {
+   "section": "oneliners",
+   "title": "Where am I, and as whom?",
+   "desc": "The first thing to check when something answers Forbidden.",
+   "code": "oc whoami && oc whoami --show-server && oc project -q",
+   "verify": "oc whoami --show-context",
+   "see": "user, server and the current project"
+  },
+  {
+   "section": "oneliners",
+   "title": "A project at a glance",
+   "desc": "How the objects connect, with warnings.",
+   "code": "oc status --suggest",
+   "verify": "oc get all",
+   "see": "Deployments, Services, Routes, builds"
+  },
+  {
+   "section": "oneliners",
+   "title": "Generate YAML instead of typing it",
+   "desc": "Any create or new-app command can print what it would make.",
+   "code": "oc create deployment web --image=registry.access.redhat.com/ubi9/httpd-24 --dry-run=client -o yaml > web.yaml",
+   "verify": "oc apply -f web.yaml --dry-run=server",
+   "see": "deployment.apps/web created (server dry run)"
+  },
+  {
+   "section": "oneliners",
+   "title": "Route host in one line",
+   "desc": "Handy for curl and scripts.",
+   "code": "curl -s http://$(oc get route web -o jsonpath='{.spec.host}')/",
+   "verify": "oc get route web",
+   "see": "HOST/PORT column with the same host"
+  },
+  {
+   "section": "oneliners",
+   "title": "Everything an app is made of",
+   "desc": "new-app labels its objects app=<name>.",
+   "code": "oc get all,cm,secret,route -l app=web",
+   "verify": "oc get deploy -l app=web",
+   "see": "the app's deployment"
+  },
+  {
+   "section": "oneliners",
+   "title": "Every pod that is not running",
+   "desc": "Across all projects.",
+   "code": "oc get pods -A --field-selector=status.phase!=Running,status.phase!=Succeeded",
+   "verify": "oc get pods -A | grep -v Running",
+   "see": "only pods with problems"
+  },
+  {
+   "section": "apps",
+   "title": "From image to public URL",
+   "desc": "Run, publish and open an app in three commands.",
+   "code": "oc new-app --image=registry.access.redhat.com/ubi9/httpd-24 --name=web && oc expose service/web && oc get route web",
+   "verify": "oc rollout status deploy/web",
+   "see": "successfully rolled out"
+  },
+  {
+   "section": "apps",
+   "title": "HTTPS with a redirect",
+   "desc": "Edge route: TLS at the router, http sent to https.",
+   "code": "oc create route edge web-tls --service=web --insecure-policy=Redirect",
+   "verify": "oc get route web-tls",
+   "see": "TERMINATION edge/Redirect"
+  },
+  {
+   "section": "apps",
+   "title": "Content from a ConfigMap",
+   "desc": "Mount a ConfigMap as files.",
+   "code": "oc create configmap web-html --from-literal=index.html='hello' && oc set volume deploy/web --add --name=html --type=configmap --configmap-name=web-html --mount-path=/var/www/html",
+   "verify": "oc set volume deploy/web",
+   "see": "configMap/web-html as html mounted at /var/www/html"
+  },
+  {
+   "section": "apps",
+   "title": "Probes without YAML",
+   "desc": "Readiness and liveness from the command line.",
+   "code": "oc set probe deploy/web --readiness --liveness --get-url=http://:8080/",
+   "verify": "oc describe deploy web | grep -iE 'liveness|readiness'",
+   "see": "http-get http://:8080/ twice"
+  },
+  {
+   "section": "apps",
+   "title": "Roll back a bad rollout",
+   "desc": "Back to the previous revision.",
+   "code": "oc rollout undo deploy/web && oc rollout status deploy/web",
+   "verify": "oc rollout history deploy/web",
+   "see": "a new revision at the top"
+  },
+  {
+   "section": "builds",
+   "title": "Build from a local folder with a Dockerfile",
+   "desc": "Binary Docker build, uploaded from here.",
+   "code": "oc new-build --binary --strategy=docker --name=app && oc start-build app --from-dir=. --follow",
+   "verify": "oc get builds",
+   "see": "app-1 ... Complete"
+  },
+  {
+   "section": "builds",
+   "title": "Build without a Dockerfile (S2I)",
+   "desc": "Python source plus a builder image.",
+   "code": "oc new-build --binary --image=registry.access.redhat.com/ubi9/python-311 --name=app && oc start-build app --from-dir=. --follow",
+   "verify": "oc get istag app:latest",
+   "see": "app:latest with a sha256 image"
+  },
+  {
+   "section": "builds",
+   "title": "Promote an image",
+   "desc": "Point prod at what test points at.",
+   "code": "oc tag app:latest app:prod",
+   "verify": "oc get istag",
+   "see": "app:latest and app:prod with the same digest"
+  },
+  {
+   "section": "builds",
+   "title": "Redeploy when the image changes",
+   "desc": "Image trigger on a Deployment.",
+   "code": "oc set triggers deploy/web --from-image=app:prod -c web",
+   "verify": "oc set triggers deploy/web",
+   "see": "image app:prod (web) true"
+  },
+  {
+   "section": "troubleshoot",
+   "title": "Why does the build fail?",
+   "desc": "The newest build's log.",
+   "code": "oc logs -f bc/app",
+   "verify": "oc get builds",
+   "see": "the failed build and its reason"
+  },
+  {
+   "section": "troubleshoot",
+   "title": "Shell in a crashing pod",
+   "desc": "A copy of the pod with a shell instead of its command.",
+   "code": "oc debug deploy/web",
+   "verify": "oc get pods",
+   "see": "a web-debug pod while the shell is open"
+  },
+  {
+   "section": "troubleshoot",
+   "title": "Shell on the node",
+   "desc": "No SSH needed on RHCOS.",
+   "code": "oc debug node/$(oc get nodes -o jsonpath='{.items[0].metadata.name}') -- chroot /host journalctl -u kubelet --since -10m",
+   "verify": "oc get nodes",
+   "see": "the node's name"
+  },
+  {
+   "section": "troubleshoot",
+   "title": "What went wrong, in order",
+   "desc": "Warnings of the project, newest last.",
+   "code": "oc get events --sort-by=.lastTimestamp --field-selector type=Warning",
+   "verify": "oc describe pod -l app=web | tail -20",
+   "see": "the same warnings in the pod's events"
+  },
+  {
+   "section": "troubleshoot",
+   "title": "Read a secret in plain text",
+   "desc": "Decoded, to the screen.",
+   "code": "oc extract secret/db --to=-",
+   "verify": "oc get secret db -o jsonpath='{.data}'",
+   "see": "the same keys, base64-encoded"
+  },
+  {
+   "section": "rescue",
+   "title": "Image needs root",
+   "desc": "Give one service account anyuid and run the app as it.",
+   "code": "oc create sa runner && oc adm policy add-scc-to-user anyuid -z runner && oc set serviceaccount deploy/web runner",
+   "verify": "oc get pod -l app=web -o jsonpath='{.items[0].metadata.annotations.openshift\\.io/scc}'",
+   "see": "anyuid"
+  },
+  {
+   "section": "rescue",
+   "title": "Pod stuck in ContainerCreating",
+   "desc": "Usually a missing ConfigMap, Secret or volume.",
+   "code": "oc describe pod -l app=web | sed -n '/Events/,$p'",
+   "verify": "oc get events --field-selector involvedObject.kind=Pod",
+   "see": "FailedMount ... not found"
+  },
+  {
+   "section": "rescue",
+   "title": "Route answers 503",
+   "desc": "The service has no ready endpoints: wrong selector, wrong targetPort or unready pods.",
+   "code": "oc get route,svc,endpoints -l app=web",
+   "verify": "oc describe svc web",
+   "see": "Endpoints: with pod IP:port"
+  },
+  {
+   "section": "security",
+   "title": "Who may do this?",
+   "desc": "Both directions.",
+   "code": "oc auth can-i delete pods --as=developer -n shop && oc adm policy who-can delete pods -n shop",
+   "verify": "oc get rolebindings -n shop -o wide",
+   "see": "the bindings behind the answer"
+  },
+  {
+   "section": "security",
+   "title": "Give a team read access",
+   "desc": "Group, then role.",
+   "code": "oc adm groups new team-a alice bob && oc adm policy add-role-to-group view team-a -n shop",
+   "verify": "oc get groups",
+   "see": "team-a   alice, bob"
+  },
+  {
+   "section": "security",
+   "title": "Which SCC did my pod get?",
+   "desc": "From the pod's annotation.",
+   "code": "oc get pods -o custom-columns=NAME:.metadata.name,SCC:.metadata.annotations.openshift\\.io/scc",
+   "verify": "oc get scc",
+   "see": "the SCC names"
+  },
+  {
+   "section": "admin",
+   "title": "Is the cluster healthy?",
+   "desc": "Operators, nodes, version.",
+   "code": "oc get co && oc get nodes && oc get clusterversion",
+   "verify": "oc get co | awk '$5==\"True\"'",
+   "see": "no degraded operators (empty)"
+  },
+  {
+   "section": "admin",
+   "title": "Who uses the most memory?",
+   "desc": "Snapshot from the metrics API.",
+   "code": "oc adm top pods -A --sort-by=memory | head",
+   "verify": "oc adm top node",
+   "see": "node usage against capacity"
+  },
+  {
+   "section": "admin",
+   "title": "Collect everything for support",
+   "desc": "Logs and resources of the cluster.",
+   "code": "oc adm must-gather --dest-dir=/tmp/mg",
+   "verify": "ls /tmp/mg",
+   "see": "a must-gather.local.* folder"
+  },
+  {
+   "section": "advanced",
+   "title": "Fill in a template",
+   "desc": "Parameters in, objects out.",
+   "code": "oc process -f template.yaml -p NAME=x | oc apply -f -",
+   "verify": "oc process -f template.yaml --parameters",
+   "see": "the template's parameters"
+  },
+  {
+   "section": "advanced",
+   "title": "Apply an overlay",
+   "desc": "Kustomize is built in.",
+   "code": "oc apply -k overlays/prod",
+   "verify": "oc kustomize overlays/prod | head",
+   "see": "the rendered YAML"
+  }
+ ]
+}

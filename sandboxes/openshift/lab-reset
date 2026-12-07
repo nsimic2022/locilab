@@ -1,0 +1,25 @@
+#!/bin/bash
+# Between tasks: remove what the lab made on the cluster, and only that. The lab names everything
+# it creates lab-* (projects, groups), so your own projects on OpenShift Local are never touched.
+export KUBECONFIG=/root/.kube/config
+lab-login || { echo "cannot log in to OpenShift Local (crc status; ./lab connect-openshift)"; exit 1; }
+projects=$(oc get namespaces -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}' | grep '^lab-')
+for p in $projects; do oc delete project "$p" --wait=false >/dev/null 2>&1; done
+oc get groups -o name 2>/dev/null | grep '/lab-' | xargs -r oc delete >/dev/null 2>&1
+# SCC grants made with `oc adm policy add-scc-to-user ... -z SA` for service accounts in lab projects
+for crb in $(oc get clusterrolebinding -o name | grep 'system:openshift:scc:'); do
+  before=$(oc get "$crb" -o json)
+  after=$(echo "$before" | jq '.subjects = ((.subjects // []) | map(select(((.namespace // "") | startswith("lab-")) | not)))')
+  [ "$(echo "$before" | jq -c '.subjects // []')" = "$(echo "$after" | jq -c '.subjects')" ] && continue
+  if [ "$(echo "$after" | jq '.subjects | length')" = 0 ]; then oc delete "$crb" >/dev/null 2>&1
+  else echo "$after" | jq 'del(.metadata.resourceVersion)' | oc replace -f - >/dev/null 2>&1; fi
+done
+# a task may create a project with the same name again: wait until the old one is really gone
+for p in $projects; do
+  for i in $(seq 150); do oc get namespace "$p" >/dev/null 2>&1 || break; sleep 1; done
+done
+oc project default >/dev/null 2>&1
+rm -rf /workspace && cp -a /opt/seed /workspace
+cp /opt/bashrc /root/.bashrc && cp /opt/bashrc /root/.bash_profile && : > /root/.bash_history
+rm -rf /tmp/lab-*
+echo reset
