@@ -8,7 +8,7 @@ if [ -z "${OPENSHIFT_KUBEADMIN_PASSWORD:-}" ] || [ -z "$GW" ]; then
   exec sleep infinity
 fi
 upstream=$(awk '/^nameserver/{print $2; exit}' /etc/resolv.conf)
-cat > /etc/dnsmasq.d/crc.conf <<CONF
+cat > /etc/lab-dnsmasq.conf <<CONF
 address=/crc.testing/127.0.0.1
 address=/apps-crc.testing/127.0.0.1
 server=${upstream:-1.1.1.1}
@@ -16,7 +16,7 @@ no-resolv
 listen-address=127.0.0.1
 bind-interfaces
 CONF
-dnsmasq
+dnsmasq --conf-file=/etc/lab-dnsmasq.conf --user=root || err "dnsmasq failed to start"
 echo "nameserver 127.0.0.1" > /etc/resolv.conf
 fwd() { while true; do socat TCP-LISTEN:$1,bind=127.0.0.1,fork,reuseaddr TCP:$GW:$2; sleep 1; done; }
 fwd 6443 16443 & fwd 80 10080 & fwd 443 10443 &
