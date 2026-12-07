@@ -234,44 +234,149 @@ async function refreshStatus() {
 }
 
 // ---------- library ----------
+// ---------- decks: the header menu, the library and "Add a deck" ----------
+// A deck is a tower. The header menu switches what you are learning; the library shows them all;
+// "Add a deck" is only for importing new ones (and backups).
+let decksCache = null;
+async function getDecks(force) {
+  if (!decksCache || force) decksCache = await api("modules");
+  return decksCache;
+}
+const hiddenDecks = () => store.get("decks.hidden", []);
+const deckPct = (t, p) => Math.round((Object.keys(p.seen || {}).length / Math.max(1, t.lessons)) * 100);
+async function deckStats(t) {
+  const p = await getProgress(t.id);
+  const passed = Object.values(p.tasks || {}).filter(Boolean).length;
+  return { pct: deckPct(t, p), passed };
+}
+async function updateDeckButton() {
+  const id = store.get("deck", null);
+  let decks = await getDecks().catch(() => []);
+  if (id && !decks.some((d) => d.id === id)) decks = await getDecks(true).catch(() => []);
+  const t = decks.find((d) => d.id === id);
+  $("#deck-name").textContent = t ? t.title : "Choose a deck";
+  $("#deck-pct").textContent = t ? `${(await deckStats(t)).pct}%` : "";
+}
+function setDeck(id) {
+  if (id && store.get("deck", null) !== id) {
+    store.set("deck", id);
+    updateDeckButton();
+  }
+}
+async function openDeckMenu() {
+  const menu = $("#deck-menu");
+  const decks = (await getDecks(true)).filter((d) => !hiddenDecks().includes(d.id));
+  const cur = store.get("deck", null);
+  const rows = await Promise.all(decks.map(async (t) => ({ t, ...(await deckStats(t)) })));
+  menu.innerHTML = `${rows
+    .map(
+      ({ t, pct, passed }) => `<a role="menuitem" class="deck-item${t.id === cur ? " current" : ""}" href="#/t/${esc(t.id)}">
+        <span class="deck-item-title">${t.id === cur ? "✓ " : ""}${esc(t.title)}</span>
+        <span class="muted small">${t.levels} levels · ${t.lessons} objects · ${passed}/${t.tasks} tasks</span>
+        <span class="bar"><span style="width:${pct}%"></span></span></a>`
+    )
+    .join("") || `<p class="muted small" style="padding:10px">No decks yet.</p>`}
+    <div class="deck-foot"><a role="menuitem" href="#/">All decks</a><a role="menuitem" href="#/add">＋ Add a deck</a></div>`;
+  menu.hidden = false;
+  $("#deck-btn").setAttribute("aria-expanded", "true");
+}
+function closeDeckMenu() {
+  $("#deck-menu").hidden = true;
+  $("#deck-btn").setAttribute("aria-expanded", "false");
+}
+$("#deck-btn").onclick = (e) => {
+  e.stopPropagation();
+  $("#deck-menu").hidden ? openDeckMenu() : closeDeckMenu();
+};
+document.addEventListener("click", (e) => !e.target.closest("#deck") && closeDeckMenu());
+document.addEventListener("keydown", (e) => e.key === "Escape" && closeDeckMenu());
+$("#deck-menu").addEventListener("click", (e) => e.target.closest("a") && closeDeckMenu());
+
 async function renderLibrary() {
-  crumbs([["Library"]]);
-  const towers = await api("modules");
-  const progs = await Promise.all(towers.map((t) => getProgress(t.id)));
+  crumbs([["Decks"]]);
+  const towers = (await getDecks(true)).filter((t) => !hiddenDecks().includes(t.id));
+  const cur = store.get("deck", null);
+  const stats = await Promise.all(towers.map(deckStats));
   view.innerHTML = `
     <section class="lib-head">
       <div>
-        <h1>Your memory towers</h1>
-        <p class="muted">Each tool is a tower you walk down, level by level. Level 1 has one apartment, level 2 two, level 3 three…
-        Every apartment has its own floor plan, and every object in it holds exactly one concept, felt with all your senses.</p>
+        <h1>What do you want to learn?</h1>
+        <p class="muted">Each deck is a tower you walk down, level by level. Level 1 has one apartment, level 2 two, level 3 three…
+        Every apartment has its own floor plan, and every object in it holds exactly one concept, felt with all your senses.
+        Switch decks any time from the <b>Deck</b> menu at the top.</p>
       </div>
+    </section>
+    <section class="lib-grid">
+      ${towers
+        .map((t, i) => {
+          const s = stats[i];
+          return `<a class="tower-card${t.id === cur ? " current" : ""}" href="#/t/${esc(t.id)}">
+              <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 L22 9 H10Z M8 10 H24 V15 H8Z M5 16 H27 V22 H5Z M2 23 H30 V29 H2Z" fill="#e8d7b0" stroke="#5b4636" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              <h2>${esc(t.title)}${t.id === cur ? ` <span class="badge">current</span>` : ""}</h2>
+              <span class="muted small">${esc(t.tower)} · ${t.levels} levels · ${t.apartments} apartments · ${t.lessons} objects · ${t.tasks} tasks</span>
+              <span class="small">${esc(t.summary)}</span>
+              <div class="bar" title="${s.pct}% of objects visited"><span style="width:${s.pct}%"></span></div>
+              <span class="muted small">${s.pct}% visited · ${s.passed} tasks passed</span>
+            </a>`;
+        })
+        .join("")}
+      <a class="tower-card add-card" href="#/add"><span class="add-plus">＋</span><h2>Add a deck</h2><span class="muted small">Import a new tower, show hidden ones, back up your progress.</span></a>
+    </section>`;
+}
+
+async function renderAdd() {
+  crumbs([["Decks", "#/"], ["Add a deck"]]);
+  const all = await getDecks(true);
+  const hidden = hiddenDecks();
+  view.innerHTML = `
+    <section class="page-head"><h1>Add a deck</h1><p class="lede">Import a tower someone wrote (or you wrote) as a JSON file. It's checked against the loci rules before it's added.</p></section>
+    <div class="add-grid">
       <form class="import" id="import">
         <strong>Import a tower</strong>
         <input type="file" id="imp-file" accept=".json,application/json">
-        <div class="row"><button class="btn" type="submit">Import</button><span class="muted small">Rules: docs/LOCI-RULES.md</span></div>
+        <span class="muted small">…or paste its JSON:</span>
+        <textarea id="imp-text" rows="5" placeholder='{"schema": 2, "id": "my-tool", ...}' spellcheck="false"></textarea>
+        <div class="row"><button class="btn" type="submit">Import</button><span class="muted small">Rules: docs/LOCI-RULES.md · format: modules/SCHEMA.md</span></div>
         <ul class="errors" id="imp-errors"></ul>
+      </form>
+      <div class="import">
+        <strong>Your decks</strong>
+        <ul class="deck-admin">${all
+          .map(
+            (t) => `<li><span><b>${esc(t.title)}</b> <span class="muted small">${t.imported ? "imported" : "built-in"} · ${t.lessons} objects</span></span>
+              <span class="row tight"><button class="btn ghost small" data-hide="${esc(t.id)}" type="button">${hidden.includes(t.id) ? "Show" : "Hide"}</button>${t.imported ? `<button class="btn ghost small" data-del="${esc(t.id)}" type="button">Delete</button>` : ""}</span></li>`
+          )
+          .join("")}</ul>
         <strong style="margin-top:10px">Backup</strong>
         <div class="row"><a class="btn ghost small" href="/api/backup" download>Download backup</a>
           <label class="btn ghost small" for="restore-file">Restore…</label><input type="file" id="restore-file" accept=".json,application/json" hidden></div>
         <span class="muted small">Progress, stars, exams and your own images and texts, in one file.</span>
-      </form>
-    </section>
-    <section class="lib-grid">
-      ${
-        towers
-          .map((t, i) => {
-            const seen = Object.keys(progs[i].seen || {}).length;
-            return `<a class="tower-card" href="#/t/${esc(t.id)}">
-              <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 L22 9 H10Z M8 10 H24 V15 H8Z M5 16 H27 V22 H5Z M2 23 H30 V29 H2Z" fill="#e8d7b0" stroke="#5b4636" stroke-width="1.4" stroke-linejoin="round"/></svg>
-              <h2>${esc(t.title)}</h2>
-              <span class="muted small">${esc(t.tower)} · ${t.levels} levels · ${t.apartments} apartments · ${t.lessons} objects · ${t.tasks} tasks</span>
-              <span class="small">${esc(t.summary)}</span>
-              <div class="bar" title="${seen} of ${t.lessons} objects visited"><span style="width:${Math.round((seen / Math.max(1, t.lessons)) * 100)}%"></span></div>
-            </a>`;
-          })
-          .join("") || `<p class="empty">No towers yet. Import one.</p>`
-      }
-    </section>`;
+      </div>
+    </div>`;
+  view.querySelectorAll("[data-hide]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const id = b.dataset.hide;
+        const h = hiddenDecks();
+        store.set("decks.hidden", h.includes(id) ? h.filter((x) => x !== id) : [...h, id]);
+        renderAdd();
+      })
+  );
+  view.querySelectorAll("[data-del]").forEach(
+    (b) =>
+      (b.onclick = async () => {
+        if (!confirm(`Delete the deck "${b.dataset.del}"? Your progress in it is kept in case you import it again.`)) return;
+        try {
+          await api(`modules/${b.dataset.del}`, { method: "DELETE" });
+          if (store.get("deck", null) === b.dataset.del) store.set("deck", null);
+          toast("Deck deleted");
+          updateDeckButton();
+          renderAdd();
+        } catch (e) {
+          toast(e.message);
+        }
+      })
+  );
   $("#restore-file").onchange = async (e) => {
     const f = e.target.files[0];
     if (!f) return;
@@ -295,17 +400,19 @@ async function renderLibrary() {
     errs.innerHTML = "";
     try {
       const f = $("#imp-file").files[0];
-      if (!f) throw new Error("Choose a file");
+      const text = f ? await f.text() : $("#imp-text").value.trim();
+      if (!text) throw new Error("Choose a file or paste the JSON");
       let json;
       try {
-        json = JSON.parse(await f.text());
+        json = JSON.parse(text);
       } catch {
         throw new Error("That is not valid JSON");
       }
       const r = await api("modules", { method: "POST", body: json });
       delete cache.modules[r.id];
+      store.set("decks.hidden", hiddenDecks().filter((x) => x !== r.id));
       toast(`Imported ${json.title}`);
-      renderLibrary();
+      location.hash = `#/t/${r.id}`;
     } catch (err) {
       errs.innerHTML = [err.message, ...(err.details || [])].map((x) => `<li>${esc(x)}</li>`).join("");
     }
@@ -316,7 +423,7 @@ async function renderLibrary() {
 let disposeTower = null;
 async function renderTower(id, mode) {
   const [m, p] = await Promise.all([getModule(id), getProgress(id)]);
-  crumbs([["Library", "#/"], [m.title]]);
+  crumbs([["Decks", "#/"], [m.title]]);
   const all = m._lessons;
   const due = all.filter((x) => p.seen[x.lesson.id]).flatMap((x) => (x.lesson.cards || []).map((_, i) => `${x.lesson.id}|${i}`)).filter((cid) => isDue(p, cid)).length;
   const done = all.filter((x) => lessonDone(p, x.lesson)).length;
@@ -399,7 +506,7 @@ async function renderApartment(id, aptId) {
   const A = m._apt[aptId];
   if (!A) return renderNotFound();
   const { ap, lv, li } = A;
-  crumbs([["Library", "#/"], [m.title, `#/t/${id}`], [`Level ${li + 1}`, `#/t/${id}`], [ap.name]]);
+  crumbs([["Decks", "#/"], [m.title, `#/t/${id}`], [`Level ${li + 1}`, `#/t/${id}`], [ap.name]]);
   const pr = aptProgress(p, ap);
   const next = ap.rooms.flatMap((r) => r.spots || []).find((l) => !lessonDone(p, l));
   view.innerHTML = `
@@ -444,7 +551,7 @@ async function renderLesson(id, lessonId) {
     clearInterval(ls.timer);
     Object.assign(ls, { key: `${id}/${lessonId}`, step: 0, sense: 0, cardIdx: 0, reveal: false });
   }
-  crumbs([["Library", "#/"], [m.title, `#/t/${id}`], [`Level ${li + 1}`, `#/t/${id}`], [ap.name, `#/t/${id}/a/${ap.id}`], [room.name]]);
+  crumbs([["Decks", "#/"], [m.title, `#/t/${id}`], [`Level ${li + 1}`, `#/t/${id}`], [ap.name, `#/t/${id}/a/${ap.id}`], [room.name]]);
   const prev = m._lessons[x.n - 1],
     next = m._lessons[x.n + 1];
   const sk = (s) => `${l.id}|${s}`;
@@ -784,7 +891,7 @@ async function renderProject(id, aptId) {
   const A = m._apt[aptId];
   if (!A?.ap.project) return renderNotFound();
   const { ap, li } = A;
-  crumbs([["Library", "#/"], [m.title, `#/t/${id}`], [`Level ${li + 1}`, `#/t/${id}`], [ap.name, `#/t/${id}/a/${ap.id}`], ["Project"]]);
+  crumbs([["Decks", "#/"], [m.title, `#/t/${id}`], [`Level ${li + 1}`, `#/t/${id}`], [ap.name, `#/t/${id}/a/${ap.id}`], ["Project"]]);
   view.innerHTML = `<div class="step" style="max-width:820px"><span class="kicker">${esc(ap.name)} · project</span><h1>${esc(ap.project.title || "Project")}</h1>
     ${ap.project.intro ? `<p class="body-text">${rich(ap.project.intro)}</p>` : ""}<div id="proj"></div></div>`;
   taskBlock($("#proj"), { m, p, id, taskId: `project-${ap.id}`, task: ap.project, title: ap.project.title });
@@ -796,7 +903,7 @@ async function renderWalk(id, aptId) {
   const A = m._apt[aptId];
   if (!A) return renderNotFound();
   const { ap, li } = A;
-  crumbs([["Library", "#/"], [m.title, `#/t/${id}`], [ap.name, `#/t/${id}/a/${ap.id}`], ["Walk"]]);
+  crumbs([["Decks", "#/"], [m.title, `#/t/${id}`], [ap.name, `#/t/${id}/a/${ap.id}`], ["Walk"]]);
   const items = ap.rooms.flatMap((room) => (room.spots || []).map((l) => ({ l, room })));
   const st = { i: 0, revealed: false, results: [], reverse: false };
   const draw = () => {
@@ -834,7 +941,7 @@ async function renderWalk(id, aptId) {
 // ---------- review ----------
 async function renderReview(id) {
   const [m, p] = await Promise.all([getModule(id), getProgress(id)]);
-  crumbs([["Library", "#/"], [m.title, `#/t/${id}`], ["Review"]]);
+  crumbs([["Decks", "#/"], [m.title, `#/t/${id}`], ["Review"]]);
   const queue = m._lessons.filter((x) => p.seen[x.lesson.id]).flatMap((x) => (x.lesson.cards || []).map((c, i) => ({ ...c, cid: `${x.lesson.id}|${i}`, x })).filter((c) => isDue(p, c.cid)));
   let i = 0,
     reveal = false;
@@ -868,7 +975,7 @@ async function renderReview(id) {
 // number before revealing them. Results feed the same walk history as apartment walks.
 async function renderTour(id) {
   const [m, p] = await Promise.all([getModule(id), getProgress(id)]);
-  crumbs([["Library", "#/"], [m.title, `#/t/${id}`], ["Walk the tower"]]);
+  crumbs([["Decks", "#/"], [m.title, `#/t/${id}`], ["Walk the tower"]]);
   const stops = m.levels.flatMap((lv, li) => lv.apartments.map((ap) => ({ ap, level: li + 1, lv })));
   const score = { knew: 0, missed: 0, missedList: [] };
   let i = 0;
@@ -928,7 +1035,7 @@ async function renderTour(id) {
 // ---------- stats ----------
 async function renderStats(id) {
   const [m, p] = await Promise.all([getModule(id), getProgress(id)]);
-  crumbs([["Library", "#/"], [m.title, `#/t/${id}`], ["Stats"]]);
+  crumbs([["Decks", "#/"], [m.title, `#/t/${id}`], ["Stats"]]);
   const L = m._lessons;
   const lapses = (l) => (l.cards || []).reduce((n, _, i) => n + (p.cards[`${l.id}|${i}`]?.lapses || 0), 0);
   const forgotten = L.map((x) => ({ x, n: lapses(x.lesson) })).filter((y) => y.n).sort((a, b) => b.n - a.n).slice(0, 12);
@@ -992,7 +1099,7 @@ const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart
 
 async function renderExam(id) {
   const [m, p] = await Promise.all([getModule(id), getProgress(id)]);
-  crumbs([["Library", "#/"], [m.title, `#/t/${id}`], ["Exam"]]);
+  crumbs([["Decks", "#/"], [m.title, `#/t/${id}`], ["Exam"]]);
   clearInterval(examTimer);
   const all = towerTasks(m);
   const run = store.get(`exam.${id}`, null);
@@ -1291,7 +1398,7 @@ function refIndex(ref, m, p) {
 
 async function renderReference(id, initialQuery) {
   const [m, p] = await Promise.all([getModule(id), getProgress(id)]);
-  crumbs([["Library", "#/"], [m.title, `#/t/${id}`], ["Reference"]]);
+  crumbs([["Decks", "#/"], [m.title, `#/t/${id}`], ["Reference"]]);
   let ref = refCache[id];
   if (!ref) {
     try {
@@ -1469,7 +1576,7 @@ async function renderReference(id, initialQuery) {
 }
 
 function renderNotFound() {
-  crumbs([["Library", "#/"], ["Not found"]]);
+  crumbs([["Decks", "#/"], ["Not found"]]);
   view.innerHTML = `<div class="center"><h1>Not found</h1><a class="btn" href="#/">Back to the library</a></div>`;
 }
 
@@ -1483,7 +1590,9 @@ async function route() {
   ls.timer = null;
   const [a, id, kind, sub] = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   try {
+    if (a === "t" && id) setDeck(id);
     if (!a) await renderLibrary();
+    else if (a === "add") await renderAdd();
     else if (a === "t" && !kind) await renderTower(id);
     else if (a === "t" && kind === "list") await renderTower(id, "list");
     else if (a === "t" && kind === "a") await renderApartment(id, sub);
@@ -1503,5 +1612,6 @@ async function route() {
 }
 window.addEventListener("hashchange", route);
 route();
+updateDeckButton();
 refreshStatus();
 setInterval(refreshStatus, 10000);

@@ -124,7 +124,7 @@ Each tower brings its own sandbox (`sandboxes/<kind>/`): Docker tasks run in a D
 
 Every task of every tower is tested on a real Docker engine by GitHub Actions (`.github/workflows/towers.yml`): the checks must fail on a fresh sandbox, pass after the reference solution, and every "Check it yourself" command must work. Run the same test locally with `python3 tools/test_tasks.py docker` while the lab runs. Levels 4+ are written in `tools/levels/docker_level*.py` and merged with `python3 -m tools.levels.build_docker`.
 
-Towers are JSON files in `modules/`; import more from the Library page. Progress lives in `data/progress.json`. **Download backup** on the Library page saves progress, stars, exams and your own images and texts in one file; **Restore** brings it back.
+Towers (decks) are JSON files in `modules/`. The **Deck** menu at the top switches what you are learning; **＋ Add a deck** imports new towers (imported ones can be deleted, built-in ones only hidden). Progress lives in `data/progress.json`. **Download backup** on the Add a deck page saves progress, stars, exams and your own images and texts in one file; **Restore** brings it back.
 
 ## Make a place yours
 

@@ -185,7 +185,22 @@ function validateModule(m) {
   return errors;
 }
 
+// Decks added through "Add a deck" (the others ship with Loci Lab and come back with git pull).
+const IMPORTED = () => path.join(DATA_DIR, "imported.json");
+async function importedIds() {
+  try {
+    return JSON.parse(await fs.readFile(IMPORTED(), "utf8"));
+  } catch {
+    return [];
+  }
+}
+async function setImported(ids) {
+  await fs.mkdir(DATA_DIR, { recursive: true });
+  await fs.writeFile(IMPORTED(), JSON.stringify([...new Set(ids)], null, 1));
+}
+
 async function listModules() {
+  const imported = await importedIds();
   const files = (await fs.readdir(MODULES_DIR)).filter((f) => f.endsWith(".json"));
   const out = [];
   for (const f of files) {
@@ -196,6 +211,7 @@ async function listModules() {
       out.push({
         id: m.id,
         title: m.title,
+        imported: imported.includes(m.id),
         tower: m.tower || "",
         summary: m.summary || "",
         order: m.order ?? 99,
@@ -368,11 +384,17 @@ async function api(req, res, url) {
       const m = await readBody(req, 5_000_000);
       const errors = validateModule(m);
       if (errors.length) return send(res, 400, { error: "Invalid module", details: errors.slice(0, 20) });
+      const existed = await fs.stat(path.join(MODULES_DIR, `${m.id}.json`)).then(() => true, () => false);
+      if (existed && !(await importedIds()).includes(m.id)) return send(res, 409, { error: `A built-in deck called "${m.id}" already exists; give yours another id` });
       await fs.writeFile(path.join(MODULES_DIR, `${m.id}.json`), JSON.stringify(m, null, 2));
+      await setImported([...(await importedIds()), m.id]);
       return send(res, 201, { ok: true, id: m.id });
     }
     if (req.method === "DELETE" && id && ID_RE.test(id)) {
+      const imported = await importedIds();
+      if (!imported.includes(id)) return send(res, 403, { error: "Built-in decks can be hidden, not deleted" });
       await fs.rm(path.join(MODULES_DIR, `${id}.json`), { force: true });
+      await setImported(imported.filter((x) => x !== id));
       return send(res, 200, { ok: true });
     }
   }

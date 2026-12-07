@@ -344,3 +344,29 @@ kbd { font-family: var(--mono); font-size: 12px; padding: 1px 6px; border: 1px s
 .exam-chart span { background: var(--path); border-radius: 4px 4px 0 0; display: block; min-height: 3px; }
 .exam-chart small { position: absolute; bottom: -20px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--muted); }
 .tour3d { position: sticky; top: calc(-1 * clamp(18px, 2.5vw, 34px)); z-index: 4; }
+
+/* ---------- deck menu (what you are learning) ---------- */
+.deck { position: relative; flex: none; }
+.deck-btn { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1.5px solid var(--line-soft); border-radius: 999px; padding: 5px 12px; font: inherit; color: var(--ink); cursor: pointer; max-width: 320px; }
+.deck-btn strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.deck-btn:hover, .deck-btn[aria-expanded="true"] { border-color: var(--line); }
+.deck-label { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; opacity: .65; }
+.deck-pct { font-size: 12px; opacity: .7; }
+.deck-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 50; width: 340px; max-height: 70vh; overflow: auto; background: var(--bg); border: 1.5px solid var(--line); border-radius: var(--radius); box-shadow: 0 10px 30px rgba(0,0,0,.18); padding: 6px; display: grid; gap: 4px; }
+.deck-menu[hidden] { display: none; }
+.deck-item { display: grid; gap: 4px; padding: 8px 10px; border-radius: 8px; text-decoration: none; color: var(--ink); }
+.deck-item:hover, .deck-item:focus-visible { background: var(--paper); outline: none; }
+.deck-item.current .deck-item-title { font-weight: 800; }
+.deck-item .bar { height: 4px; }
+.deck-foot { display: flex; justify-content: space-between; border-top: 1px solid var(--line-soft); padding: 8px 10px 4px; margin-top: 2px; }
+.deck-foot a { color: var(--ink); font-weight: 700; text-decoration: none; }
+.deck-foot a:hover { text-decoration: underline; }
+.tower-card.current { border-color: var(--line); box-shadow: 0 0 0 2px var(--line) inset; }
+.add-card { border-style: dashed; place-content: center; text-align: center; justify-items: center; }
+.add-plus { font-size: 40px; line-height: 1; opacity: .6; }
+.add-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 20px; }
+@media (max-width: 1000px) { .add-grid { grid-template-columns: 1fr; } }
+.deck-admin { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.deck-admin li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px dashed var(--line-soft); }
+.row.tight { gap: 6px; }
+@media (max-width: 700px) { .deck-label, .deck-pct { display: none; } .deck-btn { max-width: 160px; } }
