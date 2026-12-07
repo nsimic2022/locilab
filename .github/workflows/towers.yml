@@ -87,6 +87,17 @@ jobs:
           sleep 3
           docker exec oc-plain cat /etc/lab-error | tee /dev/stderr | grep -q 'connect-openshift'
           docker rm -f oc-plain
+      - name: Routes resolve and reach the bridge (a fake OpenShift answering on the bridge's port)
+        run: |
+          docker network create octest
+          docker run -d --name fake --network octest --entrypoint python3 loci-oc -m http.server 10080
+          gw=$(docker inspect fake -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')
+          docker run -d --name oc-net --network octest -e OPENSHIFT_GW=$gw -e OPENSHIFT_KUBEADMIN_PASSWORD=x loci-oc
+          sleep 6
+          docker exec oc-net getent hosts web-lab-x.apps-crc.testing api.crc.testing
+          docker exec oc-net curl -s --max-time 5 http://web-lab-x.apps-crc.testing/ | grep -q 'Directory listing'
+          docker exec oc-net cat /etc/lab-error | tee /dev/stderr | grep -q 'Cannot log in'
+          docker rm -f oc-net fake
       - name: oc command inventory (for the reference page)
         run: |
           docker run -d --name oc-inv --entrypoint sleep loci-oc infinity

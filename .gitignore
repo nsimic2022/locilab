@@ -3,3 +3,4 @@ data/*
 node_modules/
 .env
 __pycache__/
+sandboxes/openshift/bin/oc

@@ -17,6 +17,10 @@ RUN set -e; case "$(uname -m)" in \
     kubectl completion bash > /usr/share/bash-completion/completions/kubectl; \
     helm completion bash > /usr/share/bash-completion/completions/helm; \
     oc version --client
+# ./lab connect-openshift copies the oc that came with your crc into bin/: same version as the cluster
+COPY bin/ /opt/oc-local/
+RUN if [ -x /opt/oc-local/oc ]; then cp /opt/oc-local/oc /usr/local/bin/oc && ln -sf oc /usr/local/bin/kubectl \
+      && oc completion bash > /usr/share/bash-completion/completions/oc && oc version --client; fi; rm -rf /opt/oc-local
 ENV KUBECONFIG=/root/.kube/config
 COPY lab-entry lab-reset lab-login /usr/local/bin/
 COPY seed/ /workspace/

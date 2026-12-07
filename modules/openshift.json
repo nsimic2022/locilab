@@ -2455,7 +2455,7 @@
            },
            {
             "desc": "its pod was admitted by anyuid",
-            "cmd": "oc get pods -l app=harbor --field-selector=status.phase=Running -n lab-customs -o jsonpath='{.items[*].metadata.annotations.openshift\\.io/scc}'",
+            "cmd": "oc get pods -n lab-customs -o jsonpath='{.items[?(@.spec.serviceAccountName==\"harbor\")].metadata.annotations.openshift\\.io/scc}'",
             "expect": "^anyuid$",
             "verify": "oc describe pod -n lab-customs -l app=harbor | grep scc",
             "see": "openshift.io/scc: anyuid"
@@ -2957,7 +2957,7 @@
        },
        {
         "desc": "porter's pod runs under anyuid",
-        "cmd": "oc get pods -l app=porter --field-selector=status.phase=Running -n lab-bond -o jsonpath='{.items[*].metadata.annotations.openshift\\.io/scc}'",
+        "cmd": "oc get pods -n lab-bond -o jsonpath='{.items[?(@.spec.serviceAccountName==\"porter\")].metadata.annotations.openshift\\.io/scc}'",
         "expect": "^anyuid$",
         "verify": "oc describe pod -n lab-bond -l app=porter | grep scc",
         "see": "anyuid"

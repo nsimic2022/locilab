@@ -449,6 +449,15 @@ $st
   fi
   [ -n "$admin" ] || die "could not read the kubeadmin password (crc console --credentials)"
   c_ok "credentials read (kubeadmin, developer)"
+  # the sandbox uses the oc that ships with this crc, so client and cluster versions match
+  local ocdir; ocdir="$(crc oc-env 2>/dev/null | sed -n 's/^export PATH="\([^:"]*\).*/\1/p')"
+  for o in "$ocdir/oc" "$HOME/.crc/bin/oc/oc"; do
+    if [ -x "$o" ]; then
+      cmp -s "$o" sandboxes/openshift/bin/oc 2>/dev/null || cp "$o" sandboxes/openshift/bin/oc
+      c_ok "sandbox client: $("$o" version --client 2>/dev/null | head -1)"
+      break
+    fi
+  done
 
   c_step "Starting the lab and the bridge"
   compose up -d >/dev/null

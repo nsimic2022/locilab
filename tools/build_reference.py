@@ -151,17 +151,21 @@ new-app expose rollout rollback scale set logs exec rsh rsync debug port-forward
 import-image tag explain api-resources extract process patch version""".split()) | {
     "create " + x for x in "route deployment configmap secret quota serviceaccount".split()} | {
     "create route " + x for x in "edge passthrough reencrypt".split()} | {
-    "set " + x for x in "env probe volume triggers image serviceaccount resources".split()} | {
+    "set " + x for x in "env probe volumes triggers image serviceaccount resources".split()} | {
     "rollout " + x for x in "status undo history restart".split()} | {
     "adm " + x for x in "policy groups top must-gather inspect upgrade node-logs".split()} | {
     "adm policy " + x for x in "add-role-to-user add-role-to-group add-scc-to-user who-can remove-role-from-user add-cluster-role-to-user".split()} | {
-    "adm groups new", "adm groups add-users", "adm top pods", "adm top node", "auth can-i", "image mirror", "registry login"}
+    "adm groups new", "adm groups add-users", "adm top pod", "adm top node", "auth can-i", "image mirror", "registry login"}
 
 TOOLS = {
     "docker": {"sections": DOCKER_SECTIONS, "top": DOCKER_TOP, "common": docker_common, "fallback": "system",
                "url": lambda parts: "https://docs.docker.com/reference/cli/docker/" + "/".join(parts) + ("/" if parts else "")},
     "kubernetes": {"sections": K8S_SECTIONS, "top": K8S_TOP, "common": lambda: K8S_COMMON, "fallback": "advanced", "url": k8s_url},
-    "openshift": {"sections": OCP_SECTIONS, "top": OCP_TOP, "common": lambda: OCP_COMMON, "fallback": "advanced",
+    "openshift": {"sections": OCP_SECTIONS, "top": OCP_TOP,
+                  "sub": {"create route": "apps", "create deployment": "apps", "create imagestream": "builds", "create imagestreamtag": "builds",
+                          "create build": "builds", "adm policy": "security", "adm groups": "security", "create role": "security",
+                          "create rolebinding": "security", "create clusterrole": "security", "create clusterrolebinding": "security",
+                          "create serviceaccount": "security", "adm top": "troubleshoot", "adm must-gather": "troubleshoot", "adm inspect": "troubleshoot"}, "common": lambda: OCP_COMMON, "fallback": "advanced",
                   "url": lambda parts: "https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/cli_tools/openshift-cli-oc"},
     "git": {"sections": GIT_SECTIONS, "top": GIT_TOP, "common": lambda: GIT_COMMON, "fallback": "advanced",
             "url": lambda parts: f"https://git-scm.com/docs/git-{parts[0]}" if parts else "https://git-scm.com/docs"},
@@ -186,7 +190,8 @@ def main(tool):
                 "usage": sub.get("usage", ""),
                 "desc": sub.get("description", ""),
                 "aliases": [a for a in sub.get("aliases", []) if a != sub["command"]],
-                "section": section_of.get(path[0], cfg["fallback"]),
+                "section": next((sec for pre, sec in cfg.get("sub", {}).items() if rel == pre or rel.startswith(pre + " ")),
+                                section_of.get(path[0], cfg["fallback"])),
                 "common": rel in common,
                 "group": bool(sub.get("subcommands")),
                 "url": cfg["url"](path),

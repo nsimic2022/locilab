@@ -91,7 +91,7 @@ CUSTOMS = {
                      [check("harbor runs", avail("harbor", "lab-customs"), "^1$", "oc get deploy -n lab-customs", "harbor   1/1"),
                       check("harbor runs as service account harbor", jp("deploy/harbor", ".spec.template.spec.serviceAccountName", "lab-customs"), "^harbor$",
                             "oc get deploy harbor -n lab-customs -o jsonpath='{.spec.template.spec.serviceAccountName}'", "harbor"),
-                      check("its pod was admitted by anyuid", jp("pods -l app=harbor --field-selector=status.phase=Running", r".items[*].metadata.annotations.openshift\.io/scc", "lab-customs"), "^anyuid$",
+                      check("its pod was admitted by anyuid", jp("pods", r'.items[?(@.spec.serviceAccountName=="harbor")].metadata.annotations.openshift\.io/scc', "lab-customs"), "^anyuid$",
                             "oc describe pod -n lab-customs -l app=harbor | grep scc", "openshift.io/scc: anyuid")],
                      setup=f"{CUSTOMS0} && oc create deployment harbor --image={NGINX_ROOT} -n lab-customs >/dev/null && sleep 20")),
         ]},
@@ -232,7 +232,7 @@ CUSTOMS = {
                "oc get rolebindings -n lab-bond -o wide", "edit ... developer"),
          check("cargo allows 4 pods", jp("quota/cargo", ".spec.hard.pods", "lab-bond"), "^4$", "oc describe quota -n lab-bond", "pods 1 4"),
          check("porter runs", avail("porter", "lab-bond"), "^1$", "oc get deploy -n lab-bond", "porter   1/1"),
-         check("porter's pod runs under anyuid", jp("pods -l app=porter --field-selector=status.phase=Running", r".items[*].metadata.annotations.openshift\.io/scc", "lab-bond"), "^anyuid$",
+         check("porter's pod runs under anyuid", jp("pods", r'.items[?(@.spec.serviceAccountName=="porter")].metadata.annotations.openshift\.io/scc', "lab-bond"), "^anyuid$",
                "oc describe pod -n lab-bond -l app=porter | grep scc", "anyuid")]),
 }
 CUSTOMS["project"]["title"] = "Bonded goods"
