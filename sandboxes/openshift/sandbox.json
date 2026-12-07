@@ -1,0 +1,10 @@
+{
+  "privileged": false,
+  "env": ["OPENSHIFT_KUBEADMIN_PASSWORD", "OPENSHIFT_DEVELOPER_PASSWORD"],
+  "gatewayEnv": "OPENSHIFT_GW",
+  "ready": "oc whoami >/dev/null 2>&1",
+  "readyTimeout": 150,
+  "reset": "lab-reset",
+  "resetOnStart": true,
+  "preload": []
+}

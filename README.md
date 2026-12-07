@@ -118,9 +118,21 @@ To switch models later: `./lab install --model qwen3:4b` (downloads it and saves
 
 | **Kubernetes** | 4 | Control Tower · Greenhouse (Pods), Factory (workloads) · Crossroads Inn (Services, Ingress, NetworkPolicy), Apothecary (config, Secrets, resources), Granary (storage) · Seating Hall (scheduling), Keep (RBAC, security), Infirmary (probes, troubleshooting), Shipyard (Kustomize, Helm, CRDs) | 90 | 59 tasks (8 🔧 fix-it) + 10 projects |
 
-Next: OpenShift.
+| **OpenShift** | 3 | Harbourmaster's Office · Ferry Terminal (apps, routes), Foundry (builds, image streams) · Customs House (SCC, RBAC, quotas), Shipyard Guild (operators, templates, Helm), Lighthouse Workshop (troubleshooting) | 54 | 44 tasks (4 🔧 fix-it) + 6 projects |
 
-Each tower brings its own sandbox (`sandboxes/<kind>/`): Docker tasks run in a Docker-in-Docker container, Git tasks in a small Alpine with Git and local "remote" repositories under `/srv/git`, Kubernetes tasks on a real one-node **k3s** cluster (kubectl, helm, jq, yq) that is wiped between tasks in a few seconds and keeps its pulled images. The terminal opens the kind you used last. Git levels are written in `tools/levels/git_*.py` and built with `python3 -m tools.levels.build_git`; its command reference comes from `tools/git_cli_inventory.py`.
+### OpenShift: your own OpenShift Local
+
+The OpenShift tower practises on a real OpenShift 4 cluster: **OpenShift Local** (CRC) on the lab machine. It needs 4 CPU cores, about 11 GB of free RAM, 35 GB of disk, KVM, and a free Red Hat account for the pull secret.
+
+1. Install it from https://console.redhat.com/openshift/create/local, then `crc setup && crc start -p pull-secret.txt` (the first start takes 10-20 minutes).
+2. `./lab connect-openshift` reads `crc ip` and the kubeadmin/developer passwords (`crc console --credentials`), saves them in `.env` (mode 600), and starts a small forwarder container (`loci-crc-bridge`, socat) that listens **only on the lab network's gateway address** (ports 16443, 10080, 10443), never on your LAN. If `ufw` blocks it, the command prints the one `ufw allow` line it needs.
+3. Open the OpenShift tower and press Start. The sandbox is a client (`oc`, `kubectl`, `helm`): `api.crc.testing` and `*.apps-crc.testing` resolve inside it, so routes work with plain `curl`.
+
+The lab logs in as **kubeadmin** and creates only projects and groups named **`lab-*`**; between tasks it deletes exactly those (and SCC grants for their service accounts). Your own projects on the cluster are never touched. After `crc delete`/`crc start` the password changes: run `./lab connect-openshift` again.
+
+GitHub Actions cannot run OpenShift, so CI only builds this sandbox and checks its tools. Test every task on your machine with `./lab selftest openshift` (or `./lab selftest openshift route,scc` for some); your progress is saved before and restored after. Levels are written in `tools/levels/ocp_*.py` and built with `python3 -m tools.levels.build_openshift`.
+
+Each tower brings its own sandbox (`sandboxes/<kind>/`): OpenShift tasks run against your OpenShift Local (above), Docker tasks run in a Docker-in-Docker container, Git tasks in a small Alpine with Git and local "remote" repositories under `/srv/git`, Kubernetes tasks on a real one-node **k3s** cluster (kubectl, helm, jq, yq) that is wiped between tasks in a few seconds and keeps its pulled images. The terminal opens the kind you used last. Git levels are written in `tools/levels/git_*.py` and built with `python3 -m tools.levels.build_git`; its command reference comes from `tools/git_cli_inventory.py`.
 
 Every task of every tower is tested on a real Docker engine by GitHub Actions (`.github/workflows/towers.yml`): the checks must fail on a fresh sandbox, pass after the reference solution, and every "Check it yourself" command must work. Run the same test locally with `python3 tools/test_tasks.py docker` while the lab runs. Levels 4+ are written in `tools/levels/docker_level*.py` and merged with `python3 -m tools.levels.build_docker`.
 

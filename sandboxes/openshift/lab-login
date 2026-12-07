@@ -1,0 +1,5 @@
+#!/bin/bash
+# Log in as kubeadmin (the cluster admin of OpenShift Local) and land in the default project.
+mkdir -p /root/.kube
+oc login https://api.crc.testing:6443 -u kubeadmin -p "$OPENSHIFT_KUBEADMIN_PASSWORD" \
+  --insecure-skip-tls-verify=true >/dev/null && chmod 600 /root/.kube/config && oc project default >/dev/null

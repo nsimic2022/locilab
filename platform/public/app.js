@@ -1577,7 +1577,7 @@ async function renderReference(id, initialQuery) {
 
 function renderNotFound() {
   crumbs([["Decks", "#/"], ["Not found"]]);
-  view.innerHTML = `<div class="center"><h1>Not found</h1><a class="btn" href="#/">Back to the library</a></div>`;
+  view.innerHTML = `<div class="center"><h1>Not found</h1><a class="btn" href="#/">Back to all decks</a></div>`;
 }
 
 // ---------- router ----------
@@ -1606,7 +1606,7 @@ async function route() {
     else if (a === "t" && kind === "stats") await renderStats(id);
     else renderNotFound();
   } catch (e) {
-    view.innerHTML = `<div class="center"><h1>Something went wrong</h1><p class="errors">${esc(e.message)}</p><a class="btn" href="#/">Back to the library</a></div>`;
+    view.innerHTML = `<div class="center"><h1>Something went wrong</h1><p class="errors">${esc(e.message)}</p><a class="btn" href="#/">Back to all decks</a></div>`;
   }
   view.scrollTop = 0;
 }

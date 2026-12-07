@@ -29,6 +29,10 @@ Usage: ./lab <command> [options]
   stop              stop everything
   status            show containers, Ollama and model status
   reset [--full]    remove the current sandbox (--full: also cached images)
+  connect-openshift connect the OpenShift tower to OpenShift Local (crc) on this machine
+  selftest <tower> [filter]
+                    run every task of a tower against the running lab (solution in, checks
+                    must pass); your progress is saved before and restored after
   logs [service]    follow logs (platform, toolbox, engine)
   open              print the URLs
 
@@ -381,17 +385,141 @@ cmd_install() {
   [ "$NEEDS_REBOOT" = 1 ] || echo "Next: ./lab start"
 }
 
+# ---------- OpenShift Local (CRC) ----------
+# The OpenShift tower's sandbox is only a client. It reaches the CRC VM on this machine through a
+# small forwarder (socat) that listens on the lab network's gateway address only, never on your LAN:
+#   gateway:16443 -> CRC:6443 (API)   gateway:10080 -> CRC:80   gateway:10443 -> CRC:443 (routes, OAuth)
+BRIDGE=loci-crc-bridge
+lab_network_gateway() {
+  $DOCKER network inspect "$(compose ps -q toolbox | xargs -r $DOCKER inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}')" \
+    -f '{{(index .IPAM.Config 0).Gateway}}' 2>/dev/null
+}
+lab_network_iface() {
+  local net; net="$(compose ps -q toolbox | xargs -r $DOCKER inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}}{{end}}')"
+  echo "br-$($DOCKER network inspect "$net" -f '{{.Id}}' 2>/dev/null | cut -c1-12)"
+}
+crc_bridge() {
+  local gw="$1" target="$2"
+  if ! $DOCKER image inspect loci/crc-bridge >/dev/null 2>&1; then
+    printf 'FROM alpine:3.20\nRUN apk add --no-cache socat\n' | $DOCKER build -q -t loci/crc-bridge - >/dev/null || die "building the bridge image failed"
+  fi
+  $DOCKER rm -f "$BRIDGE" >/dev/null 2>&1 || true
+  $DOCKER run -d --name "$BRIDGE" --network host --restart unless-stopped \
+    -e BIND="$gw" -e TARGET="$target" loci/crc-bridge sh -c '
+      socat TCP-LISTEN:16443,bind=$BIND,fork,reuseaddr TCP:$TARGET:6443 & a=$!
+      socat TCP-LISTEN:10080,bind=$BIND,fork,reuseaddr TCP:$TARGET:80 & b=$!
+      socat TCP-LISTEN:10443,bind=$BIND,fork,reuseaddr TCP:$TARGET:443 & c=$!
+      while kill -0 $a $b $c 2>/dev/null; do sleep 5; done; exit 1' >/dev/null
+}
+# start (or move) the bridge when the lab network's address changed; used by ./lab start
+ensure_crc_bridge() {
+  [ "${OPENSHIFT_ENABLED:-0}" = 1 ] || return 0
+  local gw; gw="$(lab_network_gateway)"
+  [ -n "$gw" ] || { c_warn "OpenShift bridge: lab network not found"; return 0; }
+  local target="${OPENSHIFT_CRC_IP:-}"
+  have crc && target="$(crc ip 2>/dev/null || echo "$target")"
+  [ -n "$target" ] || { c_warn "OpenShift bridge: CRC address unknown (run ./lab connect-openshift)"; return 0; }
+  local now; now="$($DOCKER inspect -f '{{range .Config.Env}}{{println .}}{{end}}' "$BRIDGE" 2>/dev/null | tr '\n' ' ') "
+  case "$now" in *"BIND=$gw "*"TARGET=$target "*) $DOCKER start "$BRIDGE" >/dev/null 2>&1 || true ;;
+    *) crc_bridge "$gw" "$target" ;; esac
+  c_ok "OpenShift bridge: $gw -> CRC $target"
+}
+
+cmd_connect_openshift() {
+  pick_docker
+  have crc || die "crc (OpenShift Local) is not installed on this machine.
+  Get it at https://console.redhat.com/openshift/create/local (free Red Hat account; download crc and the pull secret), then:
+    crc setup && crc start -p ~/Downloads/pull-secret.txt      # needs 4 CPU cores, ~11 GB RAM, 35 GB disk
+  and run ./lab connect-openshift again."
+  c_step "Checking OpenShift Local"
+  local st; st="$(crc status 2>&1 || true)"
+  printf '%s\n' "$st" | grep -Eq 'OpenShift:[[:space:]]+Running' || die "OpenShift Local is not running:
+$st
+  Start it with: crc start   (the first start takes 10-20 minutes)"
+  c_ok "crc is running"
+  local ip; ip="$(crc ip 2>/dev/null)" || die "crc ip failed"
+  local creds; creds="$(crc console --credentials -o json 2>/dev/null || true)"
+  local admin dev
+  admin="$(printf '%s' "$creds" | grep -o '"adminCredentials"[^}]*' | grep -o '"password": *"[^"]*"' | sed 's/.*"\([^"]*\)"$/\1/')"
+  dev="$(printf '%s' "$creds" | grep -o '"developerCredentials"[^}]*' | grep -o '"password": *"[^"]*"' | sed 's/.*"\([^"]*\)"$/\1/')"
+  if [ -z "$admin" ]; then  # older crc: plain text
+    creds="$(crc console --credentials 2>/dev/null || true)"
+    admin="$(printf '%s\n' "$creds" | grep -o "kubeadmin -p [^ ']*" | head -1 | awk '{print $3}')"
+    dev="$(printf '%s\n' "$creds" | grep -o "developer -p [^ ']*" | head -1 | awk '{print $3}')"
+  fi
+  [ -n "$admin" ] || die "could not read the kubeadmin password (crc console --credentials)"
+  c_ok "credentials read (kubeadmin, developer)"
+  # the sandbox uses the oc that ships with this crc, so client and cluster versions match
+  local ocdir; ocdir="$(crc oc-env 2>/dev/null | sed -n 's/^export PATH="\([^:"]*\).*/\1/p')"
+  for o in "$ocdir/oc" "$HOME/.crc/bin/oc/oc"; do
+    if [ -x "$o" ]; then
+      cmp -s "$o" sandboxes/openshift/bin/oc 2>/dev/null || cp "$o" sandboxes/openshift/bin/oc
+      c_ok "sandbox client: $("$o" version --client 2>/dev/null | head -1)"
+      break
+    fi
+  done
+
+  c_step "Starting the lab and the bridge"
+  compose up -d >/dev/null
+  local gw; gw="$(lab_network_gateway)"
+  [ -n "$gw" ] || die "cannot find the lab network (is the lab running? ./lab start)"
+  crc_bridge "$gw" "$ip"
+  sleep 1
+  local out; out="$(compose exec -T engine wget -q -T 5 -O- --no-check-certificate "https://$gw:16443/version" 2>&1 || true)"
+  if printf '%s' "$out" | grep -qiE 'refused|timed out|unreachable|no route|bad address|can.t connect'; then
+    c_warn "The lab cannot reach the bridge at $gw:16443: $out"
+    if have ufw && $SUDO ufw status 2>/dev/null | grep -q 'Status: active'; then
+      echo "  ufw is active. Allow the lab network to reach the bridge (only that interface):"
+      echo "    sudo ufw allow in on $(lab_network_iface) to any port 16443,10080,10443 proto tcp"
+    fi
+    die "fix the above and run ./lab connect-openshift again"
+  fi
+  c_ok "the lab reaches OpenShift through $gw"
+
+  save_env OPENSHIFT_ENABLED 1
+  save_env OPENSHIFT_CRC_IP "$ip"
+  save_env OPENSHIFT_KUBEADMIN_PASSWORD "$admin"
+  save_env OPENSHIFT_DEVELOPER_PASSWORD "${dev:-developer}"
+  chmod 600 .env
+  set -a; . ./.env; set +a
+  compose up -d toolbox >/dev/null   # picks up the credentials
+  c_ok "saved in .env (mode 600); the sandbox controller restarted"
+  echo
+  echo "Open the OpenShift tower and press Start. The lab creates only projects and groups named lab-*"
+  echo "and removes them between tasks; your own projects on OpenShift Local are left alone."
+}
+
+cmd_selftest() {
+  local tower="${1:-}" only="${2:-}"
+  [ -n "$tower" ] || die "Usage: ./lab selftest <tower> [filter], e.g. ./lab selftest openshift  or  ./lab selftest openshift route,scc"
+  [ -f "modules/$tower.json" ] || die "No tower modules/$tower.json"
+  have python3 || die "python3 is needed for the self-test"
+  curl -fsS --max-time 5 http://127.0.0.1:4321/api/health >/dev/null 2>&1 || die "the lab is not running (./lab start)"
+  local keep; keep="$(mktemp)"
+  [ -f data/progress.json ] && cp data/progress.json "$keep"
+  echo "Running every $tower task: setup, checks must fail, solution, checks must pass. This takes a while."
+  local rc=0
+  python3 tools/test_tasks.py "$tower" "$only" || rc=$?
+  if [ -s "$keep" ]; then cp "$keep" data/progress.json; else rm -f data/progress.json; fi
+  rm -f "$keep"
+  echo "Report: data/test-$tower.json   (your progress was restored)"
+  return $rc
+}
+
 # ---------- commands ----------
 cmd="${1:-help}"
 [ $# -gt 0 ] && shift
 case "$cmd" in
   install) cmd_install "$@" ;;
   connect) cmd_connect "$@" ;;
+  connect-openshift) cmd_connect_openshift "$@" ;;
+  selftest) cmd_selftest "$@" ;;
   start)
     have docker || die "Docker is not installed. Run: ./lab install"
     pick_docker
     $DOCKER info >/dev/null 2>&1 || die "Cannot reach the Docker daemon. Run: ./lab install (or: systemctl start docker)"
     compose up -d --build --remove-orphans
+    ensure_crc_bridge
     echo
     check_ollama || true
     echo
@@ -399,7 +527,7 @@ case "$cmd" in
     echo "The first start builds the sandbox image in the background (1-3 min); the first Start button waits for it."
     ;;
   stop)
-    pick_docker; compose down ;;
+    pick_docker; compose down; $DOCKER stop "$BRIDGE" >/dev/null 2>&1 || true ;;
   status)
     pick_docker; compose ps; echo; check_ollama || true ;;
   doctor)

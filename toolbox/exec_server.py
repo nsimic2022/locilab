@@ -23,6 +23,8 @@ Endpoints
 import hashlib
 import json
 import os
+import socket
+import struct
 import subprocess
 import threading
 import time
@@ -70,6 +72,21 @@ def load_config(kind):
 def bridge_gateway():
     r = docker("network", "inspect", "bridge", "-f", "{{(index .IPAM.Config 0).Gateway}}", timeout=10)
     return r["stdout"].strip() or "172.17.0.1"
+
+
+def lab_gateway():
+    """The host as seen from the lab network: the toolbox's default gateway.
+
+    A sandbox reaches services on the host (e.g. OpenShift Local through ./lab connect-openshift) there."""
+    try:
+        with open("/proc/net/route") as f:
+            for line in f.readlines()[1:]:
+                parts = line.split()
+                if parts[1] == "00000000":
+                    return socket.inet_ntoa(struct.pack("<L", int(parts[2], 16)))
+    except (OSError, IndexError, ValueError):
+        pass
+    return ""
 
 
 def ensure_mirror():
@@ -131,6 +148,11 @@ def create_container(name, kind, cfg):
     mirror = cfg.get("mirror") and ensure_mirror()
     if mirror and cfg.get("mirrorEnv"):  # e.g. k3s reads the mirror from an environment variable
         args += ["-e", f"{cfg['mirrorEnv']}=http://{bridge_gateway()}:5001"]
+    for var in cfg.get("env", []):  # settings from the host's .env, e.g. OpenShift credentials
+        if os.environ.get(var):
+            args += ["-e", f"{var}={os.environ[var]}"]
+    if cfg.get("gatewayEnv"):
+        args += ["-e", f"{cfg['gatewayEnv']}={lab_gateway()}"]
     args.append(img)
     if mirror and not cfg.get("mirrorEnv"):  # dockerd takes it as flags
         gw = bridge_gateway()
@@ -146,7 +168,8 @@ def create_container(name, kind, cfg):
                 break
             time.sleep(1)
         else:
-            raise RuntimeError("the sandbox did not become ready in time")
+            why = docker("exec", name, "sh", "-c", "cat /etc/lab-error 2>/dev/null", timeout=10)["stdout"].strip()
+            raise RuntimeError("the sandbox did not become ready in time" + (f": {why}" if why else ""))
 
 
 def warm_spare(kind):
@@ -211,6 +234,9 @@ def start_sandbox(kind, setup="", banner="", tag=None, fresh=False):
                     create_container(SBX, kind, cfg)
             else:
                 create_container(SBX, kind, cfg)
+            if not reused and cfg.get("resetOnStart") and cfg.get("reset"):
+                # the sandbox talks to a cluster that outlives it: clear what earlier tasks left there
+                docker("exec", SBX, "sh", "-c", cfg["reset"], timeout=180)
             if not reused:
                 threading.Thread(target=warm_spare, args=(kind,), daemon=True).start()
             if banner:
